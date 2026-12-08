@@ -1,0 +1,154 @@
+.final-cta {
+  position: relative;
+  padding: clamp(4rem, 9vw, 6.5rem) 1.5rem;
+  background: var(--color-bg);
+  overflow: hidden;
+  text-align: center;
+}
+
+/* Faint technical grid, purely decorative and clipped to the section. */
+.final-cta__grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--color-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-line) 1px, transparent 1px);
+  background-size: 56px 56px;
+  opacity: 0.3;
+  mask-image: radial-gradient(ellipse at center, black 0%, transparent 72%);
+  pointer-events: none;
+}
+
+.final-cta__inner {
+  position: relative;
+  max-width: 640px;
+  margin: 0 auto;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+
+.final-cta__inner--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Small glowing verification nodes above the eyebrow. */
+.final-cta__nodes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.final-cta__node {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 6px rgba(63, 214, 196, 0.5);
+}
+
+.final-cta__inner--visible .final-cta__node {
+  animation: final-cta-node-pulse 2.6s ease-in-out infinite;
+  animation-delay: var(--node-delay, 0s);
+}
+
+@keyframes final-cta-node-pulse {
+  0%, 100% { opacity: 0.5; box-shadow: 0 0 6px rgba(63, 214, 196, 0.4); }
+  50% { opacity: 1; box-shadow: 0 0 10px rgba(63, 214, 196, 0.8); }
+}
+
+.final-cta__eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  margin-bottom: 1.1rem;
+}
+
+.final-cta__headline {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5.5vw, 3.4rem);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+  margin-bottom: 1.25rem;
+}
+
+.final-cta__body {
+  max-width: 52ch;
+  margin: 0 auto;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.final-cta__actions {
+  margin-top: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.final-cta__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.6rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.final-cta__button--primary {
+  background: var(--color-text-primary);
+  color: var(--color-bg);
+}
+
+.final-cta__button--primary:hover,
+.final-cta__button--primary:focus-visible {
+  transform: translateY(-1px);
+}
+
+.final-cta__button--secondary {
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+}
+
+.final-cta__button--secondary:hover,
+.final-cta__button--secondary:focus-visible {
+  border-color: var(--color-accent);
+  background: rgba(63, 214, 196, 0.08);
+}
+
+@media (max-width: 480px) {
+  .final-cta__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .final-cta__button {
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .final-cta__inner {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .final-cta__node {
+    animation: none !important;
+  }
+
+  .final-cta__button {
+    transition: none;
+  }
+}

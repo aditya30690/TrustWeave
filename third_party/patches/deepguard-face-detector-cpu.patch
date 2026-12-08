@@ -1,0 +1,13 @@
+diff --git a/preprocess/face_detector.py b/preprocess/face_detector.py
+index 763afde..2925656 100644
+--- a/preprocess/face_detector.py
++++ b/preprocess/face_detector.py
+@@ -48,7 +48,7 @@ class FaceDetector:
+                     scales: List[float]
+                     ):
+         
+-        results = self.model(frames, conf=self.conf_thres, verbose=False)
++        results = self.model(frames, conf=self.conf_thres, verbose=False, device="cpu")
+    
+         batch_boxes = []
+     

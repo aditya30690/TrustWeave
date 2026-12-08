@@ -1,0 +1,351 @@
+.provenance {
+  position: relative;
+  padding: var(--section-padding) 1.5rem;
+  background: var(--color-bg);
+}
+
+.provenance__inner {
+  max-width: var(--max-width);
+  margin: 0 auto;
+}
+
+.provenance__eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  margin-bottom: 1.25rem;
+}
+
+.provenance__headline-text {
+  display: flex;
+  flex-direction: column;
+  font-size: clamp(2.2rem, 6vw, 4.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+
+.provenance__headline-text span {
+  display: block;
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.provenance__headline-text span:nth-child(1) { transition-delay: 0s; }
+.provenance__headline-text span:nth-child(2) { transition-delay: 0.12s; }
+
+.provenance__headline--visible .provenance__headline-text span {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.provenance__intro {
+  margin-top: 1.75rem;
+  max-width: 56ch;
+  font-size: 1.05rem;
+  color: var(--color-text-secondary);
+}
+
+/* ---------------------------------------------------------------------
+   Diagram: evidence chain (left) -> connector -> trust record card
+   (right). A single flex row with align-items: center, so height comes
+   entirely from content — no reserved empty space to manage.
+   --------------------------------------------------------------------- */
+
+.provenance__diagram {
+  margin-top: 4rem;
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
+}
+
+/* Evidence chain */
+
+.provenance__chain {
+  position: relative;
+  flex: 0 1 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.provenance__chain-line {
+  position: absolute;
+  left: 5px;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--color-border);
+  transform: scaleY(0);
+  transform-origin: top center;
+  transition: transform 1s ease;
+}
+
+.provenance__diagram--visible .provenance__chain-line {
+  transform: scaleY(1);
+}
+
+.provenance__stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding-left: 1.75rem;
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+  transition-delay: var(--reveal-delay, 0s);
+}
+
+.provenance__diagram--visible .provenance__stage {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.provenance__stage-node {
+  position: absolute;
+  left: 0;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid var(--color-accent);
+  background: var(--color-bg);
+}
+
+.provenance__diagram--visible .provenance__stage-node {
+  animation: provenance-node-pulse 2.6s ease-in-out infinite;
+  animation-delay: var(--reveal-delay, 0s);
+}
+
+@keyframes provenance-node-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(63, 214, 196, 0.25); }
+  50% { box-shadow: 0 0 0 4px rgba(63, 214, 196, 0.12); }
+}
+
+.provenance__stage-index {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  color: var(--color-accent);
+}
+
+.provenance__stage-label {
+  font-size: 0.92rem;
+  color: var(--color-text-primary);
+}
+
+/* Connector between the chain and the record card */
+
+.provenance__connector {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  transition-delay: 0.5s;
+}
+
+.provenance__diagram--visible .provenance__connector {
+  opacity: 1;
+}
+
+.provenance__connector-line {
+  width: 2.5rem;
+  height: 1px;
+  background: linear-gradient(to right, var(--color-border), var(--color-accent));
+}
+
+.provenance__connector-arrow {
+  color: var(--color-accent);
+  font-size: 0.9rem;
+}
+
+/* Trust Record card */
+
+.provenance__record {
+  flex: 1 1 380px;
+  min-width: 0;
+  padding: 1.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: rgba(13, 17, 16, 0.6);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+  transition-delay: 0.2s;
+}
+
+.provenance__diagram--visible .provenance__record {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.provenance__record-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.provenance__record-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.provenance__diagram--visible .provenance__record-dot {
+  animation: provenance-node-pulse 2.6s ease-in-out infinite;
+}
+
+.provenance__record-title {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  letter-spacing: 0.03em;
+  color: var(--color-text-primary);
+}
+
+.provenance__record-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.provenance__field {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  transition-delay: var(--reveal-delay, 0s);
+}
+
+.provenance__diagram--visible .provenance__field {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.provenance__field-label {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.provenance__field-value {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  font-size: 0.82rem;
+  color: var(--color-text-primary);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.provenance__field-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  font-size: 0.82rem;
+  color: var(--color-accent);
+}
+
+.provenance__field-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.provenance__record-note {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.75rem;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+/* ---------------------------------------------------------------------
+   Tablet: keep the row but tighten spacing/widths.
+   --------------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  .provenance__diagram {
+    gap: 1.5rem;
+  }
+
+  .provenance__chain {
+    flex-basis: 240px;
+  }
+
+  .provenance__record {
+    flex-basis: 320px;
+    padding: 1.5rem;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Mobile: stack chain above record card, connector rotates to vertical.
+   --------------------------------------------------------------------- */
+@media (max-width: 760px) {
+  .provenance__diagram {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.5rem;
+  }
+
+  .provenance__chain {
+    flex-basis: auto;
+    width: 100%;
+  }
+
+  .provenance__connector {
+    align-self: center;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .provenance__connector-line {
+    width: 1px;
+    height: 1.75rem;
+    background: linear-gradient(to bottom, var(--color-border), var(--color-accent));
+  }
+
+  .provenance__connector-arrow {
+    transform: rotate(90deg);
+  }
+
+  .provenance__record {
+    flex-basis: auto;
+    width: 100%;
+  }
+
+  .provenance__field {
+    flex-wrap: wrap;
+  }
+
+  .provenance__field-value,
+  .provenance__field-status {
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .provenance__headline-text span { opacity: 1; transform: none; transition: none; }
+  .provenance__chain-line { transform: scaleY(1); transition: none; }
+  .provenance__stage { opacity: 1; transform: none; transition: none; }
+  .provenance__stage-node { animation: none !important; }
+  .provenance__connector { opacity: 1; transition: none; }
+  .provenance__record { opacity: 1; transform: none; transition: none; }
+  .provenance__record-dot { animation: none !important; }
+  .provenance__field { opacity: 1; transform: none; transition: none; }
+}

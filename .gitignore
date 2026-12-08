@@ -1,55 +1,133 @@
-# Python
+# =====================================================================================================================
+# TrustWeave — files that must never be published
+# =====================================================================================================================
+
+# ---- Secrets and local configuration --------------------------------------------------------------------------------
+.env
+.env.*
+!*.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.der
+id_rsa*
+id_ed25519*
+secrets/
+credentials*.json
+service-account*.json
+.claude/settings.local.json
+
+# ---- Python -----------------------------------------------------------------------------------------------------------
 __pycache__/
 *.py[cod]
 *.egg-info/
 .eggs/
 *.egg
-
-# Virtual environments
 venv/
 .venv/
 env/
 ENV/
-
-# Environment / Secrets
-.env
-.env.*
-!*.env.example
-
-# FastAPI / Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+pip-cache/
 *.db
 *.sqlite3
-.pytest_cache/
-.coverage
-htmlcov/
 
-# Node / React / Vite
+# ---- Node / Vite ------------------------------------------------------------------------------------------------------
 node_modules/
 dist/
+dist-ssr/
 build/
 .vite/
+.vercel/
+*.local
+*.tsbuildinfo
+
+# ---- Logs, caches, temporary and OS files -----------------------------------------------------------------------------
 *.log
+logs/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
+temp/
+tmp/
+.cache/
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
 
-# ML / Model files
+# ---- AI model checkpoints, weights and caches (downloaded separately, see README "Model weights") ---------------------
 *.pt
 *.pth
 *.onnx
 *.h5
 *.pkl
 *.ckpt
+*.bin
+*.safetensors
+*.tflite
+*.npy
+*.npz
 mlruns/
+backend/models/
+voice_detection/models/
+**/huggingface/
 
-# Datasets
+# ---- Third-party model source code (cloned at pinned commits by scripts/setup_third_party.ps1) ------------------------
+backend/deepguard_source/
+backend/univfd/
+voice_detection/aasist_source/
+
+# ---- Backups, experiments and working material (kept locally, not part of the published project) ---------------------
+backups/
+experiments/
 datasets/*
 !datasets/.gitkeep
+*.bak
+*.backup
+*.orig
+*.pre_session
+*_backup.py
+*-backup.py
+files-for-claude.txt
+Final Report/
+Project Screenshots/
 
-# IDE
-.vscode/
-.idea/
+# ---- Ad-hoc local scripts, test media and outputs in the backend root -----------------------------------------------
+/backend/test_*.py
+/backend/tmp_*.py
+/backend/diag_*
+/backend/manual_*.py
+/backend/eval_*.py
+/backend/*.png
+/backend/*.jpg
+/backend/*.jpeg
+/backend/*.mp4
+/backend/*.csv
+/backend/*.json
+/backend/*.txt
+!/backend/requirements.txt
+/backend/*.diff
+/backend/smaug_robustness/
+/backend/smaug_test_images/
+voice_detection/outputs/
+voice_detection/samples/
 
-# OS
-.DS_Store
-Thumbs.db
+# ---- Large media that should never be committed by accident ----------------------------------------------------------
+*.tga
+*.exe
+*.zip
+*.7z
+*.mp4
+*.mov
+*.wav

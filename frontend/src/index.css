@@ -1,111 +1,244 @@
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --color-bg: #050505;
+  --color-surface: #0d1110;
+  --color-surface-alt: #080909;
+  --color-line: #111615;
+  --color-text-primary: #f5f7f5;
+  --color-text-secondary: #a8b0aa;
+  --color-accent: #3fd6c4;
+  --color-border: rgba(245, 247, 245, 0.1);
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Inter', sans-serif;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --max-width: 1200px;
+  --section-padding: clamp(4rem, 10vw, 8rem);
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  /* Fixed navigation height */
+  --navbar-height: 4.5rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
+* {
+  box-sizing: border-box;
+}
 
-  #social .button-icon {
-    filter: invert(1) brightness(2);
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--navbar-height);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
 
 body {
   margin: 0;
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
-h2 {
-  font-family: var(--heading);
+h2,
+h3 {
+  font-family: var(--font-display);
+  margin: 0;
   font-weight: 500;
-  color: var(--text-h);
+  letter-spacing: -0.01em;
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
 p {
   margin: 0;
+  color: var(--color-text-secondary);
 }
 
-code,
-.counter {
-  font-family: var(--mono);
+button,
+a {
+  font-family: var(--font-body);
+}
+
+button {
+  cursor: pointer;
+}
+
+canvas {
+  display: block;
+}
+
+/* Lightweight route fallback while a page's code loads (see main.jsx). */
+.tw-route-loading {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  background: var(--tw-route-bg, #0a0f1f);
+}
+/* loading screen: the TrustWeave mark inside a slowly turning ring */
+.tw-route-loading__brand {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+}
+.tw-route-loading__ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgba(94, 234, 212, 0.18);
+  border-top-color: #5eead4;
+  border-radius: 50%;
+  animation: tw-spin 0.9s linear infinite;
+}
+html[data-theme='light'] .tw-route-loading {
+  --tw-route-bg: #edf1f6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tw-route-loading__ring {
+    animation: none;
+  }
+}
+
+/* TrustWeave brand mark (components/BrandMark.jsx) */
+.tw-brandmark {
+  display: block;
+  flex: none;
+}
+
+@keyframes tw-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Recovery screen of the error boundaries (features/ErrorBoundary.jsx) ----------
+   Lives here, in the always-loaded stylesheet, so it renders correctly even when a page's own CSS failed to load. */
+.tw-crash {
+  --crash-bg: radial-gradient(90% 70% at 85% -10%, rgba(52, 46, 128, 0.5) 0%, transparent 60%), #090d22;
+  --crash-card: rgba(255, 255, 255, 0.06);
+  --crash-line: rgba(255, 255, 255, 0.14);
+  --crash-ink: #e9eefb;
+  --crash-muted: #a0abc4;
+  --crash-accent: #5eead4;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 1.5rem;
+  background: var(--crash-bg);
+  color: var(--crash-ink);
+  font-family: 'Inter', system-ui, sans-serif;
+}
+html[data-theme='light'] .tw-crash {
+  --crash-bg: linear-gradient(180deg, #faf7f1 0%, #f4f0e8 100%);
+  --crash-card: #fffdf9;
+  --crash-line: rgba(31, 42, 42, 0.14);
+  --crash-ink: #1f2a2a;
+  --crash-muted: #5a6665;
+  --crash-accent: #0b7a70;
+}
+.tw-crash__card {
+  width: min(32rem, 100%);
+  padding: clamp(1.4rem, 5vw, 2.2rem);
+  border: 1px solid var(--crash-line);
+  border-radius: 1.5rem;
+  background: var(--crash-card);
+  box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.6);
+}
+.tw-crash__icon {
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--crash-line);
+  border-radius: 1rem;
+  color: var(--crash-accent);
+}
+.tw-crash__title {
+  margin: 0 0 0.6rem;
+  font-size: clamp(1.3rem, 4vw, 1.6rem);
+  line-height: 1.25;
+}
+.tw-crash__text {
+  margin: 0 0 1.3rem;
+  color: var(--crash-muted);
+  line-height: 1.6;
+}
+.tw-crash__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.tw-crash__btn {
   display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--crash-line);
+  border-radius: 0.85rem;
+  background: transparent;
+  color: var(--crash-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tw-crash__btn--primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, #0d7f76, #5a4fcf);
+  color: #fff;
+}
+.tw-crash__btn:focus-visible {
+  outline: 3px solid var(--crash-accent);
+  outline-offset: 3px;
+}
+.tw-crash__details {
+  margin-top: 1.2rem;
+  color: var(--crash-muted);
+  font-size: 0.85rem;
+}
+.tw-crash__details code {
+  display: block;
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+/* ---------- lighter rendering for low-power devices and small touch screens ----------
+   Backdrop blur is the most expensive effect while scrolling on phones; the panels keep their translucent colour.
+   `tw-lite` (utils/deviceProfile.js) also pauses purely decorative looping animations. Loading spinners, progress
+   indicators and all content are unaffected. */
+@media (pointer: coarse) and (max-width: 760px) {
+  *,
+  *::before,
+  *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
 }
+.tw-lite *,
+.tw-lite *::before,
+.tw-lite *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.tw-lite :is(
+    .verify__blob, .db__blob, .db__orb, .db__fabric circle, .db__art-float, .db__warp, .db__weft,
+    .gw__haze, .gw__rays, .gw__halo, .gw__sway, .gw__orb,
+    .weave-ai__orb-ring, .weave-ai__orb-weave, .weave-ai__orb-core,
+    .tw-db__orbit-ring--outer, .tw-shield__float, .tw-shield__beam, .tw-shield__orbits, .tw-shield__badge, .tw-shield__halo
+  ) {
+  animation-play-state: paused !important;
+}
+.tw-lite :is(.verify__blob, .db__blob) {
+  filter: none !important;
+}
+/* the landing navigation bar keeps its text readable without the blur */
+@media (pointer: coarse) and (max-width: 760px) {
+  .navbar.navbar { background: rgba(5, 5, 5, 0.82); }
+}
+.tw-lite .navbar { background: rgba(5, 5, 5, 0.82); }

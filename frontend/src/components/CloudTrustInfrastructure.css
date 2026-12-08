@@ -1,0 +1,312 @@
+.cloud-trust {
+  position: relative;
+  padding: var(--section-padding) 1.5rem;
+  background: var(--color-bg);
+}
+
+.cloud-trust__inner {
+  max-width: var(--max-width);
+  margin: 0 auto;
+}
+
+.cloud-trust__eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  margin-bottom: 1.25rem;
+}
+
+.cloud-trust__headline-text {
+  display: flex;
+  flex-direction: column;
+  font-size: clamp(2.2rem, 6vw, 4.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+
+.cloud-trust__headline-text span {
+  display: block;
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.cloud-trust__headline-text span:nth-child(1) { transition-delay: 0s; }
+.cloud-trust__headline-text span:nth-child(2) { transition-delay: 0.12s; }
+
+.cloud-trust__headline--visible .cloud-trust__headline-text span {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.cloud-trust__intro {
+  margin-top: 1.75rem;
+  max-width: 56ch;
+  font-size: 1.05rem;
+  color: var(--color-text-secondary);
+}
+
+/* ---------------------------------------------------------------------
+   Pipeline: a single centered vertical column (matches the requested
+   ASCII layout even on desktop) rather than a wide horizontal spread —
+   height comes entirely from content, so there's no reserved-but-empty
+   space to manage.
+   --------------------------------------------------------------------- */
+
+.cloud-trust__pipeline {
+  margin-top: 4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cloud-trust__entry {
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  margin-bottom: 1.5rem;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.cloud-trust__pipeline--visible .cloud-trust__entry {
+  opacity: 1;
+}
+
+.cloud-trust__track {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding-top: 0.5rem;
+}
+
+.cloud-trust__track-line {
+  position: absolute;
+  left: 5px;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--color-border);
+  transform: scaleY(0);
+  transform-origin: top center;
+  transition: transform 1.1s ease;
+}
+
+.cloud-trust__pipeline--visible .cloud-trust__track-line {
+  transform: scaleY(1);
+}
+
+/* The small teal dot that travels the length of the track once visible. */
+.cloud-trust__track-signal {
+  position: absolute;
+  left: 1px;
+  top: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 8px rgba(63, 214, 196, 0.7);
+  opacity: 0;
+}
+
+.cloud-trust__pipeline--visible .cloud-trust__track-signal {
+  opacity: 1;
+  animation: cloud-trust-signal-travel 4s linear infinite;
+  animation-delay: 1s;
+}
+
+@keyframes cloud-trust-signal-travel {
+  0% { top: 6px; opacity: 0; }
+  5% { opacity: 1; }
+  95% { opacity: 1; }
+  100% { top: calc(100% - 6px); opacity: 0; }
+}
+
+/* Layers */
+
+.cloud-trust__layer {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 1.1rem;
+  padding-left: 1.75rem;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+  transition-delay: var(--reveal-delay, 0s);
+}
+
+.cloud-trust__pipeline--visible .cloud-trust__layer {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.cloud-trust__layer-node {
+  position: absolute;
+  left: 0;
+  top: 0.4rem;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid var(--color-accent);
+  background: var(--color-bg);
+}
+
+.cloud-trust__pipeline--visible .cloud-trust__layer-node {
+  animation: cloud-trust-node-glow 4s ease-in-out infinite;
+  animation-delay: var(--signal-delay, 0s);
+}
+
+@keyframes cloud-trust-node-glow {
+  0%, 85%, 100% { box-shadow: 0 0 0 0 rgba(63, 214, 196, 0); }
+  8% { box-shadow: 0 0 0 5px rgba(63, 214, 196, 0.18); }
+  16% { box-shadow: 0 0 0 0 rgba(63, 214, 196, 0); }
+}
+
+.cloud-trust__layer-box {
+  flex: 1;
+  min-width: 0;
+  padding: 1.1rem 1.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: rgba(13, 17, 16, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+.cloud-trust__layer--final .cloud-trust__layer-box {
+  border-color: var(--color-accent);
+}
+
+.cloud-trust__layer-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+}
+
+.cloud-trust__layer-index {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  color: var(--color-accent);
+}
+
+.cloud-trust__layer-title {
+  font-size: 1.02rem;
+  color: var(--color-text-primary);
+}
+
+.cloud-trust__layer-body {
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.cloud-trust__layer-tag {
+  display: inline-block;
+  margin-top: 0.7rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.5rem;
+  width: 100%;
+}
+
+/* Bottom micro-label sequence */
+
+.cloud-trust__micro {
+  margin-top: 2.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  row-gap: 0.4rem;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+  transition-delay: 0.9s;
+}
+
+.cloud-trust__pipeline--visible .cloud-trust__micro {
+  opacity: 1;
+}
+
+.cloud-trust__micro-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: var(--color-accent);
+}
+
+.cloud-trust__micro-arrow {
+  color: var(--color-text-secondary);
+  font-size: 0.7rem;
+}
+
+/* Product-accuracy note */
+
+.cloud-trust__note {
+  margin-top: 1.75rem;
+  max-width: 48ch;
+  text-align: center;
+  font-size: 0.75rem;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+/* ---------------------------------------------------------------------
+   Tablet: tighten spacing slightly.
+   --------------------------------------------------------------------- */
+@media (max-width: 860px) {
+  .cloud-trust__track {
+    max-width: 420px;
+  }
+
+  .cloud-trust__layer-box {
+    padding: 1rem 1.15rem;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Mobile: the layout is already a single vertical column, so only
+   spacing/typography need adjusting — no structural changes needed,
+   which avoids reintroducing empty-space or overflow problems.
+   --------------------------------------------------------------------- */
+@media (max-width: 480px) {
+  .cloud-trust__track {
+    max-width: 100%;
+  }
+
+  .cloud-trust__layer {
+    padding-left: 1.4rem;
+  }
+
+  .cloud-trust__layer-body {
+    font-size: 0.82rem;
+  }
+
+  .cloud-trust__micro-step {
+    font-size: 0.66rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud-trust__headline-text span { opacity: 1; transform: none; transition: none; }
+  .cloud-trust__entry { opacity: 1; transition: none; }
+  .cloud-trust__track-line { transform: scaleY(1); transition: none; }
+  .cloud-trust__track-signal { display: none; }
+  .cloud-trust__layer { opacity: 1; transform: none; transition: none; }
+  .cloud-trust__layer-node { animation: none !important; }
+  .cloud-trust__micro { opacity: 1; transition: none; }
+}

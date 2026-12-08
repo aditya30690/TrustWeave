@@ -1,0 +1,93 @@
+.landing-footer {
+  padding: clamp(3rem, 6vw, 4.5rem) 1.5rem 1.5rem;
+  border-top: 1px solid var(--color-border);
+  background: #05070b;
+  /* leaves room for the floating Weave AI launcher in the bottom-right corner */
+  padding-bottom: calc(1.5rem + 64px);
+}
+
+.landing-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2.5rem;
+  max-width: var(--max-width);
+  margin: 0 auto;
+}
+
+.landing-footer__brand {
+  max-width: 360px;
+}
+
+.landing-footer__logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--color-text-primary);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+}
+
+.landing-footer__mark {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, #3fd6c4, #38bdf8);
+}
+
+.landing-footer__brand p {
+  margin: 0.9rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.landing-footer__nav {
+  display: flex;
+  gap: clamp(2rem, 6vw, 5rem);
+}
+
+.landing-footer__nav div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.landing-footer__nav h2 {
+  margin: 0 0 0.3rem;
+  color: var(--color-text-primary);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.landing-footer__nav a {
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.landing-footer__nav a:hover,
+.landing-footer__nav a:focus-visible {
+  color: var(--color-accent);
+}
+
+.landing-footer__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  max-width: var(--max-width);
+  margin: 2.5rem auto 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.landing-footer__bottom p {
+  margin: 0;
+  color: rgba(168, 176, 170, 0.75);
+  font-size: 0.78rem;
+}

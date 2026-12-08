@@ -1,0 +1,318 @@
+.navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  backdrop-filter: blur(10px);
+  background: rgba(5, 5, 5, 0.4);
+  border-bottom: 1px solid transparent;
+  transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+.navbar--scrolled {
+  background: rgba(5, 5, 5, 0.75);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.navbar__inner {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 1.1rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.navbar__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.navbar__mark {
+  width: 10px;
+  height: 10px;
+  background: var(--color-accent);
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+
+.navbar__links {
+  display: flex;
+  align-items: center;
+  gap: clamp(1.1rem, 2vw, 2rem);
+}
+
+.navbar__link {
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.navbar__link:hover,
+.navbar__link:focus-visible {
+  color: var(--color-text-primary);
+}
+
+.navbar__cta {
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 0.55rem 1.2rem;
+  color: var(--color-text-primary);
+  text-decoration: none;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.navbar__cta:hover,
+.navbar__cta:focus-visible {
+  border-color: var(--color-accent);
+  background: rgba(63, 214, 196, 0.08);
+}
+
+/* ---------- Account entry points ---------- */
+.navbar__divider {
+  width: 1px;
+  height: 1.1rem;
+  background: var(--color-border);
+}
+
+.navbar__auth {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+/* Login: minimal text with a thread of light that draws in on hover */
+.navbar__login {
+  position: relative;
+  padding: 0.4rem 0.1rem;
+  color: var(--color-text-primary);
+  font-size: 0.88rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.25s ease;
+}
+
+.navbar__login::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.1rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-accent), transparent);
+  transform: scaleX(0);
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.navbar__login:hover,
+.navbar__login:focus-visible {
+  color: var(--color-accent);
+}
+
+.navbar__login:hover::after,
+.navbar__login:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Get Started: the primary, luminous teal pill with a light sweep */
+.navbar__signup {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow: hidden;
+  padding: 0.55rem 1.25rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #62e6d6 0%, var(--color-accent) 55%, #2fb7a7 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 0 0 1px rgba(63, 214, 196, 0.5),
+    0 6px 22px -10px rgba(63, 214, 196, 0.7);
+  color: #031512;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.3s ease;
+}
+
+.navbar__signup::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -70%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.7s ease;
+}
+
+.navbar__signup:hover,
+.navbar__signup:focus-visible {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 0 1px rgba(63, 214, 196, 0.8),
+    0 10px 30px -8px rgba(63, 214, 196, 0.85);
+}
+
+.navbar__signup:hover::before,
+.navbar__signup:focus-visible::before {
+  left: 130%;
+}
+
+.navbar__signup-arrow {
+  display: inline-block;
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.navbar__signup:hover .navbar__signup-arrow,
+.navbar__signup:focus-visible .navbar__signup-arrow {
+  transform: translateX(3px);
+}
+
+.navbar__login:focus-visible,
+.navbar__signup:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* ---------- Mobile toggle ---------- */
+.navbar__toggle {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  padding: 0.5rem;
+}
+
+.navbar__toggle span {
+  width: 22px;
+  height: 2px;
+  background: var(--color-text-primary);
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.navbar__toggle--open span:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+
+.navbar__toggle--open span:nth-child(2) {
+  opacity: 0;
+}
+
+.navbar__toggle--open span:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+/* Collapses earlier than before (was 860px) so the extra account actions fit */
+@media (max-width: 1080px) {
+  .navbar__toggle {
+    display: flex;
+  }
+
+  .navbar__links {
+    position: fixed;
+    top: 64px;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+    max-height: 0;
+    overflow: hidden;
+    visibility: hidden; /* keeps the closed menu out of the tab order */
+    transition: max-height 0.3s ease, visibility 0s linear 0.3s;
+  }
+
+  .navbar__links--open {
+    max-height: min(32rem, calc(100svh - 64px));
+    overflow-y: auto;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  .navbar__link,
+  .navbar__cta {
+    width: 100%;
+    padding: 1rem 1.5rem;
+    border-radius: 0;
+    border: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .navbar__divider {
+    display: none;
+  }
+
+  /* Get Started on top as the primary action, Login beneath it */
+  .navbar__auth {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 0.4rem;
+    width: 100%;
+    padding: 1.1rem 1.5rem 1.4rem;
+  }
+
+  .navbar__login {
+    padding: 0.8rem 0;
+    text-align: center;
+    font-size: 0.95rem;
+  }
+
+  .navbar__signup {
+    justify-content: center;
+    padding: 0.9rem 1.25rem;
+    font-size: 0.95rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navbar__links {
+    transition: none;
+  }
+
+  .navbar__toggle span,
+  .navbar__login,
+  .navbar__login::after,
+  .navbar__signup,
+  .navbar__signup::before,
+  .navbar__signup-arrow {
+    transition: none;
+  }
+}
+/* Account menu of a signed-in visitor: beside the menu toggle, outside the collapsible links, so it stays visible and
+   clickable on every screen size. */
+.navbar__account {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding-left: 1rem;
+}
+@media (max-width: 1080px) {
+  /* The links collapse into the drop-down here, so push the account next to the menu toggle. */
+  .navbar__account {
+    margin-left: auto;
+    padding-left: 0;
+    margin-right: 0.75rem;
+  }
+}

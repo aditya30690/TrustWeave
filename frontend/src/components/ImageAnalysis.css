@@ -1,0 +1,265 @@
+/* Image analysis. Renders inside .verify, so it uses that page's --v-* tokens. */
+
+
+.imgan {
+  display: grid;
+  gap: 1.4rem;
+  min-width: 0;
+}
+
+.imgan__note,
+.imgan__hint {
+  color: var(--v-muted);
+  font-size: 0.88rem;
+}
+
+.imgan__hint {
+  margin: 0.4rem 0 1rem;
+}
+
+.imgan__tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin: 1rem 0;
+  padding: 0.3rem;
+  border: 1px solid var(--v-line);
+  border-radius: 1rem;
+  background: var(--v-inset);
+}
+
+.imgan__slots {
+  display: grid;
+  gap: 1rem;
+}
+
+.imgan__slots--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.imgan__slot {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.imgan__file {
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  border: 1px dashed var(--v-line-strong);
+  border-radius: 0.9rem;
+  background: var(--v-inset);
+  color: var(--v-ink);
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.imgan__file:disabled {
+  opacity: 0.6;
+}
+
+.imgan__picked {
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+}
+
+.imgan__progress {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  font-size: 0.88rem;
+}
+
+.imgan__progress progress {
+  width: 100%;
+  height: 0.5rem;
+  accent-color: var(--v-teal);
+}
+
+.imgan__notsaved {
+  border: 1px solid var(--v-warn);
+  border-radius: 0.8rem;
+  background: var(--v-warn-bg);
+  color: var(--v-warn);
+  padding: 0.6rem 0.9rem;
+  font-size: 0.88rem;
+}
+
+.imgan__chip,
+.imgan__badge {
+  display: inline-block;
+  padding: 0.12rem 0.65rem;
+  border: 1px solid var(--v-line);
+  border-radius: 999px;
+  background: var(--v-chip);
+  color: var(--v-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.imgan__badge--info {
+  background: var(--v-info-bg);
+  color: var(--v-info);
+}
+
+.imgan__block {
+  margin-top: 1.3rem;
+}
+
+.imgan__h {
+  margin-bottom: 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.imgan__facts {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.7rem 0;
+}
+
+.imgan__row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
+  gap: 0.6rem;
+  font-size: 0.88rem;
+}
+
+.imgan__row dt {
+  color: var(--v-muted);
+}
+
+.imgan__row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.imgan code {
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.4rem;
+  background: var(--v-hash-bg);
+  color: var(--v-ink);
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  word-break: break-all;
+}
+
+.imgan__list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.88rem;
+}
+
+.imgan__list--muted {
+  color: var(--v-muted);
+}
+
+.imgan__verdict {
+  margin-top: 1rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--v-line);
+  border-radius: 1rem;
+  font-size: 0.9rem;
+}
+
+.imgan__verdict-title {
+  margin-bottom: 0.2rem;
+  font-family: var(--v-display);
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+
+.imgan__verdict--ok { background: var(--v-ok-bg); border-color: var(--v-ok); color: var(--v-ok); }
+.imgan__verdict--info { background: var(--v-info-bg); border-color: var(--v-info); color: var(--v-info); }
+.imgan__verdict--warn { background: var(--v-warn-bg); border-color: var(--v-warn); color: var(--v-warn); }
+
+.imgan__pair {
+  display: grid;
+  gap: 0.8rem;
+}
+
+@media (max-width: 720px) {
+  .verify .verify__modes--page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .imgan__slots--two {
+    grid-template-columns: 1fr;
+  }
+
+  .imgan__row {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+}
+
+/* ---------- side-by-side table and the optional single-image section ---------- */
+
+.imgan__tablewrap {
+  overflow-x: auto;
+  border: 1px solid var(--v-line);
+  border-radius: 0.9rem;
+}
+
+.imgan__table {
+  width: 100%;
+  min-width: 34rem;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.imgan__caption {
+  padding: 0.5rem 0.8rem;
+  color: var(--v-muted);
+  font-size: 0.8rem;
+  text-align: left;
+  caption-side: top;
+}
+
+.imgan__table th,
+.imgan__table td {
+  padding: 0.5rem 0.8rem;
+  border-top: 1px solid var(--v-line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.imgan__table thead th {
+  background: var(--v-inset);
+  font-weight: 600;
+}
+
+.imgan__table tbody th {
+  width: 28%;
+  color: var(--v-muted);
+  font-weight: 500;
+}
+
+.imgan__table tr.is-diff td {
+  background: var(--v-warn-bg);
+}
+
+.imgan__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.imgan__single {
+  margin-top: 1.4rem;
+}
+
+.imgan__summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.imgan__single[open] > .imgan__summary {
+  margin-bottom: 0.7rem;
+}

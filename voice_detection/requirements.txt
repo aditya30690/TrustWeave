@@ -1,0 +1,10 @@
+# VoiceGuard (AASIST) service — runs in its own Python 3.11 environment (separate from the backend).
+# torch: install the build that matches your hardware from https://pytorch.org (CPU or CUDA); tested with 2.5.1+cu124.
+torch==2.5.1
+numpy==2.4.6
+scipy==1.17.1
+soundfile==0.14.0
+fastapi==0.162.0
+starlette==1.10.0
+uvicorn==0.54.0
+python-multipart==0.0.33

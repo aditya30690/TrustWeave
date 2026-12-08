@@ -1,0 +1,207 @@
+/* My Profile page. It renders inside .verify, so the page shell, header and buttons come from Verify.css.
+   The profile card carries its own dark navy / cyan glass colours so it looks the same in both themes. */
+
+.profile__state-title { margin: 0 0 0.3rem; font-weight: 700; }
+
+.profile__card {
+  --pc-ink: #e8edf7;
+  --pc-muted: #9aa8c0;
+  --pc-line: rgba(148, 170, 210, 0.2);
+  --pc-cyan: #4fd1c5;
+
+  position: relative;
+  margin-top: 1.25rem;
+  padding: 1.6rem;
+  overflow: hidden;
+  border: 1px solid rgba(79, 209, 197, 0.28);
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(36, 111, 112, 0.4), rgba(36, 111, 112, 0) 55%),
+    linear-gradient(145deg, rgba(16, 26, 44, 0.92), rgba(18, 36, 56, 0.88));
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 48px rgba(4, 10, 24, 0.35);
+  color: var(--pc-ink);
+}
+.profile__card,
+.profile__card * { box-sizing: border-box; }
+
+.profile__identity { display: flex; align-items: center; gap: 1.3rem; padding-bottom: 1.4rem; border-bottom: 1px solid var(--pc-line); }
+
+.profile__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 6rem;
+  height: 6rem;
+  overflow: hidden;
+  border: 2px solid var(--pc-cyan);
+  border-radius: 50%;
+  background: #16233a;
+  color: var(--pc-cyan);
+  box-shadow: 0 0 0 6px rgba(79, 209, 197, 0.14), 0 10px 30px rgba(4, 10, 24, 0.45);
+}
+.profile__avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.profile__who { min-width: 0; }
+.profile__name { margin: 0; font-family: var(--v-display, inherit); font-size: 1.6rem; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.profile__email { margin: 0.3rem 0 0; color: var(--pc-muted); font-size: 0.98rem; overflow-wrap: anywhere; }
+
+.profile__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem 1.5rem; margin: 1.4rem 0 0; }
+.profile__fact { min-width: 0; padding: 0.85rem 1rem; border: 1px solid var(--pc-line); border-radius: 0.9rem; background: rgba(255, 255, 255, 0.03); }
+.profile__fact dt { color: var(--pc-muted); font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.profile__fact dd { margin: 0.25rem 0 0; font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+
+@media (max-width: 560px) {
+  .profile__card { padding: 1.2rem; }
+  .profile__identity { flex-direction: column; align-items: flex-start; gap: 1rem; }
+  .profile__avatar { width: 5rem; height: 5rem; }
+  .profile__name { font-size: 1.35rem; }
+}
+
+
+/* Profile photo edit button */
+.profile__avatar-wrap {
+  position: relative;
+  flex: none;
+  width: 6rem;
+  height: 6rem;
+}
+
+.profile__photo-edit {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 50%;
+  background: #fff;
+  color: #172033;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.profile__photo-edit:hover {
+  background: #e9fafa;
+}
+
+.profile__photo-menu {
+  position: absolute;
+  left: -5px;
+  top: calc(100% + 12px);
+  z-index: 20;
+  width: 175px;
+  padding: 6px;
+  border: 1px solid var(--pc-line);
+  border-radius: 10px;
+  background: var(--pc-menu-bg, #fff);
+  color: var(--pc-menu-ink, #172033);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.profile__photo-menu button {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.profile__photo-menu button:hover {
+  background: rgba(79, 209, 197, 0.15);
+}
+
+.profile__photo-menu .profile__photo-remove {
+  color: #dc4444;
+}
+
+/* Light and dark theme */
+[data-theme='dark'] .profile__photo-menu {
+  --pc-menu-bg: #101a2c;
+  --pc-menu-ink: #e8edf7;
+}
+
+[data-theme='light'] .profile__photo-menu {
+  --pc-menu-bg: #fff;
+  --pc-menu-ink: #172033;
+}
+
+[data-theme='dark'] .profile__photo-edit {
+  background: #e8edf7;
+  color: #172033;
+}
+
+@media (max-width: 560px) {
+  .profile__avatar-wrap {
+    width: 5rem;
+    height: 5rem;
+  }
+}
+
+
+/* Profile buttons use the shared .verify__btn design system (Verify.css). */
+
+
+/* =========================================
+   LIGHT THEME — MY PROFILE
+   ========================================= */
+
+.verify[data-theme="light"] .profile__card {
+  --pc-ink: #172b32;
+  --pc-muted: #64777b;
+  --pc-line: rgba(35, 65, 70, 0.16);
+  --pc-cyan: #087f83;
+
+  background: linear-gradient(145deg, #ffffff, #f7f8f5);
+  border-color: rgba(35, 110, 110, 0.18);
+  box-shadow: 0 12px 35px rgba(30, 55, 60, 0.09);
+  color: var(--pc-ink);
+  backdrop-filter: none;
+}
+
+.verify[data-theme="light"] .profile__avatar {
+  background: #e1f3ef;
+  color: #087f83;
+  box-shadow: 0 0 0 6px rgba(8, 127, 131, 0.09);
+}
+
+.verify[data-theme="light"] .profile__fact {
+  background: #f5f9f8;
+  border-color: var(--pc-line);
+}
+
+.verify[data-theme="light"] .profile__photo-menu {
+  --pc-menu-bg: #ffffff;
+  --pc-menu-ink: #172b32;
+  border-color: var(--pc-line);
+}
+
+.verify[data-theme="light"] .profile__photo-edit {
+  background: #ffffff;
+  color: #172b32;
+  border-color: #cbd5e1;
+}
+
+.verify[data-theme="light"] .profile__card input {
+  background: #ffffff !important;
+  color: #172b32 !important;
+  border-color: #cbd5e1 !important;
+}
+
+.verify[data-theme="light"] .profile__card label {
+  color: #334b50;
+}
+
+.verify[data-theme="light"] .profile__card .profile__email {
+  color: #64777b;
+}

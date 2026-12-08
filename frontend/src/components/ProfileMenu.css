@@ -1,0 +1,262 @@
+/* Profile menu. Self-contained: it carries its own dark navy / teal colours, so it looks the same inside the
+   .verify, .db and landing-page shells and in both of their themes. */
+
+.pm {
+  --pm-panel: #101a2c;
+  --pm-panel-2: #16233a;
+  --pm-line: rgba(148, 170, 210, 0.2);
+  --pm-ink: #e8edf7;
+  --pm-muted: #9aa8c0;
+  --pm-teal: #4fd1c5;
+  --pm-teal-deep: #246f70;
+  --pm-danger: #ff9a9a;
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  font-family: inherit;
+}
+
+/* Dark theme */
+[data-theme='dark'] .pm {
+  --pm-panel: #101a2c;
+  --pm-panel-2: #16233a;
+  --pm-line: rgba(148, 170, 210, 0.2);
+  --pm-ink: #e8edf7;
+  --pm-muted: #9aa8c0;
+  --pm-teal: #4fd1c5;
+  --pm-teal-deep: #246f70;
+  --pm-danger: #ff9a9a;
+}
+
+/* Light theme */
+[data-theme='light'] .pm {
+  --pm-panel: #ffffff;
+  --pm-panel-2: #f1f5f9;
+  --pm-line: rgba(30, 55, 80, 0.16);
+  --pm-ink: #17283e;
+  --pm-muted: #64748b;
+  --pm-teal: #087f83;
+  --pm-teal-deep: #d8f3ef;
+  --pm-danger: #c62828;
+}
+
+[data-theme='light'] .pm__menu {
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.15);
+}
+
+[data-theme='light'] .pm__who {
+  background: linear-gradient(
+    135deg,
+    rgba(8, 127, 131, 0.12),
+    rgba(255, 255, 255, 0)
+  );
+}
+
+.pm,
+.pm *,
+.pm *::before,
+.pm *::after { box-sizing: border-box; }
+
+/* ------------------------------------------------------------ the avatar button */
+
+.pm__avatar {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--pm-line);
+  border-radius: 50%;
+  background: var(--pm-panel-2);
+  color: var(--pm-ink);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.pm__avatar:hover,
+.pm__avatar[aria-expanded='true'] { border-color: var(--pm-teal); box-shadow: 0 0 0 3px rgba(79, 209, 197, 0.18); }
+.pm__avatar:focus-visible,
+.pm__login:focus-visible,
+.pm__item:focus-visible { outline: 3px solid var(--pm-teal); outline-offset: 2px; }
+.pm__avatar--alert { color: var(--pm-danger); }
+
+.pm__avatar-face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+  color: var(--pm-teal);
+}
+.pm__avatar-face img { width: 100%; height: 100%; object-fit: cover; }
+.pm__avatar-face--lg {
+  flex: none;
+  width: 3.2rem;
+  height: 3.2rem;
+  border: 1px solid var(--pm-line);
+  background: var(--pm-panel-2);
+}
+
+.pm__placeholder {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--pm-panel-2);
+  opacity: 0.55;
+}
+
+.pm__login {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 1.1rem;
+  border: 1px solid var(--pm-line);
+  border-radius: 999px;
+  background: var(--pm-panel-2);
+  color: var(--pm-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.pm__login:hover { border-color: var(--pm-teal); }
+
+/* ------------------------------------------------------------ the dropdown */
+
+.pm__popover {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  right: 0;
+  z-index: 60;
+  width: 18.5rem;
+  max-width: calc(100vw - 2rem);
+  animation: pm-in 0.14s ease-out;
+}
+
+.pm__menu {
+  overflow: hidden;
+  border: 1px solid var(--pm-line);
+  border-radius: 1rem;
+  background: var(--pm-panel);
+  color: var(--pm-ink);
+  box-shadow: 0 18px 48px rgba(4, 10, 24, 0.5);
+}
+
+.pm__who {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1rem 1.1rem;
+  border-bottom: 1px solid var(--pm-line);
+  background: linear-gradient(135deg, rgba(36, 111, 112, 0.35), rgba(16, 26, 44, 0));
+}
+.pm__who-text { min-width: 0; }
+.pm__name { margin: 0; font-size: 0.98rem; font-weight: 700; overflow-wrap: anywhere; }
+.pm__email { margin: 0.1rem 0 0; color: var(--pm-muted); font-size: 0.84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.pm__group { padding: 0.4rem; border-bottom: 1px solid var(--pm-line); }
+.pm__group--last { border-bottom: 0; }
+
+.pm__item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  border-radius: 0.7rem;
+  background: none;
+  color: var(--pm-ink);
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pm__item svg { flex: none; color: var(--pm-teal); }
+.pm__item:hover,
+.pm__item:focus-visible { background: rgba(79, 209, 197, 0.12); }
+
+.pm__item--soon { color: var(--pm-muted); cursor: default; }
+.pm__item--soon svg { color: var(--pm-muted); }
+.pm__item--soon:hover { background: none; }
+.pm__soon {
+  margin-left: auto;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--pm-line);
+  border-radius: 999px;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pm__item--signout:hover,
+.pm__item--signout:focus-visible { background: rgba(255, 154, 154, 0.12); }
+.pm__item--signout:hover svg,
+.pm__item--signout:focus-visible svg { color: var(--pm-danger); }
+.pm__item[aria-disabled='true'].pm__item--signout { opacity: 0.6; cursor: progress; }
+
+.pm__error { margin: 0.3rem 0.75rem 0.4rem; color: var(--pm-danger); font-size: 0.84rem; }
+
+/* The scrim only exists on small screens, where the menu becomes a sheet from the bottom. */
+.pm__scrim { display: none; }
+
+@keyframes pm-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 560px) {
+  .pm__scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 59;
+    background: rgba(4, 10, 24, 0.55);
+  }
+  .pm__popover {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-width: none;
+    animation-name: pm-up;
+  }
+  .pm__menu {
+    border-bottom: 0;
+    border-radius: 1.2rem 1.2rem 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  .pm__item { min-height: 3rem; }
+}
+
+@keyframes pm-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm__popover { animation: none; }
+  .pm__avatar { transition: none; }
+}
+
+/* The menu always sits inside its page header, in the normal flow next to the other header buttons (theme toggle,
+   navigation). It must never be fixed to the viewport: a fixed avatar floated over the theme toggle and covered it.
+   The avatar keeps its size even when the header is crowded, and an uploaded photo is cropped, never stretched. */
+.pm {
+  position: relative;
+  z-index: 40;
+}
+.pm__avatar,
+.pm__placeholder {
+  flex-shrink: 0;
+  aspect-ratio: 1;
+}
+.pm__avatar-face img {
+  display: block;
+  object-position: center;
+}

@@ -1,0 +1,639 @@
+/* Payment screenshot check. Renders inside .verify, so it uses that page's --v-* tokens (light and dark). */
+
+/* Four tabs on the Verify page. */
+.verify .verify__modes--page {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 64rem;
+}
+
+/* ------------------------------------------------------------ file picker */
+
+/* The real input stays in the page (keyboard and screen readers use it) but is visually hidden;
+   the label next to it is the visible button. */
+.pay__file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.pay__picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px dashed var(--v-line-strong);
+  border-radius: 1rem;
+  background: var(--v-inset);
+}
+
+.pay__picker--filled {
+  border-style: solid;
+  border-color: var(--v-accent-line);
+}
+
+.pay__browse {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.15rem;
+  border: 1px solid var(--v-accent-line);
+  border-radius: 999px;
+  background: var(--v-teal-soft);
+  color: var(--v-teal-text);
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.pay__browse:hover {
+  border-color: var(--v-teal);
+  transform: translateY(-1px);
+}
+
+.pay__browse-icon {
+  flex: none;
+}
+
+.pay__file-input:focus-visible + .pay__browse {
+  outline: 3px solid var(--v-focus);
+  outline-offset: 2px;
+}
+
+.pay__file-input:disabled + .pay__browse {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.pay__file-name {
+  min-width: 0;
+  flex: 1 1 10rem;
+  color: var(--v-muted);
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.pay__file-name strong {
+  color: var(--v-ink);
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- verdict */
+
+.pay__verdict {
+  margin: 1.1rem 0 0.6rem;
+  padding: 1.1rem 1.25rem 1.2rem;
+  border: 1px solid var(--v-line);
+  border-left-width: 6px;
+  border-radius: 1rem;
+  color: var(--v-ink);
+  font-size: 0.92rem;
+}
+
+.pay__why-title {
+  margin: 0 0 0.2rem;
+  color: var(--v-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+/* The status label above the conclusion: INCONCLUSIVE / Warnings found / No warnings found. */
+.pay__kicker {
+  margin: 0 0 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* The one prominent sentence an ordinary reader should take away. */
+.pay__conclusion {
+  margin: 0 0 1rem;
+  font-family: var(--v-display);
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+
+.pay__reasons {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0 0 1rem;
+  padding-left: 1.1rem;
+}
+
+.pay__scorebox {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--v-line);
+}
+
+.pay__scoreline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.8rem;
+  margin: 0 0 0.5rem;
+}
+
+.pay__scorelabel {
+  color: var(--v-muted);
+  font-size: 0.85rem;
+}
+
+.pay__scorevalue {
+  font-family: var(--v-display);
+  font-size: 1.7rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.pay__of {
+  color: var(--v-muted);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+
+.pay__levelchip {
+  padding: 0.12rem 0.65rem;
+  border: 1px solid var(--v-line-strong);
+  border-radius: 999px;
+  background: var(--v-chip);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.pay__meter {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--v-inset);
+  box-shadow: inset 0 0 0 1px var(--v-line);
+  overflow: hidden;
+}
+
+.pay__meter span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.pay__scorenote {
+  margin: 0.5rem 0 0;
+  color: var(--v-muted);
+  font-size: 0.82rem;
+}
+
+/* Tones: green = no obvious inconsistencies, amber = potentially suspicious, neutral = inconclusive. */
+.pay__verdict--clear { background: var(--v-ok-bg); border-left-color: var(--v-ok); }
+.pay__verdict--clear .pay__kicker,
+.pay__verdict--clear .pay__conclusion,
+.pay__verdict--clear .pay__meter { color: var(--v-ok); }
+
+.pay__verdict--warn { background: var(--v-warn-bg); border-left-color: var(--v-warn); }
+.pay__verdict--warn .pay__kicker,
+.pay__verdict--warn .pay__conclusion,
+.pay__verdict--warn .pay__meter { color: var(--v-warn); }
+
+.pay__verdict--neutral { background: var(--v-inset); border-left-color: var(--v-line-strong); }
+.pay__verdict--neutral .pay__kicker,
+.pay__verdict--neutral .pay__conclusion { color: var(--v-ink); }
+.pay__verdict--neutral .pay__meter { color: var(--v-muted); }
+
+/* The safety notice stays quiet: small, muted, directly below the verdict. */
+.pay__secondary {
+  margin: 0 0 1rem;
+  padding-left: 0.8rem;
+  border-left: 2px solid var(--v-line-strong);
+  color: var(--v-muted);
+  font-size: 0.8rem;
+}
+
+/* --------------------------------------------------------- result sections */
+
+.pay__sub {
+  margin: 0.9rem 0 0.2rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.pay__missing {
+  color: var(--v-muted);
+  font-style: italic;
+}
+
+.pay__warnings {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pay__warning {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--v-line);
+  border-left-width: 4px;
+  border-radius: 0.8rem;
+}
+
+.pay__warning--strong { border-left-color: var(--v-risk); }
+.pay__warning--moderate { border-left-color: var(--v-warn); }
+.pay__warning--weak { border-left-color: var(--v-line-strong); }
+
+.pay__warning-title {
+  margin: 0 0 0.2rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.pay__more[open] > .imgan__summary {
+  margin-bottom: 0.7rem;
+}
+
+/* -------------------------------------------------------------- responsive */
+
+@media (max-width: 720px) {
+  .verify .verify__modes--page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pay__verdict {
+    padding: 1rem;
+  }
+
+  .pay__conclusion {
+    font-size: 1.4rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .pay__picker {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pay__browse {
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pay__browse {
+    transition: none;
+  }
+
+  .pay__browse:hover {
+    transform: none;
+  }
+}
+
+
+/* =========================================================
+   TRUSTWAVE — ENHANCED PAYMENT ANALYSIS RESULT
+   ========================================================= */
+
+.pay__result {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.pay__result > .verify__panel-head {
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--v-line);
+}
+
+.pay__result .pay__verdict {
+  margin: 0;
+  padding: 1.5rem;
+  border-radius: 1.1rem;
+}
+
+.pay__result .pay__conclusion {
+  font-size: clamp(1.5rem, 3vw, 2.1rem);
+}
+
+.pay__result .pay__scorebox {
+  margin-top: 1.1rem;
+}
+
+.pay__result .pay__scorevalue {
+  font-size: 2.2rem;
+}
+
+.pay__result .pay__meter {
+  height: 0.7rem;
+}
+
+.pay__result .pay__secondary {
+  margin: 0;
+}
+
+.pay__result .imgan__block {
+  padding: 1.2rem;
+  border: 1px solid var(--v-line);
+  border-radius: 1rem;
+  background: var(--v-inset);
+}
+
+.pay__result .imgan__h {
+  margin-top: 0;
+  margin-bottom: 0.9rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.pay__result .imgan__facts {
+  gap: 0;
+}
+
+.pay__result .imgan__row {
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--v-line);
+}
+
+.pay__result .imgan__row:last-child {
+  border-bottom: 0;
+}
+
+.pay__result .pay__warning {
+  padding: 1rem;
+  background: var(--v-panel);
+}
+
+.pay__result .pay__warning-title {
+  font-size: 0.96rem;
+}
+
+.pay__result .pay__reasons,
+.pay__result .imgan__list {
+  line-height: 1.65;
+}
+
+.pay__result .pay__more {
+  margin: 0;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--v-line);
+  border-radius: 1rem;
+  background: var(--v-inset);
+}
+
+.pay__result .imgan__summary {
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .pay__result .pay__verdict {
+    padding: 1rem;
+  }
+
+  .pay__result .imgan__block {
+    padding: 0.9rem;
+  }
+}
+
+
+/* Independent AI detector cards */
+.aiimg__detector-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.aiimg__detector-grid .aiimg__detector {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--border-color, #dfe3e8);
+  border-radius: 12px;
+  background: var(--card-background, #ffffff);
+}
+
+.aiimg__detector-grid .aiimg__detector h3 {
+  margin-top: 0;
+}
+
+/* Tablet and mobile */
+@media (max-width: 800px) {
+  .aiimg__detector-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .aiimg__detector-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+.pay__ai-warning {
+  padding: 16px;
+  margin: 16px 0;
+  border: 1px solid #dc2626;
+  border-left: 5px solid #dc2626;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.pay__ai-warning strong {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 16px;
+}
+
+.pay__ai-warning p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.pay__verdict--warning {
+  border-color: #dc2626 !important;
+  background: #fef2f2 !important;
+  color: #991b1b;
+}
+
+
+/* ===== Payment Check: improve text contrast ===== */
+
+/* Independent detector cards */
+.aiimg__detector-grid .aiimg__detector {
+  background: #ffffff !important;
+  color: #1f2937 !important;
+  border: 1px solid #d1d5db;
+}
+
+.aiimg__detector-grid .aiimg__detector h3 {
+  color: #111827 !important;
+  font-weight: 700;
+}
+
+.aiimg__detector-grid .aiimg__detector p {
+  color: #374151 !important;
+  line-height: 1.6;
+}
+
+.aiimg__detector-grid .aiimg__detector strong {
+  color: #166534 !important;
+}
+
+/* AI detector warning panel */
+.pay__ai-warning {
+  background: #fff1f2 !important;
+  color: #991b1b !important;
+  border: 1px solid #dc2626 !important;
+}
+
+.pay__ai-warning strong,
+.pay__ai-warning p {
+  color: #991b1b !important;
+}
+
+/* Main verdict warning panel */
+.pay__verdict--warning {
+  background: #fff7f7 !important;
+  color: #1f2937 !important;
+  border: 1px solid #dc2626 !important;
+  border-left: 6px solid #dc2626 !important;
+}
+
+.pay__verdict--warning .pay__kicker {
+  color: #b91c1c !important;
+}
+
+.pay__verdict--warning .pay__conclusion {
+  color: #7f1d1d !important;
+}
+
+.pay__verdict--warning .pay__why-title {
+  color: #374151 !important;
+}
+
+.pay__verdict--warning .pay__reasons,
+.pay__verdict--warning .pay__reasons li,
+.pay__verdict--warning p {
+  color: #374151 !important;
+}
+
+.pay__verdict--warning .pay__reasons li::marker {
+  color: #dc2626;
+}
+
+.pay__verdict--warning strong {
+  color: #991b1b !important;
+}
+
+
+/* ===== TrustWeave Dark Detector Result Theme ===== */
+
+.aiimg__detector-grid .aiimg__detector {
+  background: linear-gradient(145deg, #222b40, #171e30) !important;
+  color: #e5eaf5 !important;
+  border: 1px solid #3b4962 !important;
+  border-radius: 14px;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.18);
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.aiimg__detector-grid .aiimg__detector:hover {
+  border-color: #647da5 !important;
+  transform: translateY(-2px);
+}
+
+.aiimg__detector-grid .aiimg__detector h3 {
+  color: #f1f5ff !important;
+  font-weight: 700;
+}
+
+.aiimg__detector-grid .aiimg__detector p {
+  color: #b9c5da !important;
+  line-height: 1.65;
+}
+
+.aiimg__detector-grid .aiimg__detector strong {
+  color: #4ade80 !important;
+}
+
+/* AI detector warning */
+.pay__ai-warning {
+  background: #30212a !important;
+  color: #fecaca !important;
+  border: 1px solid #9f3c49 !important;
+  border-left: 5px solid #ef4444 !important;
+}
+
+.pay__ai-warning strong,
+.pay__ai-warning p {
+  color: #fecaca !important;
+}
+
+/* Main AI verdict */
+.pay__verdict--warning {
+  background: linear-gradient(145deg, #30212a, #241c2b) !important;
+  color: #e5eaf5 !important;
+  border: 1px solid #9f3c49 !important;
+  border-left: 5px solid #ef4444 !important;
+}
+
+.pay__verdict--warning .pay__kicker {
+  color: #f87171 !important;
+}
+
+.pay__verdict--warning .pay__conclusion {
+  color: #fecaca !important;
+}
+
+.pay__verdict--warning .pay__why-title {
+  color: #d5deef !important;
+}
+
+.pay__verdict--warning .pay__reasons,
+.pay__verdict--warning .pay__reasons li,
+.pay__verdict--warning p {
+  color: #c5cfe0 !important;
+}
+
+.pay__verdict--warning .pay__reasons li::marker {
+  color: #f87171;
+}
+
+.pay__verdict--warning strong {
+  color: #fecaca !important;
+}
+
+
+.pay__detector-disagreement {
+  padding: 16px;
+  margin: 16px 0;
+  background: #302b20;
+  color: #fcd98b;
+  border: 1px solid #92702f;
+  border-left: 5px solid #eab308;
+  border-radius: 10px;
+}
+
+.pay__detector-disagreement strong {
+  display: block;
+  margin-bottom: 8px;
+  color: #facc15;
+}
+
+.pay__detector-disagreement p {
+  margin: 0;
+  color: #e5d5ad;
+  line-height: 1.6;
+}

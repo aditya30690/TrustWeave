@@ -1,0 +1,556 @@
+.why {
+  position: relative;
+  padding: var(--section-padding) 1.5rem;
+  padding-bottom: clamp(0.75rem, 2vw, 1.25rem);
+  background: var(--color-bg);
+  overflow: hidden;
+}
+
+.why::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--color-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-line) 1px, transparent 1px);
+  background-size: 64px 64px;
+  opacity: 0.35;
+  mask-image: radial-gradient(ellipse at center, black 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.why__inner {
+  position: relative;
+  max-width: var(--max-width);
+  margin: 0 auto;
+}
+
+.why__eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  margin-bottom: 1.25rem;
+}
+
+.why__headline-text {
+  display: flex;
+  flex-direction: column;
+  font-size: clamp(2.2rem, 6vw, 4.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+
+.why__headline-text span {
+  display: block;
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.why__headline-text span:nth-child(1) {
+  transition-delay: 0s;
+}
+
+.why__headline-text span:nth-child(2) {
+  transition-delay: 0.12s;
+}
+
+.why__headline-text span:nth-child(3) {
+  transition-delay: 0.24s;
+}
+
+.why__headline--visible .why__headline-text span {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.why__intro {
+  margin-top: 1.75rem;
+  max-width: 56ch;
+  font-size: 1.05rem;
+  color: var(--color-text-secondary);
+}
+
+.why__diagram {
+  position: relative;
+  margin-top: 5rem;
+  min-height: 560px;
+}
+
+.why__connectors {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.why__connector-line {
+  stroke: var(--color-accent);
+  stroke-width: 0.15;
+  opacity: 0.4;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1s ease;
+}
+
+.why__diagram--visible .why__connector-line {
+  stroke-dashoffset: 0;
+}
+
+.why__center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+  background: rgba(245, 247, 245, 0.03);
+  backdrop-filter: blur(6px);
+}
+
+.why__center-ring {
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  border: 1px solid var(--color-accent);
+  opacity: 0.25;
+}
+
+.why__diagram--visible .why__center-ring {
+  animation: why-pulse 2.6s ease-in-out infinite;
+}
+
+@keyframes why-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.25;
+  }
+
+  50% {
+    transform: scale(1.12);
+    opacity: 0.5;
+  }
+}
+
+.why__center-label {
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.why__signal {
+  position: absolute;
+  left: var(--anchor-x);
+  top: var(--anchor-y);
+  transform: translate(-50%, -50%);
+  width: min(300px, 80vw);
+  padding: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: rgba(13, 17, 16, 0.6);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  transition: opacity 0.7s ease, transform 0.7s ease;
+  transition-delay: var(--reveal-delay, 0s);
+}
+
+.why__diagram--visible .why__signal {
+  opacity: 1;
+}
+
+.why__signal-index {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  color: var(--color-accent);
+  margin-bottom: 0.5rem;
+}
+
+.why__signal-title {
+  font-size: 1.15rem;
+  color: var(--color-text-primary);
+  margin-bottom: 0.6rem;
+}
+
+.why__signal-body {
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.why__signal-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.why__signal-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+}
+
+.why__signal-bars span {
+  width: 2px;
+  height: 4px;
+  background: var(--color-accent);
+  opacity: 0.5;
+}
+
+.why__diagram--visible .why__signal-bars span {
+  animation: why-bar-pulse 1.6s ease-in-out infinite;
+}
+
+.why__signal-bars span:nth-child(1) {
+  animation-delay: 0s;
+}
+
+.why__signal-bars span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.why__signal-bars span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes why-bar-pulse {
+  0%,
+  100% {
+    height: 4px;
+    opacity: 0.4;
+  }
+
+  50% {
+    height: 10px;
+    opacity: 0.9;
+  }
+}
+
+/* Conclusion */
+
+.why__conclusion {
+  margin-top: 3.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1rem;
+}
+
+.why__conclusion-text {
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 3vw, 1.8rem);
+  color: var(--color-text-primary);
+}
+
+.why__conclusion-arrow {
+  width: 1px;
+  height: 48px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--color-accent) 30%,
+    var(--color-accent) 70%,
+    transparent
+  );
+  background-size: 1px 200%;
+  animation: why-signal-flow 2.4s linear infinite;
+}
+
+@keyframes why-signal-flow {
+  0% {
+    background-position: 0 100%;
+  }
+
+  100% {
+    background-position: 0 -100%;
+  }
+}
+
+/* Trust Fabric bridge */
+
+.why__bridge {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+  width: 100%;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.why__bridge--visible {
+  opacity: 1;
+}
+
+/* Technical divider */
+
+.why__bridge-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 420px;
+}
+
+.why__bridge-divider-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--color-border)
+  );
+  transform: scaleX(0);
+  transition: transform 0.8s ease;
+}
+
+.why__bridge-divider-line:last-child {
+  background: linear-gradient(
+    to left,
+    transparent,
+    var(--color-border)
+  );
+}
+
+.why__bridge--visible .why__bridge-divider-line {
+  transform: scaleX(1);
+  transition-delay: 0.1s;
+}
+
+.why__bridge-node {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 6px rgba(63, 214, 196, 0.5);
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.why__bridge--visible .why__bridge-node {
+  opacity: 1;
+  transition-delay: 0.35s;
+  animation: why-node-pulse 2.4s ease-in-out 0.9s infinite;
+}
+
+@keyframes why-node-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 6px rgba(63, 214, 196, 0.5);
+  }
+
+  50% {
+    box-shadow: 0 0 10px rgba(63, 214, 196, 0.9);
+  }
+}
+
+/* Technical label */
+
+.why__bridge-label {
+  flex-shrink: 0;
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.why__bridge--visible .why__bridge-label {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 0.25s;
+}
+
+/* Analyze → Verify → Trace */
+
+.why__bridge-sequence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  row-gap: 0.5rem;
+}
+
+.why__bridge-stage {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  letter-spacing: 0.03em;
+  color: var(--color-accent);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  transition-delay: var(--stage-delay, 0s);
+}
+
+.why__bridge--visible .why__bridge-stage {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.why__bridge-arrow {
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  transition-delay: 0.4s;
+}
+
+.why__bridge--visible .why__bridge-arrow {
+  opacity: 1;
+}
+
+/* Tablet */
+
+@media (max-width: 1024px) {
+  .why__diagram {
+    min-height: 560px;
+  }
+
+  .why__signal {
+    padding: 1.25rem;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 760px) {
+  .why {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .why__diagram {
+    min-height: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2.5rem;
+  }
+
+  .why__diagram::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 96px;
+    bottom: 0;
+    width: 1px;
+    background: var(--color-border);
+    z-index: 0;
+  }
+
+  .why__connectors {
+    display: none;
+  }
+
+  .why__center {
+    position: static;
+    transform: none;
+  }
+
+  .why__signal {
+    position: static;
+    transform: none;
+    width: 100%;
+    max-width: 420px;
+    z-index: 1;
+  }
+
+  .why__diagram--visible .why__signal {
+    transition-delay: 0s !important;
+  }
+
+  .why__bridge-divider {
+    max-width: 100%;
+    gap: 0.5rem;
+  }
+
+  .why__bridge-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+  }
+
+  .why__bridge-sequence {
+    max-width: 100%;
+    gap: 0.5rem;
+  }
+
+  .why__bridge-stage {
+    font-size: 0.88rem;
+  }
+
+  .why__bridge-arrow {
+    font-size: 0.78rem;
+  }
+}
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .why__headline-text span {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .why__connector-line {
+    stroke-dashoffset: 0;
+    transition: none;
+  }
+
+  .why__center-ring {
+    animation: none !important;
+  }
+
+  .why__signal {
+    opacity: 1;
+    transition: none;
+  }
+
+  .why__signal-bars span {
+    animation: none !important;
+    height: 6px;
+    opacity: 0.6;
+  }
+
+  .why__conclusion-arrow {
+    animation: none !important;
+    background-position: 0 0;
+  }
+
+  .why__bridge,
+  .why__bridge-divider-line,
+  .why__bridge-node,
+  .why__bridge-label,
+  .why__bridge-stage,
+  .why__bridge-arrow {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    animation: none !important;
+  }
+}

@@ -1,0 +1,223 @@
+/* Email analysis page. Reuses the .verify shell, tokens and buttons from Verify.css. */
+
+.email__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.email__textarea {
+  width: 100%;
+  min-height: 7rem;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--v-line-strong);
+  border-radius: 0.9rem;
+  background: var(--v-inset);
+  color: var(--v-ink);
+  font: inherit;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.email__textarea--mono {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+}
+
+.email__textarea:disabled {
+  opacity: 0.6;
+}
+
+.email__count,
+.email__hint,
+.email__method {
+  color: var(--v-muted);
+  font-size: 0.8rem;
+}
+
+.email__count {
+  text-align: right;
+  margin-bottom: 0.6rem;
+}
+
+.email__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 0.8rem;
+}
+
+.email__error {
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--v-risk);
+  border-radius: 0.9rem;
+  background: var(--v-risk-bg);
+  color: var(--v-risk);
+  font-size: 0.92rem;
+}
+
+.email__result {
+  margin-top: 1.5rem;
+  margin-bottom: 3rem;
+}
+
+.email__level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 1rem;
+  border: 1px solid transparent;
+}
+
+.email__level--low { background: var(--v-ok-bg); border-color: var(--v-ok); color: var(--v-ok); }
+.email__level--medium { background: var(--v-warn-bg); border-color: var(--v-warn); color: var(--v-warn); }
+.email__level--high { background: var(--v-risk-bg); border-color: var(--v-risk); color: var(--v-risk); }
+
+.email__level-name {
+  font-family: var(--v-display);
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+
+.email__score {
+  font-size: 0.9rem;
+}
+
+.email__summary {
+  margin-top: 1rem;
+  font-size: 0.98rem;
+}
+
+.email__method {
+  margin-top: 0.5rem;
+}
+
+.email__h {
+  margin: 1.6rem 0 0.7rem;
+  font-family: var(--v-display);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.email__empty {
+  color: var(--v-muted);
+  font-size: 0.9rem;
+}
+
+.email__evlist,
+.email__links,
+.email__limits,
+.email__examples {
+  list-style: none;
+}
+
+.email__evlist {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.email__ev {
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--v-line);
+  border-left-width: 4px;
+  border-radius: 0.8rem;
+  background: var(--v-inset);
+}
+
+.email__ev--high { border-left-color: var(--v-risk); }
+.email__ev--medium { border-left-color: var(--v-warn); }
+.email__ev--low { border-left-color: var(--v-info); }
+
+.email__ev-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--v-muted);
+}
+
+.email__sev { color: var(--v-ink); }
+.email__pts { margin-left: auto; }
+
+.email__ev-title {
+  margin-top: 0.3rem;
+  font-weight: 600;
+}
+
+.email__ev-detail {
+  color: var(--v-muted);
+  font-size: 0.88rem;
+}
+
+.email__examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.email code {
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.4rem;
+  background: var(--v-hash-bg);
+  color: var(--v-ink);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.email__links {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.email__links li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.email__flags {
+  color: var(--v-warn);
+  font-size: 0.8rem;
+}
+
+.email__headers {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.email__hrow {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) 1fr;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+}
+
+.email__hrow dt { color: var(--v-muted); }
+.email__hrow dd { margin: 0; overflow-wrap: anywhere; }
+.email__none { color: var(--v-muted); font-style: italic; }
+
+.email__limits {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--v-muted);
+  font-size: 0.86rem;
+}
+
+.email__limits li::before {
+  content: '\2022  ';
+}
+
+@media (max-width: 520px) {
+  .email__hrow { grid-template-columns: 1fr; }
+}

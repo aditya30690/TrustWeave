@@ -2,12 +2,31 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- TrustWeave brand icons (scripts/build_brand.py). ?v= = asset version, so browsers never keep an old icon. -->
+    <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg?v=bdf9514714" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png?v=bdf9514714" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/brand/favicon-16.png?v=bdf9514714" />
+    <link rel="shortcut icon" href="/brand/favicon.ico?v=bdf9514714" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png?v=bdf9514714" />
+    <link rel="manifest" href="/brand/site.webmanifest?v=bdf9514714" />
+    <meta name="theme-color" content="#090e18" />
+    <meta name="description" content="TrustWeave: AI-assisted digital content authenticity verification with cryptographic integrity and provenance." />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+
+    <title>TrustWeave — Digital Trust Infrastructure</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
   </head>
+
   <body>
     <div id="root"></div>
+
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

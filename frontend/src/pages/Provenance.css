@@ -1,0 +1,118 @@
+/* Provenance dashboard. Renders inside .verify, so it uses that page's --v-* tokens (light and dark). */
+
+.pv__muted { margin: 0.8rem 0 0; color: var(--v-muted); font-size: 0.88rem; }
+.pv__subhead { margin: 1.3rem 0 0.4rem; font-size: 0.98rem; }
+.pv__state-title { margin: 0 0 0.3rem; font-weight: 600; }
+.pv__message-actions,
+.verify__message .verify__btn { margin-top: 0.7rem; text-decoration: none; }
+.verify__message p { margin: 0; }
+.pv__anchor { scroll-margin-top: 1rem; }
+
+/* ------------------------------------------------------------ search and filters */
+
+.pv__controls { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: 0.8rem; margin-top: 1rem; }
+.pv__field { display: block; min-width: 0; }
+.pv__input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.5rem;
+  margin-top: 0.25rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--v-line-strong);
+  border-radius: 0.8rem;
+  background: var(--v-surface);
+  color: var(--v-ink);
+  font: inherit;
+}
+.pv__input:focus-visible,
+.pv__card:focus-visible { outline: 2px solid var(--v-focus); outline-offset: 2px; }
+.pv__nomatch { margin-top: 1rem; padding: 0.9rem 1rem; border: 1px dashed var(--v-line-strong); border-radius: 0.9rem; color: var(--v-muted); }
+.pv__nomatch p { margin: 0 0 0.6rem; }
+
+/* ------------------------------------------------------------ record list */
+
+.pv__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.7rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.pv__card {
+  display: grid;
+  gap: 0.2rem;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--v-line);
+  border-radius: 1rem;
+  background: var(--v-inset);
+  color: var(--v-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pv__card:hover { border-color: var(--v-line-strong); }
+.pv__card.is-active { border-color: var(--v-teal); box-shadow: inset 0 0 0 1px var(--v-teal); background: var(--v-teal-soft); }
+.pv__card-name { font-weight: 600; overflow-wrap: anywhere; }
+.pv__card-meta { color: var(--v-muted); font-size: 0.84rem; overflow-wrap: anywhere; }
+.pv__card-id { color: var(--v-muted); font-size: 0.78rem; font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+
+/* ------------------------------------------------------------ selected record */
+
+.pv__name { min-width: 0; overflow-wrap: anywhere; }
+.pv__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.9rem 1.4rem; margin: 1.1rem 0 0; }
+.pv__fact { min-width: 0; }
+.pv__fact dt { color: var(--v-muted); font-size: 0.8rem; }
+.pv__fact dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin: 0.2rem 0 0; font-size: 0.92rem; overflow-wrap: anywhere; }
+.pv__mono { min-width: 0; font-size: 0.84rem; line-height: 1.45; overflow-wrap: anywhere; word-break: break-all; }
+
+/* ------------------------------------------------------------ timeline */
+
+.pv__timeline { position: relative; margin: 0.6rem 0 0; padding: 0 0 0 1.6rem; list-style: none; }
+.pv__timeline::before { content: ''; position: absolute; top: 0.5rem; bottom: 0.5rem; left: 0.42rem; width: 2px; background: var(--v-line-strong); }
+.pv__event { position: relative; padding: 0 0 1.1rem; min-width: 0; }
+.pv__event:last-child { padding-bottom: 0; }
+.pv__dot {
+  position: absolute;
+  top: 0.2rem;
+  left: -1.85rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--v-teal);
+  border-radius: 50%;
+  background: var(--v-surface);
+  color: var(--v-teal);
+}
+.pv__event--created .pv__dot {
+  color: var(--v-teal);
+  border-color: var(--v-teal);
+}
+
+.pv__event--ok .pv__dot {
+  color: var(--v-ok);
+  border-color: var(--v-ok);
+}
+
+.pv__event--warn .pv__dot {
+  color: var(--v-warn);
+  border-color: var(--v-warn);
+}
+.pv__event--missing .pv__dot { border-style: dashed; border-color: var(--v-muted); }
+.pv__event-title { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.pv__event-time { margin: 0.1rem 0 0; color: var(--v-muted); font-size: 0.84rem; }
+.pv__event-text { margin: 0.3rem 0 0; font-size: 0.92rem; overflow-wrap: anywhere; }
+.pv__event--missing .pv__event-title,
+.pv__event--missing .pv__event-text { color: var(--v-muted); }
+
+/* ------------------------------------------------------------ explanation */
+
+.pv__explain { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 2rem; }
+.pv__explain ul { margin: 0; padding-left: 1.1rem; font-size: 0.92rem; }
+.pv__explain li { margin: 0.3rem 0; }
+
+@media (max-width: 40rem) {
+  .pv__controls { grid-template-columns: 1fr; }
+  .pv__list { grid-template-columns: 1fr; }
+  .verify__panel-head .verify__btn--primary { width: 100%; justify-content: center; }
+}
