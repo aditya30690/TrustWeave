@@ -1,5 +1,6 @@
 
 import { API_BASE_URL } from './config.js';
+import { friendlyPasskeyError, unsupportedPasskeyError } from './passkeyErrors.js';
 
 // Server round trips only (the passkey prompt itself is not timed): a stalled server fails with a clear message
 // instead of leaving the button busy forever.
@@ -55,11 +56,17 @@ export async function registerPasskey() {
   );
 
   // 2. Open the browser's native Passkey registration prompt.
-  const { startRegistration } = await import('@simplewebauthn/browser');
+  const { startRegistration, browserSupportsWebAuthn } = await import('@simplewebauthn/browser');
+  if (!browserSupportsWebAuthn()) throw unsupportedPasskeyError('registration');
 
-  const credential = await startRegistration({
-    optionsJSON: registration.options,
-  });
+  let credential;
+  try {
+    credential = await startRegistration({
+      optionsJSON: registration.options,
+    });
+  } catch (error) {
+    throw friendlyPasskeyError(error, 'registration');
+  }
 
   // 3. Send the authenticator response for server verification.
   const result = await apiRequest(
@@ -82,13 +89,21 @@ export async function authenticatePasskey() {
     { method: 'POST' }
   );
 
-  const { startAuthentication } = await import(
+  const { startAuthentication, browserSupportsWebAuthn } = await import(
     '@simplewebauthn/browser'
   );
+  if (!browserSupportsWebAuthn()) throw unsupportedPasskeyError('authentication');
 
-  const credential = await startAuthentication({
-    optionsJSON: authentication.options,
-  });
+  let credential;
+  try {
+    credential = await startAuthentication({
+      optionsJSON: authentication.options,
+    });
+  } catch (error) {
+    // Cancelled, timed out or no passkey for this site: a clear message and the password fallback, never the raw
+    // browser text. The user verification requirement (biometric / screen lock) is unchanged.
+    throw friendlyPasskeyError(error, 'authentication');
+  }
 
   return await apiRequest(
     '/api/auth/passkeys/authenticate/verify',

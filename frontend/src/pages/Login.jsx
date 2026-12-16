@@ -415,6 +415,8 @@ export default function Login() {
             ? 'Cannot reach the TrustWeave server. Check that the backend is running, then try again.'
             : error.message || 'Passkey login failed. Please try again.',
       });
+      // Offer the password fallback right away: the email field on this same form.
+      if (error?.name === 'PasskeyError') emailRef.current?.focus();
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
