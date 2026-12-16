@@ -44,6 +44,13 @@ bash setup.sh update     # after every push that changes the backend
 
 Use Supabase's **session pooler** connection string (IPv4); the direct connection host is IPv6-only.
 
+**Only Vercel may call the API.** `setup.sh` creates a random secret in `/etc/trustweave/proxy_secret`. Caddy forwards a
+request only when its `X-Origin-Secret` header equals that secret; everything else gets 403 (a bare `/health` check is
+allowed, with forwarded headers stripped). Store the same value in Vercel as the environment variable `ORIGIN_SECRET`
+(`bash setup.sh proxy-secret` prints it on the server); `vercel.json` adds the header to proxied requests with a
+`routes` transform, so the value is never in the repository or the browser bundle. Because only Vercel can reach the
+API, the visitor address in `X-Forwarded-For` (overwritten by Vercel) can be trusted for rate limiting.
+
 **Passkeys** are bound to the website's domain (`WEBAUTHN_RP_ID`). Passkeys created while testing on `localhost` cannot
 be used on `trust-weave.vercel.app`; sign in with the password once and add a new passkey. Accounts, passwords and 2FA
 are unaffected.

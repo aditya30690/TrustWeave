@@ -1,8 +1,15 @@
 # TrustWeave API over HTTPS on the VM's public IP address (Let's Encrypt IP certificate, renewed automatically by
-# Caddy; IP certificates require the "shortlived" ACME profile). setup_server.sh replaces __PUBLIC_IP__.
+# Caddy; IP certificates require the "shortlived" ACME profile). setup_server.sh replaces __PUBLIC_IP__ and
+# __PROXY_SECRET__ (a random value kept in /etc/trustweave/proxy_secret; this file is installed root:caddy 640).
+#
+# Who may reach the API: only Vercel's proxy. vercel.json adds the header X-Origin-Secret (value from the Vercel
+# environment variable ORIGIN_SECRET, never in the repository or the browser bundle) to every request it forwards.
+# Vercel overwrites X-Forwarded-For with the visitor's real address, so that header is trusted ONLY on requests that
+# carry the secret. Direct requests to this IP are refused, except a bare /health check whose forwarded headers are
+# discarded. Without the secret nobody can reach the API or fake an address to dodge the rate limits.
 {
 	servers {
-		# Requests arrive from Vercel's proxy, which puts the visitor's address in X-Forwarded-For.
+		# Applies only to requests that pass the secret check below (everything else is refused or stripped).
 		trusted_proxies static 0.0.0.0/0 ::/0
 	}
 }
@@ -20,10 +27,27 @@ https://__PUBLIC_IP__ {
 		Strict-Transport-Security "max-age=31536000"
 		-Server
 	}
-	reverse_proxy 127.0.0.1:8000 {
-		transport http {
-			read_timeout 180s
-			write_timeout 180s
+
+	@from_vercel header X-Origin-Secret "__PROXY_SECRET__"
+	handle @from_vercel {
+		request_header -X-Origin-Secret
+		reverse_proxy 127.0.0.1:8000 {
+			transport http {
+				read_timeout 180s
+				write_timeout 180s
+			}
 		}
+	}
+
+	# Direct liveness check for the administrator (no forwarded address is trusted here).
+	handle /health {
+		request_header -X-Forwarded-For
+		request_header -Forwarded
+		request_header -X-Real-IP
+		reverse_proxy 127.0.0.1:8000
+	}
+
+	handle {
+		respond "Forbidden" 403
 	}
 }

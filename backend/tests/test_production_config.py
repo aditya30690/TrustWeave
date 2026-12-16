@@ -106,5 +106,12 @@ def test_caddy_keeps_the_api_private_behind_https():
     script = (DEPLOY_DIR / "setup_server.sh").read_text(encoding="utf-8")
     assert "https://__PUBLIC_IP__" in caddy and "profile shortlived" in caddy
     assert "reverse_proxy 127.0.0.1:8000" in caddy
+    # Only requests carrying Vercel's secret reach the API; everything else is refused (no X-Forwarded-For spoofing).
+    assert '@from_vercel header X-Origin-Secret "__PROXY_SECRET__"' in caddy
+    assert "handle @from_vercel" in caddy and "request_header -X-Origin-Secret" in caddy
+    assert 'respond "Forbidden" 403' in caddy
+    health = caddy.split("handle /health {", 1)[1].split("}", 1)[0]
+    assert "request_header -X-Forwarded-For" in health  # the direct health check never trusts a forwarded address
+    assert "s/__PROXY_SECRET__/" in script and 'chmod 600 "$SECRET_FILE"' in script and "chmod 640 /etc/caddy/Caddyfile" in script
     assert "-p 127.0.0.1:8000:7860" in script  # never exposed on a public port without TLS
     assert b"\r\n" not in (DEPLOY_DIR / "setup_server.sh").read_bytes()  # bash on Linux needs LF line endings

@@ -12,6 +12,7 @@ set -euo pipefail
 
 APP_DIR=/opt/trustweave
 ENV_FILE=/etc/trustweave/backend.env
+SECRET_FILE=/etc/trustweave/proxy_secret
 IMAGE=trustweave-backend
 CONTAINER=trustweave
 REPO=https://github.com/aditya30690/TrustWeave.git
@@ -78,11 +79,26 @@ prepare_env_file() {
   sudo chmod 600 "$ENV_FILE"
 }
 
+ensure_proxy_secret() {
+  # Shared only between this server and Vercel (environment variable ORIGIN_SECRET). Created once, never in git.
+  sudo mkdir -p /etc/trustweave
+  if ! sudo test -s "$SECRET_FILE"; then
+    openssl rand -hex 32 | sudo tee "$SECRET_FILE" >/dev/null
+  fi
+  sudo chown root:root "$SECRET_FILE"
+  sudo chmod 600 "$SECRET_FILE"
+}
+
 configure_caddy() {
-  local ip
+  local ip secret
   ip=$(public_ip)
-  sed "s/__PUBLIC_IP__/${ip}/g" "$APP_DIR/deploy/oracle/Caddyfile.template" | sudo tee /etc/caddy/Caddyfile >/dev/null
-  sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+  ensure_proxy_secret
+  secret=$(sudo cat "$SECRET_FILE")
+  sed -e "s/__PUBLIC_IP__/${ip}/g" -e "s/__PROXY_SECRET__/${secret}/g" "$APP_DIR/deploy/oracle/Caddyfile.template" \
+    | sudo tee /etc/caddy/Caddyfile >/dev/null
+  sudo chown root:caddy /etc/caddy/Caddyfile
+  sudo chmod 640 /etc/caddy/Caddyfile
+  sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null
   sudo systemctl enable caddy
   sudo systemctl restart caddy
   echo "HTTPS backend address: https://${ip}"
@@ -116,7 +132,9 @@ case "${1:-}" in
   start)   start_container ;;
   update)  get_code; build_image; start_container ;;
   caddy)   configure_caddy ;;
+  proxy-secret) ensure_proxy_secret; echo "Paste this into Vercel > Settings > Environment Variables as ORIGIN_SECRET:"
+           sudo cat "$SECRET_FILE" ;;
   status)  status ;;
   logs)    sudo docker logs --tail 100 "$CONTAINER" ;;
-  *)       echo "usage: bash setup.sh install|start|update|caddy|status|logs" >&2; exit 2 ;;
+  *)       echo "usage: bash setup.sh install|start|update|caddy|proxy-secret|status|logs" >&2; exit 2 ;;
 esac

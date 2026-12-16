@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import onnxruntime as ort
+from huggingface_hub.constants import HF_HUB_CACHE
 from PIL import Image
 
 logger = logging.getLogger(__name__)
@@ -22,13 +23,9 @@ LIKELY_AI = "LIKELY_AI_GENERATED"
 LIKELY_AUTHENTIC = "LIKELY_AUTHENTIC"
 INCONCLUSIVE = "INCONCLUSIVE"
 
-MODEL_CACHE = (
-    Path.home()
-    / ".cache"
-    / "huggingface"
-    / "hub"
-    / "models--s-gehring--detectra-openfake"
-)
+# The Hugging Face hub cache, honouring HF_HOME / HF_HUB_CACHE (default ~/.cache/huggingface/hub), so the model can
+# live on another drive or in a container cache without code changes.
+MODEL_CACHE = Path(HF_HUB_CACHE) / "models--s-gehring--detectra-openfake"
 
 _detector = None
 _detector_lock = threading.Lock()
