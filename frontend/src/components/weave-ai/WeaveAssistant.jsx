@@ -19,7 +19,7 @@ import './WeaveAI.css';
  * "Clear" deletes the open conversation, and everything is dropped from memory on sign-out.
  */
 
-const HIDDEN_ROUTES = ['/login', '/register', '/verify-email'];
+const HIDDEN_ROUTES = ['/login', '/register', '/verify-email', '/forgot-password', '/reset-password'];
 
 const MAX_MESSAGE_LENGTH = 1000;
 const MAX_INPUT_HEIGHT = 120;

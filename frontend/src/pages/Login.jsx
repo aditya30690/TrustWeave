@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import BrandMark from '../components/BrandMark.jsx';
+import EyeIcon from '../components/EyeIcon.jsx';
 import { loginUser, verifyRecoveryLogin, verifyTwoFactorLogin } from '../api/auth';
 import { authenticatePasskey } from '../api/passkeys';
 import { useAuth } from '../auth/authContextValue.js';
@@ -183,34 +184,6 @@ function TrustCore({ reduced }) {
   );
 }
 
-function EyeIcon({ visible }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {visible ? (
-        <>
-          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-          <circle cx="12" cy="12" r="3" />
-        </>
-      ) : (
-        <>
-          <path d="m3 3 18 18" />
-          <path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.7" />
-          <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.3 0 2.5-.3 3.5-.8" />
-        </>
-      )}
-    </svg>
-  );
-}
 
 // Second sign-in step for accounts with two-factor authentication: a 6-digit code from the authenticator app, or a
 // single-use recovery code. The password step already succeeded; no session exists until this step succeeds.
@@ -616,6 +589,9 @@ export default function Login() {
                 >
                   &larr; Back
                 </button>
+                <Link className="gw__link" to="/forgot-password">
+                  Forgot passphrase?
+                </Link>
                 <Link className="gw__link" to="/register">
                   Create a Trust Identity
                 </Link>

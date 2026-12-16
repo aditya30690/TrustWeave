@@ -239,6 +239,54 @@ export function verifyEmail(token) {
   return post("/api/auth/verify-email", { token });
 }
 
+// Password reset. Same error handling as post(), except that a 400 ("invalid or expired link") shows the server's
+// message instead of a generic error.
+async function postPasswordReset(path, body) {
+  let response;
+  try {
+    response = await request(path, { method: "POST", body: JSON.stringify(body) });
+  } catch (error) {
+    return connectionFailure(error);
+  }
+
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    // no JSON body
+  }
+
+  if (response.ok) return { ok: true, data };
+  if (response.status === 422) return failure("validation", { fieldErrors: collectFieldErrors(data?.detail) });
+  if (response.status === 503) return unavailableFailure(data);
+  if (response.status === 429) {
+    return {
+      ...failure("server"),
+      kind: "rate_limit",
+      message: typeof data?.detail === "string" ? data.detail : "Too many requests. Please wait a few minutes and try again.",
+      retryAfter: response.headers.get("Retry-After"),
+    };
+  }
+  if (response.status === 400 && typeof data?.detail === "string") {
+    return { ...failure("server"), kind: "invalid_link", message: data.detail };
+  }
+  return failure("server");
+}
+
+/**
+ * Ask for a password reset email. The answer is the same whether or not the account exists.
+ */
+export function requestPasswordReset(email) {
+  return postPasswordReset("/api/auth/forgot-password", { email });
+}
+
+/**
+ * Set a new password with the single-use token from the reset email.
+ */
+export function resetPassword(token, newPassword) {
+  return postPasswordReset("/api/auth/reset-password", { token, new_password: newPassword });
+}
+
 /**
  * Log in and receive the HttpOnly session cookie from the backend.
  */

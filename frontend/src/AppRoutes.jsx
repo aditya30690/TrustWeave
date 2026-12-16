@@ -12,6 +12,8 @@ import LegacyRedirect from './features/LegacyRedirect.jsx';
 const Login = lazyPage(() => import('./pages/Login.jsx'));
 const Register = lazyPage(() => import('./pages/Register.jsx'));
 const VerifyEmail = lazyPage(() => import('./pages/VerifyEmail.jsx'));
+const ForgotPassword = lazyPage(() => import('./pages/ForgotPassword.jsx'));
+const ResetPassword = lazyPage(() => import('./pages/ResetPassword.jsx'));
 const Dashboard = lazyPage(() => import('./pages/Dashboard.jsx'));
 const Profile = lazyPage(() => import('./pages/Profile.jsx'));
 const Settings = lazyPage(() => import('./pages/Settings.jsx'));
@@ -56,6 +58,8 @@ export default function AppRoutes() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/security" element={<Security />} />
         <Route path="/profile" element={<Profile />} />
