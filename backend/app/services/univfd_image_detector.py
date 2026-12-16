@@ -7,6 +7,8 @@ import threading
 from pathlib import Path
 
 import torch
+
+from app.services import model_memory
 from PIL import Image
 from torchvision import transforms
 
@@ -44,6 +46,8 @@ class UnivFDImageDetector:
             if self.model is not None:
                 return
 
+            model_memory.require_headroom("UnivFD")
+
             if not CHECKPOINT_PATH.is_file():
                 raise FileNotFoundError(
                     f"UnivFD checkpoint not found: {CHECKPOINT_PATH}"
@@ -68,8 +72,17 @@ class UnivFDImageDetector:
 
             logger.info("UnivFD detector loaded on CPU")
 
+    def is_loaded(self):
+        return self.model is not None
+
+    def unload(self):
+        """Release the model (it loads again on next use). Called by model_memory under the inference lock."""
+        with _detector_lock, self.inference_lock:
+            self.model = None
+
     def analyse(self, image):
         self.load()
+        model_memory.touch("UnivFD")
 
         if isinstance(image, bytes):
             import io
@@ -114,5 +127,6 @@ def get_univfd_detector():
         with _detector_lock:
             if _detector is None:
                 _detector = UnivFDImageDetector()
+                model_memory.register("UnivFD", _detector.is_loaded, _detector.unload)
 
     return _detector

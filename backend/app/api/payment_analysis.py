@@ -8,6 +8,7 @@ from starlette.concurrency import run_in_threadpool
 from app.api.image_analysis import _declared_type, _read_limited
 from app.api.verification import _clean_filename
 from app.services.image_analyzer import ImageError
+from app.services.inference_guard import run_locked
 from app.services.payment_screenshot import analyze_payment_screenshot
 
 router = APIRouter(prefix="/api/payment", tags=["payment-screenshot"])
@@ -35,7 +36,7 @@ async def analyze_payment(response: Response, file: Annotated[UploadFile, File()
         data = await _read_limited(file)
         try:
             async with _SLOTS:
-                result = await run_in_threadpool(analyze_payment_screenshot, data, _declared_type(file))
+                result = await run_in_threadpool(run_locked, analyze_payment_screenshot, data, _declared_type(file))
         except ImageError as error:
             raise HTTPException(status_code=error.status_code, detail=error.message)
         result["filename"] = _clean_filename(file.filename)

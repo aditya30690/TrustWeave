@@ -18,6 +18,7 @@ from app.api import risk_assessment
 from app.api import avatar
 from app.api import security_center
 from app.services.model_warmup import start_background_warmup
+from app.services.model_memory import start_idle_release
 from app.services.voiceguard_client import VoiceGuardClient
 
 @asynccontextmanager
@@ -46,6 +47,8 @@ async def lifespan(app: FastAPI):
         voiceguard_client=app.state.voiceguard if settings.preload_voiceguard else None,
         min_free_gb=settings.ai_preload_min_free_gb,
     )
+
+    start_idle_release(settings.model_idle_unload_minutes)
 
     try:
         yield

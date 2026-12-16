@@ -7,6 +7,8 @@ import threading
 from pathlib import Path
 
 import torch
+
+from app.services import model_memory
 from PIL import Image
 from huggingface_hub import snapshot_download
 
@@ -32,6 +34,8 @@ class SmaugImageDetector:
             if self.model is not None:
                 return
 
+            model_memory.require_headroom("Smaug")
+
             model_path = snapshot_download(
                 repo_id=MODEL_ID,
                 local_files_only=True,
@@ -56,8 +60,17 @@ class SmaugImageDetector:
 
             logger.info("Smaug detector loaded on %s", self.device)
 
+    def is_loaded(self):
+        return self.model is not None
+
+    def unload(self):
+        """Release the model (it loads again on next use). Called by model_memory under the inference lock."""
+        with _detector_lock, self.inference_lock:
+            self.model = None
+
     def analyse(self, image):
         self.load()
+        model_memory.touch("Smaug")
 
         if isinstance(image, bytes):
             image = Image.open(io.BytesIO(image))
@@ -98,5 +111,6 @@ def get_smaug_detector():
         with _detector_lock:
             if _detector is None:
                 _detector = SmaugImageDetector()
+                model_memory.register("Smaug", _detector.is_loaded, _detector.unload)
 
     return _detector

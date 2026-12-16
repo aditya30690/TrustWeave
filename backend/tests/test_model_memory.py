@@ -1,0 +1,108 @@
+"""Memory safety for the large models: no load without headroom, idle models released, results untouched."""
+import threading
+
+import pytest
+
+from app.services import model_memory
+from app.services.inference_guard import INFERENCE_LOCK
+
+
+class FakeModel:
+    def __init__(self):
+        self.loaded = True
+
+    def is_loaded(self):
+        return self.loaded
+
+    def unload(self):
+        self.loaded = False
+
+
+@pytest.fixture(autouse=True)
+def clean_registry():
+    saved = dict(model_memory._registry)
+    model_memory._registry.clear()
+    yield
+    model_memory._registry.clear()
+    model_memory._registry.update(saved)
+
+
+def test_a_model_is_not_loaded_without_enough_memory():
+    with pytest.raises(model_memory.InsufficientMemoryError) as error:
+        model_memory.require_headroom("UnivFD", measure=lambda: 1.2)
+    assert "UnivFD is temporarily unavailable" in str(error.value)
+    assert "1.2 GB free" in str(error.value)
+
+
+def test_enough_memory_or_an_unknown_reading_allows_the_load():
+    model_memory.require_headroom("UnivFD", measure=lambda: 9.0)
+    model_memory.require_headroom("Smaug", measure=lambda: None)  # cannot measure: behave as before
+    model_memory.require_headroom("Detectra", measure=lambda: 0.1)  # small models are never blocked
+
+
+def test_low_memory_first_releases_the_other_idle_model():
+    smaug = FakeModel()
+    model_memory.register("Smaug", smaug.is_loaded, smaug.unload)
+    readings = iter([2.0, 6.0])  # before and after Smaug is released
+    model_memory.require_headroom("UnivFD", measure=lambda: next(readings))
+    assert smaug.loaded is False
+
+
+def test_models_idle_for_the_set_time_are_released_and_recent_ones_kept():
+    clock = [1000.0]
+    old, recent = FakeModel(), FakeModel()
+    model_memory.register("Smaug", old.is_loaded, old.unload)
+    model_memory.register("UnivFD", recent.is_loaded, recent.unload)
+    model_memory._registry["Smaug"]["last_used"] = 0.0
+    model_memory._registry["UnivFD"]["last_used"] = 990.0
+    released = model_memory.release_idle(900, now=lambda: clock[0])
+    assert released == ["Smaug"]
+    assert old.loaded is False and recent.loaded is True
+
+
+def test_nothing_is_released_while_an_analysis_holds_the_lock():
+    model = FakeModel()
+    model_memory.register("Smaug", model.is_loaded, model.unload)
+    model_memory._registry["Smaug"]["last_used"] = 0.0
+    holding, done = threading.Event(), threading.Event()
+
+    def analysis():
+        with INFERENCE_LOCK:
+            holding.set()
+            done.wait(5)
+
+    worker = threading.Thread(target=analysis)
+    worker.start()
+    holding.wait(5)
+    try:
+        assert model_memory.release_idle(0) == []
+        assert model.loaded is True
+    finally:
+        done.set()
+        worker.join()
+
+
+def test_idle_release_is_off_by_default():
+    from app.core.config import Settings
+    assert Settings().model_idle_unload_minutes == 0
+    assert model_memory.start_idle_release(0) is False
+
+
+def test_low_memory_reports_the_model_unavailable_instead_of_crashing(monkeypatch):
+    from app.api import ai_image_analysis
+
+    class Detector:
+        def analyse(self, image):
+            raise model_memory.InsufficientMemoryError("UnivFD is temporarily unavailable: test")
+
+    monkeypatch.setattr(ai_image_analysis, "get_univfd_detector", lambda: Detector())
+    monkeypatch.setattr(ai_image_analysis, "get_smaug_detector", lambda: Detector())
+    univfd = ai_image_analysis.run_univfd(object())
+    smaug = ai_image_analysis.run_smaug(object())
+    assert univfd["status"] == smaug["status"] == "unavailable"
+    assert "temporarily unavailable" in univfd["error"]
+
+
+def test_the_real_commit_reading_works_here():
+    free = model_memory.available_commit_gb()
+    assert free is None or free >= 0

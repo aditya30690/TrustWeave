@@ -83,6 +83,9 @@ class Settings(BaseSettings):
     ai_model_preload: str = "light"
     preload_voiceguard: bool = False
     ai_preload_min_free_gb: float = 10.0
+    # Release Smaug/UnivFD after this many minutes without use (0 = keep them loaded). They load again on next use.
+    # Useful on a machine with little memory, such as the laptop running the temporary tunnel demo.
+    model_idle_unload_minutes: float = 0
     # VoiceGuard runs in its own Python environment (see voice_detection/). Override for another install location.
     voiceguard_python: str = r"E:\TrustWave\voice_detection\.venv\Scripts\python.exe"
     voiceguard_dir: str = r"E:\TrustWave\voice_detection"

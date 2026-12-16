@@ -30,6 +30,7 @@ from app.services.smaug_image_detector import get_smaug_detector
 from app.services.univfd_image_detector import get_univfd_detector
 from app.services.c2pa_verifier import verify_c2pa
 from app.services.inference_guard import run_locked
+from app.services.model_memory import InsufficientMemoryError
 from app.api.image_analysis import _save_report
 
 
@@ -221,6 +222,15 @@ def run_smaug(image):
             "error": "Smaug ran out of GPU memory."
         }
 
+    except InsufficientMemoryError as error:
+        # Not loaded because the machine is short of memory (see services/model_memory.py); the other detectors
+        # still answer and the next request tries again.
+        return {
+            "status": "unavailable",
+            "prediction": "UNAVAILABLE",
+            "error": str(error)
+        }
+
     except Exception:
         logger.exception(
             "Smaug image detection failed."
@@ -244,6 +254,17 @@ def run_univfd(image):
         return {
             "status": "success",
             **result
+        }
+
+    except InsufficientMemoryError as error:
+        return {
+            "status": "unavailable",
+            "available": False,
+            "model": "UnivFD",
+            "prediction": "UNAVAILABLE",
+            "ai_score": None,
+            "authentic_score": None,
+            "error": str(error)
         }
 
     except Exception:

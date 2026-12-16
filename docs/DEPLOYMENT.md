@@ -135,5 +135,7 @@ Every demo:
 - **Stop:** double-click `deploy\tunnel\stop-demo.cmd`.
 - **Status:** `powershell -ExecutionPolicy Bypass -File deploy\tunnel\demo.ps1 status`.
 - **Free memory / apply backend changes:** `... demo.ps1 restart-backend` (keeps the tunnel and its address).
+- **Site answers 530 / "Tunnel not found"** (after a Wi-Fi drop Cloudflare deletes the quick tunnel): `... demo.ps1 restart-tunnel` opens a new one, keeps the backend running, and pushes the new address.
+- **Memory:** the demo releases Smaug and UnivFD after 15 idle minutes, and a model is not loaded when free commit memory is too low (the request reports it as temporarily unavailable instead of exhausting Windows memory).
 
 Logs are in `.demo-tunnel\` on E:. Stop any development backend on port 8000 first.

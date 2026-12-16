@@ -12,12 +12,13 @@ Usage (from E:\TrustWave):
   deploy\tunnel\start-demo.cmd        start backend + tunnel, point Vercel at the tunnel, wait until the site works
   deploy\tunnel\stop-demo.cmd         stop both
   powershell -ExecutionPolicy Bypass -File deploy\tunnel\demo.ps1 status
+  powershell -ExecutionPolicy Bypass -File deploy\tunnel\demo.ps1 restart-tunnel    new tunnel after a network drop (site 530)
   powershell -ExecutionPolicy Bypass -File deploy\tunnel\demo.ps1 restart-backend   free memory / apply changes, keep the tunnel
   powershell -ExecutionPolicy Bypass -File deploy\tunnel\demo.ps1 secret   copy ORIGIN_SECRET to the clipboard
 Options for start: -NoPush (do not commit/push frontend/vercel.json when the tunnel address changed)
 #>
 param(
-    [ValidateSet('start', 'stop', 'status', 'secret', 'restart-backend')][string]$Command = 'status',
+    [ValidateSet('start', 'stop', 'status', 'secret', 'restart-backend', 'restart-tunnel')][string]$Command = 'status',
     [switch]$NoPush
 )
 $ErrorActionPreference = 'Stop'
@@ -120,6 +121,8 @@ function Start-Backend {
     $env:PYTHONUTF8 = '1'
     # VoiceGuard (small) runs on the CPU so it never competes with Smaug/UnivFD for a small laptop GPU.
     $env:VOICEGUARD_DEVICE = 'cpu'
+    # Free Smaug/UnivFD after 15 idle minutes so the laptop keeps memory for other programs.
+    $env:MODEL_IDLE_UNLOAD_MINUTES = '15'
     $env:TEMP = 'E:\Development_Cache\temp'; $env:TMP = $env:TEMP
 
     Write-Host 'Starting the backend (existing environment and models)...'
@@ -141,17 +144,8 @@ function Start-Backend {
     Write-Host 'Backend is up on 127.0.0.1 only.'
 }
 
-function Start-Demo {
-    Initialize-State
-    if ((Get-SavedProcess 'backend') -or (Get-SavedProcess 'tunnel')) {
-        Write-Host 'The demo is already running. Use stop-demo first to restart it.'; Show-Status; return
-    }
-    if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
-        throw "Port $Port is already in use (is a development backend running?). Stop it first."
-    }
-    if (-not (Test-Path $Python)) { throw "Backend environment not found: $Python" }
-    Start-Backend
-
+function Open-Tunnel {
+    # Opens a new Quick Tunnel to the running backend, waits until its address is published, points Vercel at it.
     Write-Host 'Opening the Cloudflare Quick Tunnel...'
     $log = Join-Path $State 'tunnel.log'
     if (Test-Path $log) { Remove-Item $log }
@@ -165,7 +159,7 @@ function Start-Demo {
     while (-not $tunnelHost) {
         if ($tunnel.HasExited -or (Get-Date) -gt $deadline) {
             if (Test-Path $log) { Get-Content $log -Tail 20 }
-            Stop-Demo
+            Stop-Saved 'tunnel'
             throw 'The tunnel did not open (log above).'
         }
         Start-Sleep -Seconds 2
@@ -191,8 +185,8 @@ function Start-Demo {
         }
         if ($published) { break }
         if ($tunnel.HasExited -or (Get-Date) -gt $deadline) {
-            Stop-Demo
-            throw 'Cloudflare did not publish the tunnel address in 25 minutes. Run start-demo again.'
+            Stop-Saved 'tunnel'
+            throw 'Cloudflare did not publish the tunnel address in 25 minutes. Run restart-tunnel.'
         }
         Start-Sleep -Seconds 20
     }
@@ -228,6 +222,20 @@ function Start-Demo {
     }
 }
 
+function Start-Demo {
+    Initialize-State
+    if ((Get-SavedProcess 'backend') -or (Get-SavedProcess 'tunnel')) {
+        Write-Host 'The demo is already running. Use stop-demo first to restart it.'; Show-Status; return
+    }
+    if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
+        throw "Port $Port is already in use (is a development backend running?). Stop it first."
+    }
+    if (-not (Test-Path $Python)) { throw "Backend environment not found: $Python" }
+    Start-Backend
+
+    Open-Tunnel
+}
+
 function Stop-Demo {
     Initialize-State
     Stop-Saved 'tunnel'
@@ -242,13 +250,23 @@ function Show-Status {
     Write-Host ('Tunnel  : ' + $(if ($t) { "running (process $($t.Id))" } else { 'stopped' }))
     if (Test-Path $HostFile) { Write-Host ('Address : https://' + (Get-Content $HostFile -Raw).Trim()) }
     if ($b) { Write-Host ('Local   : /health -> ' + (Get-HttpStatus "http://127.0.0.1:$Port/health").Code) }
-    Write-Host ('Live    : ' + (Test-LiveSite))
+    $live = Test-LiveSite
+    Write-Host ('Live    : ' + $live)
+    if ($live -eq 'http-530') { Write-Host 'Cloudflare cannot reach the tunnel (often after a network drop). Run restart-tunnel.' }
 }
 
 switch ($Command) {
     'start' { Start-Demo }
     'stop' { Stop-Demo }
     'status' { Show-Status }
+    'restart-tunnel' {
+        # A Quick Tunnel is deleted by Cloudflare after a network drop ("Tunnel not found", site answers 530) and
+        # its address cannot come back. This opens a new one and keeps the backend running.
+        Initialize-State
+        if (-not (Get-SavedProcess 'backend')) { throw 'The backend is not running. Use start-demo instead.' }
+        Stop-Saved 'tunnel'
+        Open-Tunnel
+    }
     'restart-backend' {
         # Restarts only the backend (frees model memory, applies code changes); the tunnel and its address stay.
         Initialize-State
