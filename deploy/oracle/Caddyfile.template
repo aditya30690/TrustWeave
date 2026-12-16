@@ -1,0 +1,29 @@
+# TrustWeave API over HTTPS on the VM's public IP address (Let's Encrypt IP certificate, renewed automatically by
+# Caddy; IP certificates require the "shortlived" ACME profile). setup_server.sh replaces __PUBLIC_IP__.
+{
+	servers {
+		# Requests arrive from Vercel's proxy, which puts the visitor's address in X-Forwarded-For.
+		trusted_proxies static 0.0.0.0/0 ::/0
+	}
+}
+
+https://__PUBLIC_IP__ {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+	request_body {
+		max_size 60MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy 127.0.0.1:8000 {
+		transport http {
+			read_timeout 180s
+			write_timeout 180s
+		}
+	}
+}

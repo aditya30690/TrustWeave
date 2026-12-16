@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
+from app.core.production_check import enforce_production_settings
 from app.core.database import PUBLIC_MESSAGE, DatabaseUnavailableError, close_engine, wait_for_database
 from app.core.logging import setup_logging
 from app.core.temp_storage import configure_temp_dir
@@ -20,6 +21,9 @@ from app.services.voiceguard_client import VoiceGuardClient
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Refuse to start in production with settings that cannot work online or weaken security (see production_check.py).
+    enforce_production_settings(get_settings())
+
     # A bounded check (a few attempts with backoff). If the database is unreachable the API still starts, so the
     # website can show a clear "database unavailable" message instead of "Failed to fetch"; database endpoints answer
     # 503 and recover on their own when the database is reachable again.

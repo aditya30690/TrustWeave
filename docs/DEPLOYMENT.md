@@ -1,62 +1,99 @@
 # Deploying TrustWeave
 
-TrustWeave has two deployable parts:
+```
+Browser ──► https://trust-weave.vercel.app  (Vercel: static React app)
+              │  /api/*  and  /health*   ──►  https://<backend-host>   (Docker: FastAPI + AI models + VoiceGuard)
+              │                                         │
+              └──────── same origin for the browser ────┴──► Supabase PostgreSQL (users, records, avatars, sessions)
+```
 
-| Part | Where | Notes |
-|---|---|---|
-| Frontend (React + Vite, static) | **Vercel** | Root directory `frontend`, configuration in `frontend/vercel.json`. |
-| Backend (FastAPI + AI models) + VoiceGuard | A Python host with **≥ 8 GB RAM** (VM, container platform or GPU server) | Not suitable for Vercel serverless functions: the models need several GB of memory and long-running processes. |
+## Why the API goes through the Vercel site
 
-## 1. Backend
+The session cookie is `HttpOnly; Secure; SameSite=Lax`. Browsers (Safari/iPhone in particular) do not send such a
+cookie to a *different* site, so calling a backend on another domain directly would log users out on every request.
+`frontend/vercel.json` therefore forwards `/api/*` and `/health*` to the backend. To the browser everything is
+`trust-weave.vercel.app`: the cookie is first-party, no CORS is involved and the backend address never appears in the
+JavaScript bundle. The frontend needs **no** `VITE_API_BASE_URL` in production (leave it unset in Vercel).
 
-1. Provision the host, clone the repository, run `scripts/setup_third_party.ps1` (or the equivalent `git clone`
-   commands from `third_party/README.md`) and install `backend/requirements.txt`.
-2. Set the environment variables from `backend/.env.example` in the host's secret store. For production:
-   - `APP_ENV=production`, `DEBUG=false`, `SESSION_COOKIE_SECURE=true`
-   - `ALLOWED_ORIGINS=https://<your-frontend-domain>`
-   - `FRONTEND_URL=https://<your-frontend-domain>`
-   - `WEBAUTHN_RP_ID=<your-frontend-domain>` (host name only) and `WEBAUTHN_ORIGIN=https://<your-frontend-domain>`
-   - a **new** `SIGNING_PRIVATE_KEY` and `TOTP_ENCRYPTION_KEY` for production (never reuse development keys)
-3. Apply `backend/sql/*.sql` to the production database in numerical order.
-4. Serve over HTTPS, e.g. `uvicorn app.main:app --host 0.0.0.0 --port 8000` behind a TLS reverse proxy.
-5. Check `https://<api-host>/health/ready`.
+Vercel limits for proxied requests: a response must start within **120 s** (Vercel limits page). Long video analyses
+must finish inside that window.
 
-## 2. Session cookies across domains (important)
+## 1. Backend (Docker)
 
-The login cookie is `SameSite=Lax`. Browsers only send it when the frontend and the API are on the **same site**.
-A frontend on `*.vercel.app` calling an API on a different domain would log users out on every request. Use one
-of these setups:
+The repository root `Dockerfile` builds one image with the API, all detectors (CPU) and VoiceGuard. During the build
+it clones the third-party model code at pinned commits and downloads **every** model weight
+(`backend/scripts/prefetch_models.py`); the build fails if any model cannot be loaded.
 
-**Option A — custom domain (recommended).** Frontend `https://app.example.com` (Vercel custom domain) and API
-`https://api.example.com`. Both belong to the same site, so the cookie works.
-Set `VITE_API_BASE_URL=https://api.example.com`.
+Resources on CPU: roughly 5.5–6.5 GB RAM with every model and VoiceGuard loaded (partly measured, partly estimated
+from the weights; 8 GB minimum), ~10 GB disk for the image. No GPU is needed.
 
-**Option B — proxy the API through Vercel.** Keep a single origin by forwarding API paths to the backend.
-Edit `frontend/vercel.json` so the API rules come **before** the SPA fallback:
+### Oracle Cloud Always Free (the free host used for trust-weave.vercel.app)
+
+One Ampere A1 VM (ARM64, 2 OCPU / 12 GB, Ubuntu 24.04, 50 GB boot volume) in the account's home region. Every pinned
+dependency ships ARM64 wheels. `deploy/oracle/setup_server.sh` installs Docker and Caddy, opens ports 80/443 in the
+VM's firewall, builds the image and serves the API over HTTPS on the VM's public IP (Let's Encrypt IP certificate,
+renewed automatically). The container port is bound to `127.0.0.1`, so the API is reachable only through Caddy.
+Secrets live only in `/etc/trustweave/backend.env` (mode 600), created from `deploy/oracle/backend.env.template`.
+
+```
+bash setup.sh install    # once
+sudo nano /etc/trustweave/backend.env
+bash setup.sh start      # then: bash setup.sh status
+bash setup.sh update     # after every push that changes the backend
+```
+
+Use Supabase's **session pooler** connection string (IPv4); the direct connection host is IPv6-only.
+
+**Passkeys** are bound to the website's domain (`WEBAUTHN_RP_ID`). Passkeys created while testing on `localhost` cannot
+be used on `trust-weave.vercel.app`; sign in with the password once and add a new passkey. Accounts, passwords and 2FA
+are unaffected.
+
+Set these as **secret** environment variables on the host (never in the repository or in Vercel):
+
+| Variable | Production value |
+|---|---|
+| `SUPABASE_DB_URL` | existing Supabase connection string (same database as local development) |
+| `ALLOWED_ORIGINS` | `https://trust-weave.vercel.app` |
+| `FRONTEND_URL` | `https://trust-weave.vercel.app` |
+| `WEBAUTHN_RP_ID` | `trust-weave.vercel.app` |
+| `WEBAUTHN_ORIGIN` | `https://trust-weave.vercel.app` |
+| `SIGNING_PRIVATE_KEY` | the **same** key as before, otherwise existing signatures stop verifying |
+| `TOTP_ENCRYPTION_KEY` | the **same** key as before, otherwise existing 2FA setups cannot be decrypted |
+| `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL` | email account (Gmail App Password) |
+| `GEMINI_API_KEY` | Weave AI |
+
+`APP_ENV=production`, `DEBUG=false` and `SESSION_COOKIE_SECURE=true` are already set in the image. With
+`APP_ENV=production` the API **refuses to start** when a setting cannot work online (localhost origins, http URLs,
+non-secure cookie, passkeys bound to localhost) — see `backend/app/core/production_check.py`. The reason is printed in
+the host's logs.
+
+Check after deployment: `https://<backend-host>/health` (process up) and `/health/ready` (database + model warm-up).
+
+## 2. Connect Vercel to the backend
+
+Add the two proxy rules **before** the single-page-app fallback in `frontend/vercel.json`:
 
 ```json
 "rewrites": [
-  { "source": "/api/:path*", "destination": "https://YOUR-BACKEND-HOST/api/:path*" },
-  { "source": "/health/:path*", "destination": "https://YOUR-BACKEND-HOST/health/:path*" },
+  { "source": "/api/:path*", "destination": "https://<backend-host>/api/:path*" },
+  { "source": "/health/:path*", "destination": "https://<backend-host>/health/:path*" },
+  { "source": "/health", "destination": "https://<backend-host>/health" },
   { "source": "/(.*)", "destination": "/index.html" }
 ]
 ```
 
-Then set `VITE_API_BASE_URL` to the Vercel site's own URL (for example `https://trustweave.vercel.app`) and add
-that URL to the backend's `ALLOWED_ORIGINS`. Check Vercel's current limits on proxied request size and duration:
-video uploads (up to 50 MB) and long model runs may exceed them, in which case use Option A.
+`npm run build` (also on Vercel) runs `scripts/check-dist.mjs`, which **fails the deployment** if the bundle
+contains a localhost URL, the proxy rules are missing, come after the fallback, or do not use https. A failed build
+leaves the previous deployment online.
 
-## 3. Frontend on Vercel
+In the Vercel project settings: Root Directory `frontend`; **remove** `VITE_API_BASE_URL` if it was ever set.
 
-1. Import the GitHub repository in Vercel.
-2. **Root Directory:** `frontend`. Framework preset: Vite (build `npm run build`, output `dist` — already in `vercel.json`).
-3. **Environment Variables:** `VITE_API_BASE_URL` (Production and Preview). Nothing else — every `VITE_` value is
-   public in the browser bundle; never add database URLs, API keys or passwords.
-4. Deploy. `vercel.json` rewrites every route to `index.html`, so React Router deep links such as
-   `/verify/ai-image` or `/dashboard` load correctly on refresh, and hashed assets and the 3D model are cached
-   long-term.
+## 3. Verify
 
-## 4. After deployment
+```
+curl https://trust-weave.vercel.app/health          -> {"status": ...} from the backend (through the proxy)
+curl https://trust-weave.vercel.app/health/ready    -> database and models
+curl -i https://trust-weave.vercel.app/api/auth/me  -> 401 JSON when not signed in (not index.html)
+```
 
-- Register a test account, verify email delivery, sign in, refresh a deep link and run one tool per category.
-- Confirm the Security Center reports HTTPS for both the page and the API.
+Then follow the manual checklist in `docs/TESTING-CHECKLIST.md` on a phone and a desktop.

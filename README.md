@@ -301,8 +301,6 @@ cd TrustWeave
 .\scripts\setup_third_party.ps1     # DeepGuard, UnivFD, AASIST at pinned commits + DeepGuard checkpoint
 ```
 
-Detectra and Smaug weights are downloaded automatically from Hugging Face the first time they are used.
-
 ### 2. Backend
 
 ```powershell
@@ -313,7 +311,10 @@ python -m venv .venv
 pip install -r requirements.txt
 copy .env.example .env               # then edit .env (see "Environment variables")
 python scripts\generate_signing_key.py
+python scripts\prefetch_models.py   # downloads every model once (needs the VoiceGuard env from step 3 for AASIST)
 ```
+
+The detectors load local files only, so the prefetch step is required before the first analysis.
 
 Apply the SQL migrations in `backend/sql/` in numerical order (Supabase → SQL editor), then start the API:
 
@@ -339,7 +340,7 @@ The backend starts the VoiceGuard worker itself using `VOICEGUARD_PYTHON` and `V
 ```powershell
 cd frontend
 npm ci
-copy .env.example .env.local         # VITE_API_BASE_URL=http://localhost:8000
+copy .env.example .env.development.local   # optional; defaults to http://localhost:8000
 npm run dev                          # http://localhost:5173
 ```
 

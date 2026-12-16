@@ -1,0 +1,23 @@
+# Keep the build context small and free of secrets.
+**/.env
+**/.env.*
+!**/.env.example
+**/.venv/
+**/node_modules/
+**/__pycache__/
+**/*.pyc
+.git/
+frontend/
+temp/
+backups/
+experiments/
+pip-cache/
+datasets/
+Final Report/
+Project Screenshots/
+docs/
+backend/models/
+backend/deepguard_source/
+backend/univfd/
+voice_detection/aasist_source/
+voice_detection/.venv/
