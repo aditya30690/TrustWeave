@@ -134,5 +134,6 @@ Every demo:
   address into `frontend/vercel.json`, pushes, and waits until the live site answers from the backend.
 - **Stop:** double-click `deploy\tunnel\stop-demo.cmd`.
 - **Status:** `powershell -ExecutionPolicy Bypass -File deploy\tunnel\demo.ps1 status`.
+- **Free memory / apply backend changes:** `... demo.ps1 restart-backend` (keeps the tunnel and its address).
 
 Logs are in `.demo-tunnel\` on E:. Stop any development backend on port 8000 first.

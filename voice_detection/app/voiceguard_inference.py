@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import sys
 from math import gcd
 from pathlib import Path
@@ -27,7 +28,11 @@ class VoiceGuard:
         if not CHECKPOINT_PATH.is_file():
             raise FileNotFoundError(f"Missing AASIST checkpoint: {CHECKPOINT_PATH}")
 
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        # VOICEGUARD_DEVICE = auto (default) | cpu | cuda. On a small GPU shared with the image models, "cpu" avoids
+        # competing for video memory; AASIST is small and fast on the CPU. The model and weights are the same.
+        requested = os.environ.get("VOICEGUARD_DEVICE", "auto").strip().lower()
+        use_cuda = torch.cuda.is_available() and requested in ("auto", "cuda")
+        self.device = torch.device("cuda" if use_cuda else "cpu")
 
         with CONFIG_PATH.open("r", encoding="utf-8") as file:
             config = json.load(file)
@@ -82,12 +87,24 @@ class VoiceGuard:
             np.ascontiguousarray(waveform, dtype=np.float32)
         ).unsqueeze(0)
 
-    def predict(self, audio_path):
-        waveform = self.preprocess_audio(audio_path).to(self.device)
+    def _move_to_cpu(self):
+        self.model.to("cpu")
+        self.device = torch.device("cpu")
+        torch.cuda.empty_cache()
+        print("VoiceGuard: GPU memory is full, continuing on the CPU.", file=sys.stderr)
 
-        with torch.inference_mode():
-            _, logits = self.model(waveform)
-            probabilities = F.softmax(logits, dim=1)[0]
+    def predict(self, audio_path):
+        waveform = self.preprocess_audio(audio_path)
+
+        try:
+            with torch.inference_mode():
+                _, logits = self.model(waveform.to(self.device))
+        except torch.cuda.OutOfMemoryError:
+            # The GPU is shared with other models. Same model and weights, same input: only the device changes.
+            self._move_to_cpu()
+            with torch.inference_mode():
+                _, logits = self.model(waveform.to(self.device))
+        probabilities = F.softmax(logits, dim=1)[0]
 
         # Official AASIST evaluation uses output column 1 as the bona-fide score.
         spoof_score = float(probabilities[0].item())

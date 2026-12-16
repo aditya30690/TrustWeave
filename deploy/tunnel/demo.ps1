@@ -12,11 +12,12 @@ Usage (from E:\TrustWave):
   deploy\tunnel\start-demo.cmd        start backend + tunnel, point Vercel at the tunnel, wait until the site works
   deploy\tunnel\stop-demo.cmd         stop both
   powershell -ExecutionPolicy Bypass -File deploy\tunnel\demo.ps1 status
+  powershell -ExecutionPolicy Bypass -File deploy\tunnel\demo.ps1 restart-backend   free memory / apply changes, keep the tunnel
   powershell -ExecutionPolicy Bypass -File deploy\tunnel\demo.ps1 secret   copy ORIGIN_SECRET to the clipboard
 Options for start: -NoPush (do not commit/push frontend/vercel.json when the tunnel address changed)
 #>
 param(
-    [ValidateSet('start', 'stop', 'status', 'secret')][string]$Command = 'status',
+    [ValidateSet('start', 'stop', 'status', 'secret', 'restart-backend')][string]$Command = 'status',
     [switch]$NoPush
 )
 $ErrorActionPreference = 'Stop'
@@ -103,15 +104,7 @@ function Update-VercelTarget([string]$tunnelHost) {
     return $true
 }
 
-function Start-Demo {
-    Initialize-State
-    if ((Get-SavedProcess 'backend') -or (Get-SavedProcess 'tunnel')) {
-        Write-Host 'The demo is already running. Use stop-demo first to restart it.'; Show-Status; return
-    }
-    if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
-        throw "Port $Port is already in use (is a development backend running?). Stop it first."
-    }
-    if (-not (Test-Path $Python)) { throw "Backend environment not found: $Python" }
+function Start-Backend {
     $secret = Get-Secret
 
     # Production settings for this process tree only. They override backend/.env (environment variables win), so the
@@ -125,6 +118,8 @@ function Start-Demo {
     $env:WEBAUTHN_ORIGIN = $Site
     $env:ORIGIN_SECRET = $secret
     $env:PYTHONUTF8 = '1'
+    # VoiceGuard (small) runs on the CPU so it never competes with Smaug/UnivFD for a small laptop GPU.
+    $env:VOICEGUARD_DEVICE = 'cpu'
     $env:TEMP = 'E:\Development_Cache\temp'; $env:TMP = $env:TEMP
 
     Write-Host 'Starting the backend (existing environment and models)...'
@@ -144,6 +139,18 @@ function Start-Demo {
         Start-Sleep -Seconds 2
     }
     Write-Host 'Backend is up on 127.0.0.1 only.'
+}
+
+function Start-Demo {
+    Initialize-State
+    if ((Get-SavedProcess 'backend') -or (Get-SavedProcess 'tunnel')) {
+        Write-Host 'The demo is already running. Use stop-demo first to restart it.'; Show-Status; return
+    }
+    if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
+        throw "Port $Port is already in use (is a development backend running?). Stop it first."
+    }
+    if (-not (Test-Path $Python)) { throw "Backend environment not found: $Python" }
+    Start-Backend
 
     Write-Host 'Opening the Cloudflare Quick Tunnel...'
     $log = Join-Path $State 'tunnel.log'
@@ -242,6 +249,14 @@ switch ($Command) {
     'start' { Start-Demo }
     'stop' { Stop-Demo }
     'status' { Show-Status }
+    'restart-backend' {
+        # Restarts only the backend (frees model memory, applies code changes); the tunnel and its address stay.
+        Initialize-State
+        Stop-Saved 'backend'
+        Start-Sleep -Seconds 3
+        Start-Backend
+        Show-Status
+    }
     'secret' {
         $secret = Get-Secret
         Set-Clipboard -Value $secret
