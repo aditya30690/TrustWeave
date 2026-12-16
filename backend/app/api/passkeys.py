@@ -43,6 +43,10 @@ from app.schemas.passkey import (
 
 
 router = APIRouter(prefix="/api/auth/passkeys", tags=["passkeys"])
+
+# How long the browser's passkey prompt stays open. Signing in with a phone (QR code / nearby device) often takes
+# longer than a minute; every challenge still expires on the server after 5 minutes and can be used only once.
+PASSKEY_PROMPT_TIMEOUT_MS = 180_000
 PASSKEY_WINDOW_SECONDS = 15 * 60
 PASSKEY_MAX_PER_IP = 10
 
@@ -83,12 +87,15 @@ async def register_options(
         user_name=user.email,
         user_display_name=user.name,
         challenge=challenge_bytes,
-        timeout=60000,
+        timeout=PASSKEY_PROMPT_TIMEOUT_MS,
         authenticator_selection=AuthenticatorSelectionCriteria(
             # Required, so every new passkey is discoverable: the login flow
             # below no longer lists credential IDs and relies on this.
             resident_key=ResidentKeyRequirement.REQUIRED,
-            user_verification=UserVerificationRequirement.PREFERRED,
+            # Required (was "preferred"): sign-in requires user verification, so a passkey created without it
+            # (fingerprint, face, PIN or screen lock) could never be used. Windows Hello, Android and iPhone passkeys
+            # always verify the user. No authenticator attachment is set, so phones (QR / nearby device) work too.
+            user_verification=UserVerificationRequirement.REQUIRED,
         ),
         exclude_credentials=[
     PublicKeyCredentialDescriptor(id=credential.credential_id)
@@ -158,7 +165,7 @@ async def register_verify(
             expected_challenge=expected_challenge,
             expected_rp_id=settings.webauthn_rp_id,
             expected_origin=settings.webauthn_origin,
-            require_user_verification=False,
+            require_user_verification=True,
         )
     except WebAuthnException:
         raise HTTPException(
@@ -242,7 +249,7 @@ async def authenticate_options(
     options = generate_authentication_options(
         rp_id=settings.webauthn_rp_id,
         user_verification=UserVerificationRequirement.REQUIRED,
-        timeout=60000,
+        timeout=PASSKEY_PROMPT_TIMEOUT_MS,
     )
 
     challenge_text = base64.urlsafe_b64encode(

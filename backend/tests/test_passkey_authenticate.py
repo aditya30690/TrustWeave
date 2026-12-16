@@ -365,7 +365,15 @@ def test_registration_requires_a_discoverable_credential_and_keeps_user_handle(a
     assert response.status_code == 200
     options = response.json()["options"]
     assert options["authenticatorSelection"]["residentKey"] == "required"
-    assert options["authenticatorSelection"]["userVerification"] == "preferred"
+    # Sign-in requires user verification, so registration must too (otherwise the passkey could never sign in).
+    assert options["authenticatorSelection"]["userVerification"] == "required"
+    # No attachment restriction: Windows Hello, Android, iPhone and phone-via-QR passkeys are all allowed.
+    assert "authenticatorAttachment" not in options["authenticatorSelection"]
+    # Windows Hello signs with RS256, phones with ES256.
+    algs = {param["alg"] for param in options["pubKeyCredParams"]}
+    assert {-7, -257} <= algs
+    assert options["rp"]["id"] == passkeys.get_settings().webauthn_rp_id
+    assert options["timeout"] == passkeys.PASSKEY_PROMPT_TIMEOUT_MS == 180_000
     # The user handle must match what the login check compares against.
     assert unb64(options["user"]["id"]) == handle_of(user)
     # Only this user's credentials are excluded, and the query is limited to them.

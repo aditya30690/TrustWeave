@@ -591,6 +591,12 @@ export default function Security() {
             </button>
           }
         >
+          <p className="sc-small">
+            Works with Windows Hello, Android and iPhone/iPad passkeys, and with a phone held near this computer
+            (scan the QR code your browser shows). A passkey only works on the site where it was created: passkeys made
+            on a local test copy of TrustWeave cannot sign in here, so add a new one on this page. Your password
+            sign-in always keeps working.
+          </p>
           {passkeys.length === 0 ? (
             <p className="sc-small">No passkeys yet.</p>
           ) : (
