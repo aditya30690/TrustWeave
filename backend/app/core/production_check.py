@@ -59,6 +59,10 @@ def check_production_settings(settings) -> tuple[list[str], list[str]]:
     if settings.webauthn_origin and origins and settings.webauthn_origin not in origins:
         warnings.append("WEBAUTHN_ORIGIN is not listed in ALLOWED_ORIGINS.")
 
+    origin_secret = getattr(settings, "origin_secret", None)
+    if origin_secret is not None and len(origin_secret.get_secret_value()) < 32:
+        errors.append("ORIGIN_SECRET must be at least 32 characters (it is the only thing keeping the API Vercel-only).")
+
     optional = {
         "signing_private_key": "digital signatures",
         "totp_encryption_key": "two-factor authentication",

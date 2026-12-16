@@ -104,3 +104,35 @@ curl -i https://trust-weave.vercel.app/api/auth/me  -> 401 JSON when not signed 
 ```
 
 Then follow the manual checklist in `docs/TESTING-CHECKLIST.md` on a phone and a desktop.
+
+## Temporary demonstration hosting (this laptop + Cloudflare Quick Tunnel)
+
+**This is not production hosting.** It runs the existing local backend (same Python environments, AI models and
+Supabase database) and publishes it through a free, account-less Cloudflare Quick Tunnel. The website works only while
+the laptop is on, awake and connected, and Cloudflare gives Quick Tunnels no uptime guarantee.
+
+How it stays secure:
+
+- The backend listens on 127.0.0.1 only; the tunnel is the only way in.
+- With `ORIGIN_SECRET` set, the backend itself refuses every request without Vercel's secret header
+  (`backend/app/core/origin_gate.py`, the same rule Caddy applies on the Oracle server). Only `GET /health` is public.
+- X-Forwarded-For is used for rate limiting only on requests that carry the secret.
+- The script starts the backend with production settings for its own processes (HTTPS-only cookie, CORS, CSRF origin
+  check and passkeys bound to `trust-weave.vercel.app`), overriding `backend/.env` without changing it.
+- The secret lives in `.demo-tunnel/origin_secret` (gitignored, readable by your Windows user only) and in Vercel.
+
+One-time setup:
+
+1. `powershell -ExecutionPolicy Bypass -File deploy\tunnel\demo.ps1 secret` copies the secret to the clipboard.
+2. Vercel → trust-weave → Settings → Environment Variables → add `ORIGIN_SECRET` (Production) with that value.
+   Never add it as a `VITE_` variable.
+
+Every demo:
+
+- **Start:** double-click `deploy\tunnel\start-demo.cmd`, roughly 20 minutes before you need the site. It starts the
+  backend and the tunnel, waits until Cloudflare publishes the new tunnel address (often 5–15 minutes), commits the
+  address into `frontend/vercel.json`, pushes, and waits until the live site answers from the backend.
+- **Stop:** double-click `deploy\tunnel\stop-demo.cmd`.
+- **Status:** `powershell -ExecutionPolicy Bypass -File deploy\tunnel\demo.ps1 status`.
+
+Logs are in `.demo-tunnel\` on E:. Stop any development backend on port 8000 first.

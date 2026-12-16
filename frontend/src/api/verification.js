@@ -7,7 +7,9 @@
 // JSON response, and a response that is missing the expected fields is
 // rejected as an error instead of being patched up.
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+import { API_BASE_URL, apiDisplayUrl } from './config.js';
+
+export { API_BASE_URL }; // re-exported for older imports; defined once in ./config.js
 
 // These two values must match the backend (app/api/verification.py).
 export const MAX_FILE_BYTES = 50 * 1024 * 1024;
@@ -121,7 +123,7 @@ function postForm(path, form, { onProgress, signal } = {}) {
       reject(
         new ApiError(
           'network',
-          `Could not reach the TrustWeave server at ${API_BASE_URL}. Check that the backend is running and that this page's address is allowed by its CORS settings.`,
+          `Could not reach the TrustWeave server at ${apiDisplayUrl()}. Check that the backend is running and that this page's address is allowed by its CORS settings.`,
         ),
       );
     };

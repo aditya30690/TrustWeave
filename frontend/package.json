@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/check-dist.mjs",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test scripts/test-photo-compare.mjs scripts/test-deploy-config.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",

@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
 from app.core.production_check import enforce_production_settings
+from app.core.origin_gate import OriginGateMiddleware
 from app.core.database import PUBLIC_MESSAGE, DatabaseUnavailableError, close_engine, wait_for_database
 from app.core.logging import setup_logging
 from app.core.temp_storage import configure_temp_dir
@@ -109,6 +110,10 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    # Added last, so it is the outermost layer: without Vercel's secret nothing else (CORS, routes, database) runs.
+    if settings.origin_secret is not None:
+        app.add_middleware(OriginGateMiddleware, secret=settings.origin_secret.get_secret_value())
 
     app.add_exception_handler(RequestValidationError, validation_error_handler)
     app.add_exception_handler(DatabaseUnavailableError, database_unavailable_handler)

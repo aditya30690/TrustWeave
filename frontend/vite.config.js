@@ -1,22 +1,29 @@
 import process from 'node:process'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
+import { productionApiUrlProblems } from './src/api/apiUrl.js'
 
 // Matches a package folder inside node_modules on any OS (forward or back slashes).
 const pkg = (names) => new RegExp(`[/\\\\]node_modules[/\\\\](${names.join('|')})[/\\\\]`)
 
-// A production build without VITE_API_BASE_URL would call http://localhost:8000 from the visitors' browsers.
-// Warn loudly (without failing, so local test builds still work). Set it in Vercel > Project > Environment Variables.
-function warnMissingApiUrl(mode) {
+// Production API guard. An earlier version only printed a warning, which Vercel builds ignore, so a bundle that called
+// http://localhost:8000 reached production. A production build now FAILS when VITE_API_BASE_URL points at a developer
+// machine or is not https. Leaving it unset is correct for Vercel: requests then go to the site's own /api/... paths,
+// which frontend/vercel.json forwards to the backend.
+function checkProductionApiUrl(mode) {
+  if (mode !== 'production') return
   const env = loadEnv(mode, process.cwd(), 'VITE_')
-  if (mode === 'production' && !env.VITE_API_BASE_URL) {
-    console.warn('[TrustWeave] VITE_API_BASE_URL is not set: the built site will call http://localhost:8000. See frontend/.env.example.')
+  const problems = productionApiUrlProblems(env.VITE_API_BASE_URL)
+  if (problems.length) {
+    throw new Error(`[TrustWeave] Refusing to build for production:\n  - ${problems.join('\n  - ')}\n` +
+      'Unset VITE_API_BASE_URL for Vercel (same-origin proxy), or set an https:// backend URL. ' +
+      'For local API settings use .env.development.local, which production builds do not read.')
   }
 }
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), { name: 'trustweave-env-check', apply: 'build', configResolved: () => warnMissingApiUrl(mode) }],
+  plugins: [react(), { name: 'trustweave-api-guard', apply: 'build', configResolved: () => checkProductionApiUrl(mode) }],
   build: {
     rolldownOptions: {
       output: {

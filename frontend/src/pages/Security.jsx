@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import AppFrame from '../features/AppFrame.jsx';
 import { FeatureIcon } from '../features/FeatureIcon.jsx';
 import { useAuth } from '../auth/authContextValue.js';
-import { API_BASE_URL } from '../api/verification';
+import { apiDisplayUrl } from '../api/config.js';
 import { registerPasskey } from '../api/passkeys';
 import {
   confirmTwoFactorSetup,
@@ -700,7 +700,7 @@ export default function Security() {
             <div>
               <dt>Server address</dt>
               <dd>
-                <code>{API_BASE_URL}</code>
+                <code>{apiDisplayUrl()}</code>
               </dd>
             </div>
           </dl>

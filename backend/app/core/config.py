@@ -39,6 +39,12 @@ class Settings(BaseSettings):
     session_cookie_name: str = "trustweave_session"
     session_cookie_secure: bool = False  # Local HTTP development only
 
+    # --- Vercel-only access (tunnel hosting) -----------------------
+    # When set, every request except GET /health must carry this value in X-Origin-Secret (added by Vercel's proxy,
+    # see frontend/vercel.json and app/core/origin_gate.py). Used when the API is reached through a tunnel; on the
+    # Oracle server Caddy performs the same check. Never put it in the repository or a VITE_ variable.
+    origin_secret: SecretStr | None = None
+
     # --- Digital signatures ----------------------------------------
     # Base64 text of the 32-byte Ed25519 private key that signs provenance
     # records. Create it once with scripts/generate_signing_key.py and keep it

@@ -1,7 +1,5 @@
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
-).replace(/\/+$/, '');
+import { API_BASE_URL } from './config.js';
 
 // Server round trips only (the passkey prompt itself is not timed): a stalled server fails with a clear message
 // instead of leaving the button busy forever.

@@ -1,12 +1,14 @@
 // API client for voice analysis (VoiceGuard / AASIST).
 //
-// Voice analysis is part of the main TrustWeave backend (default http://127.0.0.1:8000):
+// Voice analysis is part of the main TrustWeave backend (address from ./config.js):
 //   GET  /api/voice/health    GET  is the model ready?
 //   POST /api/voice/analyze   multipart/form-data, field name "file"
 // Nothing here invents data: every value shown comes from the server's JSON response, and a response that is
 // missing the expected fields is rejected as an error instead of being patched up.
 
-export const VOICE_API_URL = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+import { API_BASE_URL } from './config.js';
+
+export const VOICE_API_URL = API_BASE_URL;
 
 // These values must match the backend.
 export const VOICE_EXTENSIONS = [

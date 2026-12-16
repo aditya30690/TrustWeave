@@ -7,9 +7,7 @@
  * Never stores passwords or session tokens in browser storage.
  */
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000"
-).replace(/\/+$/, "");
+import { API_BASE_URL } from './config.js';
 
 const REQUEST_TIMEOUT_MS = 15000;
 

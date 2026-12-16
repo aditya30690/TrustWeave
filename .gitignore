@@ -131,3 +131,6 @@ voice_detection/samples/
 *.mp4
 *.mov
 *.wav
+
+# Temporary tunnel demo hosting: secret, process ids and logs (deploy/tunnel/demo.ps1)
+.demo-tunnel/

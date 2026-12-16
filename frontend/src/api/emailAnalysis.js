@@ -6,7 +6,7 @@
 
 import { ApiError } from './verification';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+import { API_BASE_URL } from './config.js';
 
 // These two limits must match the backend (app/schemas/email_analysis.py).
 export const MAX_EMAIL_CHARS = 50000;

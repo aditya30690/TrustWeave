@@ -190,7 +190,11 @@ register_limiter = LoginRateLimiter(
 
 def _client_ip(request: Request) -> str:
     # Behind a reverse proxy this is the proxy's address unless uvicorn is run with --proxy-headers and a restricted
-    # --forwarded-allow-ips. X-Forwarded-For is deliberately not read here because a client can fake it.
+    # --forwarded-allow-ips. X-Forwarded-For is not read here because a client can fake it; the only exception is the
+    # origin gate (app/core/origin_gate.py), which records it only for requests that carry Vercel's secret.
+    gated_ip = getattr(request.state, "client_ip", None)
+    if gated_ip:
+        return gated_ip
     return request.client.host if request.client else "unknown"
 
 
