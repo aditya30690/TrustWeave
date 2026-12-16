@@ -9,6 +9,7 @@ import { CATEGORIES, FEATURES } from '../features/catalog';
 import { FeatureIcon } from '../features/FeatureIcon.jsx';
 import TrustShieldVisual from '../features/TrustShieldVisual.jsx';
 import ActivityChart from '../features/dashboard/ActivityChart.jsx';
+import PasskeySetupPrompt from '../features/dashboard/PasskeySetupPrompt.jsx';
 import {
   AccountProtection,
   ResultBreakdown,
@@ -475,6 +476,8 @@ export default function Dashboard() {
             <TrustShieldVisual />
           </div>
         </section>
+
+        {isAuthenticated && user?.id && <PasskeySetupPrompt key={user.id} userId={user.id} />}
 
         {/* A. verification overview */}
         <section aria-labelledby="db-overview">

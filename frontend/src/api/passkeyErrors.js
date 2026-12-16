@@ -55,6 +55,19 @@ export function friendlyPasskeyError(error, stage) {
   return new PasskeyError(table[kind], kind === 'NotAllowedError' || kind === 'AbortError' ? 'cancelled' : kind, error);
 }
 
+// Added after a failed "This device" setup: the usual cause is that Windows Hello (or the phone's screen lock) is not
+// set up yet, so the browser can only offer a phone or a security key.
+export const DEVICE_SETUP_HINT =
+  'If this laptop has a fingerprint reader, check that Windows Hello is set up (Windows Settings → Accounts → ' +
+  'Sign-in options → Fingerprint or PIN), then try again. You can also choose "Phone or security key".';
+
+/** Like friendlyPasskeyError, plus the Windows Hello hint when a passkey on this device could not be created. */
+export function friendlyDeviceSetupError(error) {
+  const friendly = friendlyPasskeyError(error, 'registration');
+  if (!(friendly instanceof PasskeyError) || friendly.kind === 'InvalidStateError') return friendly;
+  return new PasskeyError(`${friendly.message} ${DEVICE_SETUP_HINT}`, friendly.kind, error);
+}
+
 export function unsupportedPasskeyError(stage) {
   const table = MESSAGES[stage] || MESSAGES.authentication;
   return new PasskeyError(table.unsupported, 'unsupported');

@@ -17,7 +17,9 @@ from webauthn.helpers.exceptions import WebAuthnException
 from webauthn.helpers.structs import PublicKeyCredentialDescriptor
 from webauthn.helpers import options_to_json
 from webauthn.helpers.structs import (
+    AuthenticatorAttachment,
     AuthenticatorSelectionCriteria,
+    PublicKeyCredentialHint,
     ResidentKeyRequirement,
     UserVerificationRequirement,
 )
@@ -37,6 +39,7 @@ from app.core.session import (
 from app.api.auth import set_session_cookie
 from app.services import security_events as sec
 from app.schemas.passkey import (
+    PasskeyRegistrationOptionsRequest,
     PasskeyRegistrationVerifyRequest,
     PasskeyAuthenticationVerifyRequest,
 )
@@ -47,6 +50,12 @@ router = APIRouter(prefix="/api/auth/passkeys", tags=["passkeys"])
 # How long the browser's passkey prompt stays open. Signing in with a phone (QR code / nearby device) often takes
 # longer than a minute; every challenge still expires on the server after 5 minutes and can be used only once.
 PASSKEY_PROMPT_TIMEOUT_MS = 180_000
+
+HINTS = {
+    "platform": [PublicKeyCredentialHint.CLIENT_DEVICE],
+    "cross-platform": [PublicKeyCredentialHint.HYBRID, PublicKeyCredentialHint.SECURITY_KEY],
+    None: [],
+}
 PASSKEY_WINDOW_SECONDS = 15 * 60
 PASSKEY_MAX_PER_IP = 10
 
@@ -65,10 +74,12 @@ async def passkeys_health():
 
 @router.post("/register/options")
 async def register_options(
+    payload: PasskeyRegistrationOptionsRequest | None = None,
     user: User = Depends(current_user),
     session: AsyncSession = Depends(get_session),
 ):
     settings = get_settings()
+    attachment = payload.attachment if payload else None
 
     existing_credentials = (
         await session.scalars(
@@ -88,13 +99,17 @@ async def register_options(
         user_display_name=user.name,
         challenge=challenge_bytes,
         timeout=PASSKEY_PROMPT_TIMEOUT_MS,
+        # "This device" asks the built-in authenticator directly (Windows Hello, Touch ID, Android); "phone or
+        # security key" asks for those. Hints are a browser UI preference only (WebAuthn Level 3).
+        hints=HINTS[attachment],
         authenticator_selection=AuthenticatorSelectionCriteria(
+            authenticator_attachment=AuthenticatorAttachment(attachment) if attachment else None,
             # Required, so every new passkey is discoverable: the login flow
             # below no longer lists credential IDs and relies on this.
             resident_key=ResidentKeyRequirement.REQUIRED,
             # Required (was "preferred"): sign-in requires user verification, so a passkey created without it
             # (fingerprint, face, PIN or screen lock) could never be used. Windows Hello, Android and iPhone passkeys
-            # always verify the user. No authenticator attachment is set, so phones (QR / nearby device) work too.
+            # always verify the user. Without an attachment choice phones (QR / nearby device) are offered too.
             user_verification=UserVerificationRequirement.REQUIRED,
         ),
         exclude_credentials=[

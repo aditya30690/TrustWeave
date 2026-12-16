@@ -379,3 +379,35 @@ def test_registration_requires_a_discoverable_credential_and_keeps_user_handle(a
     # Only this user's credentials are excluded, and the query is limited to them.
     assert [item["id"] for item in options["excludeCredentials"]] == [b64(own_credential.credential_id)]
     assert user.id in session.statements[0].compile().params.values()
+
+
+@pytest.mark.parametrize(
+    "body, attachment, hints",
+    [
+        ({"attachment": "platform"}, "platform", ["client-device"]),
+        ({"attachment": "cross-platform"}, "cross-platform", ["hybrid", "security-key"]),
+        ({}, None, []),
+        (None, None, []),
+    ],
+)
+def test_registration_can_ask_for_this_device_or_a_phone(app, body, attachment, hints):
+    """'This device' opens Windows Hello / Touch ID / Android directly; security requirements never change."""
+    user = make_user()
+    app.dependency_overrides[passkeys.current_user] = lambda: user
+    client = client_with(app, FakeSession(every_credential=[]))
+    response = client.post(REGISTER_OPTIONS_URL, json=body) if body is not None else client.post(REGISTER_OPTIONS_URL)
+
+    assert response.status_code == 200
+    options = response.json()["options"]
+    selection = options["authenticatorSelection"]
+    assert selection.get("authenticatorAttachment") == attachment
+    assert options.get("hints", []) == hints
+    assert selection["userVerification"] == "required"
+    assert selection["residentKey"] == "required"
+
+
+def test_registration_rejects_an_unknown_attachment(app):
+    user = make_user()
+    app.dependency_overrides[passkeys.current_user] = lambda: user
+    response = client_with(app, FakeSession(every_credential=[])).post(REGISTER_OPTIONS_URL, json={"attachment": "anything"})
+    assert response.status_code == 422

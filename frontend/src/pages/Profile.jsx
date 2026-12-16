@@ -737,6 +737,11 @@ const handleChangePassword = async (event) => {
             >
               <h2 id="security-center-title">Security Center</h2>
               <p>Keep your TrustWeave account secure by updating your password regularly.</p>
+              <p>
+                Passkeys (Windows Hello, Android, iPhone), two-factor authentication, recovery codes and active sessions
+                are managed in the Security Center.{' '}
+                <Link to="/security#sc-passkeys">Add or manage passkeys &rarr;</Link>
+              </p>
 
               <button
   type="button"

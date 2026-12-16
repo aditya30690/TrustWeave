@@ -1,6 +1,6 @@
 
 import { API_BASE_URL } from './config.js';
-import { friendlyPasskeyError, unsupportedPasskeyError } from './passkeyErrors.js';
+import { friendlyDeviceSetupError, friendlyPasskeyError, unsupportedPasskeyError } from './passkeyErrors.js';
 
 // Server round trips only (the passkey prompt itself is not timed): a stalled server fails with a clear message
 // instead of leaving the button busy forever.
@@ -48,11 +48,33 @@ async function apiRequest(path, options = {}) {
   return data;
 }
 
-export async function registerPasskey() {
+/**
+ * True when this device has a built-in authenticator that verifies the user (Windows Hello fingerprint / face / PIN,
+ * Touch ID, Face ID, Android screen lock). False when it is missing or not set up, or the browser cannot tell.
+ */
+export async function deviceCanCreatePasskey() {
+  try {
+    return Boolean(
+      typeof window !== 'undefined' && window.PublicKeyCredential
+        && await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?.(),
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Creates a passkey for the signed-in account.
+ * `where`: 'device' = this device's own authenticator (Windows Hello fingerprint/face/PIN, Touch ID, Face ID, Android),
+ * 'external' = a phone (QR code) or a security key, undefined = let the browser offer everything.
+ * User verification (biometric or screen lock) is required in every case.
+ */
+export async function registerPasskey(where) {
+  const attachment = where === 'device' ? 'platform' : where === 'external' ? 'cross-platform' : undefined;
   // 1. Request registration options from the backend.
   const registration = await apiRequest(
     '/api/auth/passkeys/register/options',
-    { method: 'POST' }
+    { method: 'POST', body: JSON.stringify(attachment ? { attachment } : {}) }
   );
 
   // 2. Open the browser's native Passkey registration prompt.
@@ -65,7 +87,7 @@ export async function registerPasskey() {
       optionsJSON: registration.options,
     });
   } catch (error) {
-    throw friendlyPasskeyError(error, 'registration');
+    throw where === 'device' ? friendlyDeviceSetupError(error) : friendlyPasskeyError(error, 'registration');
   }
 
   // 3. Send the authenticator response for server verification.

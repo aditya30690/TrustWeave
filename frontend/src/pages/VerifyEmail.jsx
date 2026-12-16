@@ -83,9 +83,15 @@ export default function VerifyEmail() {
           )}
 
           {status === 'success' && (
-            <Link className="gw__cta gw__cta--primary" to="/login">
-              Continue to Login
-            </Link>
+            <>
+              <p className="gw__label">
+                Next: log in with your passphrase. The Dashboard then offers to set up a passkey so you can sign in with
+                your fingerprint, face or PIN.
+              </p>
+              <Link className="gw__cta gw__cta--primary" to="/login">
+                Continue to Login
+              </Link>
+            </>
           )}
 
           {status === 'error' && (

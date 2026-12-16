@@ -1,5 +1,21 @@
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
+
+
+class PasskeyRegistrationOptionsRequest(BaseModel):
+    """Optional choice of where the new passkey lives.
+
+    "platform": this device's built-in authenticator (Windows Hello fingerprint/face/PIN, Touch ID / Face ID, Android
+    screen lock), so the browser opens it directly instead of offering phones and security keys first.
+    "cross-platform": a phone (QR code / nearby device) or a security key. None: let the browser offer everything.
+    Only the location changes; user verification is required either way.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    attachment: Literal["platform", "cross-platform"] | None = None
 
 
 class PasskeyRegistrationVerifyRequest(BaseModel):

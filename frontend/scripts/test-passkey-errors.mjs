@@ -44,3 +44,16 @@ test('server errors (already written for users) pass through unchanged', () => {
 test('browsers without passkey support are told to use their password', () => {
   assert.match(unsupportedPasskeyError('authentication').message, /cannot use passkeys.*email and passphrase/s);
 });
+
+test('a failed "this device" setup explains how to turn on Windows Hello, without raw browser text', async () => {
+  const { friendlyDeviceSetupError, PasskeyError } = await import('../src/api/passkeyErrors.js');
+  const raw = Object.assign(new Error('The operation either timed out or was not allowed. See: https://www.w3.org/TR/webauthn-2/'), { name: 'NotAllowedError' });
+  const friendly = friendlyDeviceSetupError(raw);
+  assert.ok(friendly instanceof PasskeyError);
+  assert.match(friendly.message, /Windows Hello/);
+  assert.match(friendly.message, /Sign-in options/);
+  assert.doesNotMatch(friendly.message, /w3\.org/);
+  // Already registered on this device: no Windows Hello hint, just "use it to sign in".
+  const again = friendlyDeviceSetupError(Object.assign(new Error('x'), { name: 'InvalidStateError' }));
+  assert.doesNotMatch(again.message, /Windows Hello is set up/);
+});

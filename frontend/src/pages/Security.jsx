@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AppFrame from '../features/AppFrame.jsx';
 import { FeatureIcon } from '../features/FeatureIcon.jsx';
 import { useAuth } from '../auth/authContextValue.js';
 import { apiDisplayUrl } from '../api/config.js';
-import { registerPasskey } from '../api/passkeys';
+import { deviceCanCreatePasskey, registerPasskey } from '../api/passkeys';
 import {
   confirmTwoFactorSetup,
   deleteAccount,
@@ -224,6 +224,13 @@ export default function Security() {
   const [setupCode, setSetupCode] = useState('');
   const [codes, setCodes] = useState(null); // recovery codes to show once
   const [busy, setBusy] = useState('');
+  // null = still checking; true/false = whether this device has Windows Hello / Touch ID / Face ID / Android lock set up.
+  const [deviceReady, setDeviceReady] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    deviceCanCreatePasskey().then((ok) => { if (alive) setDeviceReady(ok); });
+    return () => { alive = false; };
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -248,6 +255,16 @@ export default function Security() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (authStatus === 'authenticated') load();
   }, [authStatus, load]);
+
+  // Links such as /security#sc-passkeys (from Profile, Settings, Help and Weave AI) open the right section once the
+  // page has its content. A single-page app does not do this by itself.
+  const { hash } = useLocation();
+  const loaded = Boolean(status);
+  useEffect(() => {
+    if (!hash || !loaded) return;
+    const target = document.getElementById(decodeURIComponent(hash.slice(1)));
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [hash, loaded]);
 
   const say = (text, tone = 'ok') => setNotice({ tone, text });
   const twoFactorOn = Boolean(status?.account?.two_factor_enabled);
@@ -290,11 +307,26 @@ export default function Security() {
     }, 'Two-factor authentication is on. From now on, sign-in asks for a code from your authenticator app.');
   }
 
-  async function addPasskey() {
-    await run('passkey-add', async () => {
-      await registerPasskey();
-    }, 'Passkey added.');
+  // where: 'device' (Windows Hello fingerprint / face / PIN, Touch ID, Face ID, Android) or 'external' (phone QR / key).
+  async function addPasskey(where = 'device') {
+    await run(`passkey-${where}`, async () => {
+      await registerPasskey(where);
+    }, where === 'device'
+      ? 'Passkey added on this device. Next time, choose “Sign in with passkey” on the login page and use your fingerprint, face or PIN.'
+      : 'Passkey added. Next time, choose “Sign in with passkey” on the login page.');
   }
+
+  const passkeyBusy = busy === 'passkey-device' || busy === 'passkey-external';
+  const passkeyButtons = (
+    <>
+      <button type="button" className="sc-btn sc-btn--primary" onClick={() => addPasskey('device')} disabled={passkeyBusy}>
+        {busy === 'passkey-device' ? 'Waiting for your device…' : 'Use this device (fingerprint, face or PIN)'}
+      </button>
+      <button type="button" className="sc-btn" onClick={() => addPasskey('external')} disabled={passkeyBusy}>
+        {busy === 'passkey-external' ? 'Waiting for your phone or key…' : 'Use a phone or security key'}
+      </button>
+    </>
+  );
 
   const dialogs = {
     disable2fa: {
@@ -416,8 +448,8 @@ export default function Security() {
           <nav className="sc-jump" aria-label="Sections">
             {[
               ['sc-overview', 'Overview'],
-              ['sc-2fa', 'Two-factor'],
               ['sc-passkeys', 'Passkeys'],
+              ['sc-2fa', 'Two-factor'],
               ['sc-sessions', 'Sessions'],
               ['sc-activity', 'Activity'],
               ['sc-data', 'Your data'],
@@ -473,48 +505,78 @@ export default function Security() {
               <span className="sc-tile__value">{connectionSecure ? 'HTTPS' : 'HTTP (local)'}</span>
             </div>
           </div>
+          {account && account.passkeys === 0 && (
+            <div className="sc-callout">
+              <p className="sc-small">
+                <strong>Sign in faster with a passkey.</strong> Use Windows Hello (fingerprint, face or PIN), your Android
+                phone or your iPhone instead of typing your passphrase.
+              </p>
+              <div className="sc-callout__actions">{passkeyButtons}</div>
+            </div>
+          )}
         </Section>
 
-        {/* 2. protections */}
+        {/* 2. passkeys (near the top: the most requested sign-in setting) */}
         <Section
-          id="sc-protection"
-          icon="hub"
-          title="Account protection"
-          description="Protections built into TrustWeave. Items marked “tested” are checked by the automated test suite."
+          id="sc-passkeys"
+          icon="lock"
+          title="Passkeys"
+          description="Sign in with your device's fingerprint, face, PIN or a security key instead of a password."
         >
-          <ul className="sc-protect">
-            {(status?.protections || []).map((p) => {
-              const state = STATE_LABEL[p.state] || { text: p.state, tone: 'muted' };
-              return (
-                <li key={p.key}>
+          <div className="sc-passkey-add">{passkeyButtons}</div>
+          <ol className="sc-steps">
+            <li>
+              <strong>Use this device</strong> saves the passkey in Windows Hello on this laptop (or Touch ID / Face ID on
+              a Mac, iPhone or iPad, or the screen lock on Android). Approve with your fingerprint, face or PIN.
+            </li>
+            <li>
+              <strong>Use a phone or security key</strong> shows a QR code: scan it with your phone, or insert a key.
+            </li>
+            <li>Then sign out and choose <strong>Sign in with passkey</strong> on the login page.</li>
+          </ol>
+          {deviceReady === false && (
+            <p className="sc-small sc-note" role="note">
+              This browser reports no fingerprint, face or PIN sign-in on this device. On a Windows laptop, set up
+              Windows Hello first (Windows Settings → Accounts → Sign-in options → Fingerprint or PIN), then reload this
+              page. Until then you can use a phone or a security key.
+            </p>
+          )}
+          <p className="sc-small">
+            A passkey only works on the website where it was created. Passkeys made on a local test copy of TrustWeave
+            (localhost) cannot sign in here, so add a new one on this page. Your password sign-in always keeps working.
+          </p>
+          {passkeys.length === 0 ? (
+            <p className="sc-small">No passkeys yet.</p>
+          ) : (
+            <ul className="sc-items">
+              {passkeys.map((p) => (
+                <li key={p.id}>
                   <div>
-                    <p className="sc-protect__name">{p.label}</p>
-                    <p className="sc-protect__detail">{p.detail}</p>
+                    <p className="sc-item__name">{p.name}</p>
+                    <p className="sc-small">
+                      Added {when(p.created_at)} · last used {when(p.last_used_at)}
+                      {p.backed_up ? ' · synced' : ''}
+                    </p>
                   </div>
-                  <div className="sc-protect__badges">
-                    <Badge tone={state.tone}>{state.text}</Badge>
-                    {p.verified_by_tests && <Badge tone="muted">Tested</Badge>}
-                  </div>
+                  <button
+                    type="button"
+                    className="sc-btn sc-btn--small"
+                    onClick={() => {
+                      if (window.confirm(`Remove the passkey "${p.name}"? You can add it again later.`)) {
+                        run(`pk-${p.id}`, () => removePasskey(p.id), 'Passkey removed.');
+                      }
+                    }}
+                    disabled={busy === `pk-${p.id}`}
+                  >
+                    Remove
+                  </button>
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+          )}
         </Section>
 
-        {/* 3. password */}
-        <Section
-          id="sc-password"
-          icon="integrity"
-          title="Password and sign-in"
-          description="Changing your password signs you out everywhere. Forgotten passwords are reset with a single-use e-mail link that expires after 15 minutes."
-          actions={
-            <Link className="sc-btn" to="/profile">
-              Change password
-            </Link>
-          }
-        />
-
-        {/* 4. two-factor */}
+        {/* 3. two-factor */}
         <Section
           id="sc-2fa"
           icon="fingerprint"
@@ -579,54 +641,44 @@ export default function Security() {
           )}
         </Section>
 
-        {/* 5. passkeys */}
+        {/* 4. protections */}
         <Section
-          id="sc-passkeys"
-          icon="lock"
-          title="Passkeys"
-          description="Sign in with your device's fingerprint, face, PIN or a security key instead of a password."
-          actions={
-            <button type="button" className="sc-btn sc-btn--primary" onClick={addPasskey} disabled={busy === 'passkey-add'}>
-              {busy === 'passkey-add' ? 'Waiting for your device…' : 'Add a passkey'}
-            </button>
-          }
+          id="sc-protection"
+          icon="hub"
+          title="Account protection"
+          description="Protections built into TrustWeave. Items marked “tested” are checked by the automated test suite."
         >
-          <p className="sc-small">
-            Works with Windows Hello, Android and iPhone/iPad passkeys, and with a phone held near this computer
-            (scan the QR code your browser shows). A passkey only works on the site where it was created: passkeys made
-            on a local test copy of TrustWeave cannot sign in here, so add a new one on this page. Your password
-            sign-in always keeps working.
-          </p>
-          {passkeys.length === 0 ? (
-            <p className="sc-small">No passkeys yet.</p>
-          ) : (
-            <ul className="sc-items">
-              {passkeys.map((p) => (
-                <li key={p.id}>
+          <ul className="sc-protect">
+            {(status?.protections || []).map((p) => {
+              const state = STATE_LABEL[p.state] || { text: p.state, tone: 'muted' };
+              return (
+                <li key={p.key}>
                   <div>
-                    <p className="sc-item__name">{p.name}</p>
-                    <p className="sc-small">
-                      Added {when(p.created_at)} · last used {when(p.last_used_at)}
-                      {p.backed_up ? ' · synced' : ''}
-                    </p>
+                    <p className="sc-protect__name">{p.label}</p>
+                    <p className="sc-protect__detail">{p.detail}</p>
                   </div>
-                  <button
-                    type="button"
-                    className="sc-btn sc-btn--small"
-                    onClick={() => {
-                      if (window.confirm(`Remove the passkey "${p.name}"? You can add it again later.`)) {
-                        run(`pk-${p.id}`, () => removePasskey(p.id), 'Passkey removed.');
-                      }
-                    }}
-                    disabled={busy === `pk-${p.id}`}
-                  >
-                    Remove
-                  </button>
+                  <div className="sc-protect__badges">
+                    <Badge tone={state.tone}>{state.text}</Badge>
+                    {p.verified_by_tests && <Badge tone="muted">Tested</Badge>}
+                  </div>
                 </li>
-              ))}
-            </ul>
-          )}
+              );
+            })}
+          </ul>
         </Section>
+
+        {/* 5. password */}
+        <Section
+          id="sc-password"
+          icon="integrity"
+          title="Password and sign-in"
+          description="Changing your password signs you out everywhere. Forgotten passwords are reset with a single-use e-mail link that expires after 15 minutes."
+          actions={
+            <Link className="sc-btn" to="/profile">
+              Change password
+            </Link>
+          }
+        />
 
         {/* 6. sessions */}
         <Section

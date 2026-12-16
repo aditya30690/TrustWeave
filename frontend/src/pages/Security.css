@@ -182,6 +182,21 @@
 .sc-msg--warn { background: var(--v-warn-bg); color: var(--v-warn); }
 .sc-msg--error { background: var(--v-risk-bg); color: var(--v-risk); }
 
+.sc-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--v-line);
+  border-radius: 14px;
+}
+.sc-callout .sc-small { margin: 0; flex: 1 1 18rem; }
+/* Sections reached from a link land below the fixed top bar. */
+.sc [id^="sc-"] { scroll-margin-top: 5.5rem; }
+
 .sc-tiles {
   display: grid;
   gap: 0.7rem;
@@ -285,3 +300,31 @@
 @media (prefers-reduced-motion: reduce) {
   .sc-btn { transition: none; }
 }
+
+/* Passkey setup: two clear choices that wrap on narrow screens */
+.sc-passkey-add,
+.sc-callout__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.25rem 0 0.9rem;
+}
+.sc-passkey-add .sc-btn,
+.sc-callout__actions .sc-btn {
+  flex: 1 1 15rem;
+}
+.sc-steps {
+  margin: 0 0 0.9rem;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.sc-note {
+  border-left: 3px solid var(--sc-warn, #d97706);
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--sc-warn, #d97706) 10%, transparent);
+}
+.sc-callout__actions { margin: 0; flex: 1 1 100%; }

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTheme } from '../theme/theme';
 import './Verify.css'; // shared page shell, tokens and buttons
 import './HelpSupport.css';
@@ -14,8 +15,8 @@ import '../features/features.css';
 
 const CATEGORIES = [
   { id: 'getting-started', title: 'Getting Started', icon: 'rocket', text: 'Create an account and fingerprint your first file.' },
-  { id: 'verification', title: 'Verification Help', icon: 'shield', text: 'Understand fingerprints and comparison results.' },
-  { id: 'account', title: 'Account & Security', icon: 'lock', text: 'Email verification, password resets and signing in.' },
+  { id: 'verification', title: 'Verification Help', icon: 'shield', text: 'Fingerprints, AI detection, reports and what results mean.' },
+  { id: 'account', title: 'Account & Security', icon: 'lock', text: 'Passkeys, two-factor sign-in, sessions and password resets.' },
   { id: 'contact', title: 'Contact Support', icon: 'chat', text: 'Can’t find an answer? See how to reach us.' },
 ];
 
@@ -53,8 +54,64 @@ const TOPICS = [
   {
     id: 'reset-link',
     category: 'account',
-    q: 'My password reset link does not work.',
-    a: 'Reset links expire after 15 minutes and can be used only once. Ask for a new one from the Forgot password page; only the newest link works. After a reset you are signed out everywhere and need to log in again.',
+    q: 'I forgot my passphrase, or my reset link does not work.',
+    a: 'On the Login page choose “Forgot passphrase?” and enter your email. Reset links expire after 15 minutes and can be used only once; only the newest link works. After a reset you are signed out everywhere and need to log in again.',
+    link: { to: '/forgot-password', label: 'Reset my passphrase' },
+  },
+  {
+    id: 'passkey-setup',
+    category: 'account',
+    q: 'How do I sign in with my fingerprint (passkey)?',
+    a: '1. Log in with your email and passphrase. 2. Open Security (top bar or profile menu) and go to Passkeys. 3. Choose “Use this device (fingerprint, face or PIN)” and approve with Windows Hello, Touch ID, Face ID or your Android screen lock. 4. Sign out, then on the Login page choose “Sign in with Passkey” and touch the fingerprint sensor. New accounts also see “Set up a passkey on this device” on the Dashboard. Your fingerprint never leaves your device; TrustWeave stores only the passkey’s public key.',
+    link: { to: '/security#sc-passkeys', label: 'Open Passkeys' },
+  },
+  {
+    id: 'passkey-windows-hello',
+    category: 'account',
+    q: 'Windows only offers “iPhone, iPad or Android device” or “Security key”.',
+    a: 'That means this laptop has no TrustWeave passkey for this website yet, or Windows Hello is not set up. Passkeys only work on the website where they were made, so one created on a local test copy (localhost) cannot be used here. Set up Windows Hello in Windows Settings → Accounts → Sign-in options (Fingerprint or PIN), log in with your passphrase, then add a passkey with “Use this device” on the Security page.',
+    link: { to: '/security#sc-passkeys', label: 'Add a passkey' },
+  },
+  {
+    id: 'passkey-remove',
+    category: 'account',
+    q: 'How do I remove a passkey?',
+    a: 'Open Security → Passkeys and choose Remove next to the passkey. Your passphrase sign-in keeps working, and you can add a passkey again at any time.',
+    link: { to: '/security#sc-passkeys', label: 'Manage passkeys' },
+  },
+  {
+    id: 'two-factor',
+    category: 'account',
+    q: 'How do I turn on two-factor authentication?',
+    a: 'Open Security → Two-factor authentication and choose to set it up. Scan the QR code with an authenticator app (for example Google Authenticator, Microsoft Authenticator or Authy) and enter the 6-digit code. You then get 10 recovery codes, shown only once: save them somewhere safe. Each recovery code works once if you lose your phone.',
+    link: { to: '/security#sc-2fa', label: 'Open two-factor settings' },
+  },
+  {
+    id: 'sessions',
+    category: 'account',
+    q: 'How do I see where I am signed in, or sign out other devices?',
+    a: 'Open Security → Active sessions. You can sign out one session, all other sessions, or everywhere. Sessions end automatically after 7 days. Recent security activity (the last 50 events) is listed just below.',
+    link: { to: '/security#sc-sessions', label: 'Open sessions' },
+  },
+  {
+    id: 'profile-photo',
+    category: 'account',
+    q: 'How do I change my profile photo or passphrase?',
+    a: 'Open My Profile from the profile menu. You can upload, change or remove your photo (up to 5 MB) and change your passphrase there. Changing the passphrase signs you out everywhere.',
+    link: { to: '/profile', label: 'Open My Profile' },
+  },
+  {
+    id: 'ai-detection',
+    category: 'verification',
+    q: 'How do the AI detection tools work?',
+    a: 'AI Image Detection runs three models (Detectra-OpenFake, Smaug and UnivFD) that vote, and checks C2PA content credentials. AI Video Detection checks sampled frames with the same models, plus the optional DeepGuard model. VoiceGuard uses the AASIST model to label audio BONAFIDE or SPOOF. Scores and labels are indicators to weigh, not proof. A model can be briefly unavailable while the server is busy; try again later.',
+    link: { to: '/verify', label: 'Open the Verification Hub' },
+  },
+  {
+    id: 'reports',
+    category: 'verification',
+    q: 'Can I download a report?',
+    a: 'Yes. Digital Provenance, Digital Signature, Risk Assessment and Smart Photo Comparison offer PDF reports, and Digital Signature also gives a JSON receipt. Your saved results are listed on the Dashboard.',
   },
   {
     id: 'try-later',
@@ -265,6 +322,11 @@ export default function HelpSupport() {
                           <Icon name="chevron" size={18} />
                         </summary>
                         <p>{topic.a}</p>
+                        {topic.link && (
+                          <p>
+                            <Link to={topic.link.to}>{topic.link.label} &rarr;</Link>
+                          </p>
+                        )}
                       </details>
                     </li>
                   ))}

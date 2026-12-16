@@ -496,8 +496,8 @@ useEffect(() => {
                 </nav>
 
                 <p className="settings__side-note">
-                  Your name and email are on My Profile. Passwords, passkeys, recovery and active sessions will be in
-                  the Security Center.
+                  Your name and email are on My Profile. Passkeys, two-factor authentication, recovery codes and active
+                  sessions are in the <Link to="/security#sc-passkeys">Security Center</Link>.
                 </p>
               </aside>
 
