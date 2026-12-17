@@ -63,7 +63,16 @@ function Get-SavedProcess([string]$name) {
     $file = Join-Path $State "$name.pid"
     if (-not (Test-Path $file)) { return $null }
     $procId = [int](Get-Content $file -Raw)
-    return Get-Process -Id $procId -ErrorAction SilentlyContinue
+    $proc = Get-Process -Id $procId -ErrorAction SilentlyContinue
+    if (-not $proc) { return $null }
+    # After a reboot Windows reuses process ids (for example for VS Code). Only trust the id when it is still the
+    # program this script started (python / cloudflared) and that process began before the id file was written.
+    $expected = @{ backend = 'python'; tunnel = 'cloudflared' }[$name]
+    if ($expected -and $proc.ProcessName -ne $expected) { return $null }
+    try {
+        if ($proc.StartTime -gt (Get-Item $file).LastWriteTime.AddSeconds(5)) { return $null }
+    } catch { }
+    return $proc
 }
 
 function Stop-Saved([string]$name) {
