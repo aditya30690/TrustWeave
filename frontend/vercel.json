@@ -27,7 +27,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "https://nicole-historical-vista-vehicle.trycloudflare.com/api/$1",
+      "dest": "https://yes-sign-ask-shoulder.trycloudflare.com/api/$1",
       "transforms": [
         {
           "type": "request.headers",
@@ -40,7 +40,7 @@
     },
     {
       "src": "/health(/.*)?",
-      "dest": "https://nicole-historical-vista-vehicle.trycloudflare.com/health$1",
+      "dest": "https://yes-sign-ask-shoulder.trycloudflare.com/health$1",
       "transforms": [
         {
           "type": "request.headers",
