@@ -354,3 +354,24 @@
     display: none;
   }
 }
+
+/* Tablets and phones: text first, then the portrait, then the credit, all in normal flow (no overlap). */
+@media (max-width: 1023px) {
+  .hero {
+    flex-direction: column;
+    justify-content: center;
+  }
+  .hero__content {
+    width: min(var(--max-width), calc(100% - 2.5rem));
+  }
+  .hero__credit {
+    position: static;
+    transform: none;
+    margin: 1rem auto 0;
+    white-space: normal;
+    text-align: center;
+  }
+  .hero__scroll {
+    display: none;
+  }
+}

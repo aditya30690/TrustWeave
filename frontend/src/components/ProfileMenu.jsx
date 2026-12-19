@@ -23,6 +23,7 @@ const ITEMS = [
   { key: 'profile', label: 'My Profile', icon: 'user', to: '/profile' },
   { key: 'settings', label: 'Settings', icon: 'sliders', to: '/settings' },
   { key: 'security', label: 'Security', icon: 'shield', to: '/security' },
+  { key: 'research', label: 'Research Lab', icon: 'sliders', to: '/research' },
   { key: 'help', label: 'Help & Support', icon: 'help', to: '/help' },
 ];
 

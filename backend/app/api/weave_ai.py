@@ -123,6 +123,10 @@ warnings, missing details or inconclusive, and is never proof that a payment hap
 risk score with next steps; PDF report.
 - Email Analysis: paste an email (and optionally its headers); rule-based phishing indicators with severity. The text \
 is not stored.
+- Research Lab (profile menu > Research Lab, signed in): compares Detectra-OpenFake, Smaug and UnivFD individually \
+with the majority vote on a labelled dataset (accuracy, precision, recall, F1, confusion matrix, inference time, CSV/PDF \
+export). Experiments are run offline by the project team; until one has been run the page shows no metrics. Adaptive \
+fusion, robustness testing and explainable AI are planned, not implemented.
 - Saved history: signed-in users' results and metadata appear on the Dashboard and in Settings; files are not kept.
 - Model scores and labels are indicators to weigh, not proof. Some models may briefly be unavailable while the \
 server is busy; try again later.
@@ -163,6 +167,7 @@ PAGE_NOTES = {
     "/verify/provenance": "the Digital Provenance page (record timelines and PDF provenance reports)",
     "/verify/email": "the Email Analysis page (rule-based phishing indicators)",
     "/profile": "My Profile (name, profile photo and passphrase change; the email address is read-only)",
+    "/research": "the Research Lab (offline detector evaluation results; empty until an experiment has been run)",
     "/security": "the Security page (passkeys, two-factor authentication, recovery codes, sessions, activity, data export)",
     "/login": "the Login page (passphrase sign-in, Sign in with Passkey, Forgot passphrase and Create a Trust Identity)",
     "/register": "the Create an account page (a verification email follows)",

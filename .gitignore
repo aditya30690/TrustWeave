@@ -134,3 +134,6 @@ voice_detection/samples/
 
 # Temporary tunnel demo hosting: secret, process ids and logs (deploy/tunnel/demo.ps1)
 .demo-tunnel/
+
+# Research Lab experiment outputs (local results, may reference private datasets)
+backend/research_results/

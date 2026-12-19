@@ -1,0 +1,127 @@
+/* Landing portrait: real photograph + a restrained "synthetic" right half. No WebGL, about 30 kB of image. */
+.portrait-hero {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: clamp(1.5rem, 6vw, 6rem);
+  width: min(34vw, 30rem);
+  margin: 0;
+  transform: translateY(-48%);
+  pointer-events: none;
+}
+
+.portrait-hero__frame {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  /* feather the studio backdrop into the page so there is no hard photo edge */
+  -webkit-mask-image: radial-gradient(ellipse 62% 68% at 50% 44%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 62% 68% at 50% 44%, #000 58%, transparent 100%);
+  animation: portrait-hero-in 0.9s ease-out both;
+}
+
+.portrait-hero__photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* natural colour, only a touch of contrast to sit on the dark page */
+  filter: contrast(1.04) brightness(0.96);
+}
+
+/* right half (from the viewer): cool, slightly desaturated cast, as if re-rendered */
+.portrait-hero__synthetic {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 0 50%);
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.55) 0%, rgba(99, 102, 241, 0.45) 100%);
+  mix-blend-mode: color;
+  opacity: 0.5;
+  /* only the face and hair, not the studio backdrop */
+  -webkit-mask-image: radial-gradient(ellipse 36% 44% at 52% 42%, #000 65%, transparent 100%);
+  mask-image: radial-gradient(ellipse 36% 44% at 52% 42%, #000 65%, transparent 100%);
+}
+
+.portrait-hero__mesh {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.portrait-hero__mesh line {
+  stroke: rgba(165, 225, 255, 0.5);
+  stroke-width: 0.7;
+}
+.portrait-hero__mesh circle {
+  fill: rgba(224, 242, 254, 0.9);
+}
+.portrait-hero__mesh .portrait-hero__split {
+  stroke: rgba(165, 225, 255, 0.28);
+  stroke-width: 0.8;
+  stroke-dasharray: 3 5;
+}
+
+.portrait-hero__scan {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 0 50%);
+  background: linear-gradient(180deg, transparent 0%, rgba(125, 211, 252, 0.22) 49%, rgba(186, 230, 253, 0.55) 50%, transparent 51%);
+  background-size: 100% 220%;
+  animation: portrait-hero-scan 7s linear infinite;
+  opacity: 0.6;
+}
+
+.portrait-hero__caption {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem 1.2rem;
+  flex-wrap: wrap;
+  margin-top: -0.5rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  color: rgba(226, 232, 240, 0.78);
+}
+.portrait-hero__caption span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.portrait-hero__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+.portrait-hero__dot--human { background: #f4b88e; }
+.portrait-hero__dot--ai { background: #7dd3fc; }
+
+@keyframes portrait-hero-in {
+  from { opacity: 0; transform: scale(1.02); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes portrait-hero-scan {
+  from { background-position: 0 100%; }
+  to { background-position: 0 0%; }
+}
+
+/* Tablets and phones: the portrait sits below the text in normal flow, so nothing overlaps or is clipped. */
+@media (max-width: 1023px) {
+  .portrait-hero {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: min(70vw, 20rem);
+    margin: 2rem auto 0;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portrait-hero__frame,
+  .portrait-hero__scan {
+    animation: none;
+  }
+  .portrait-hero__scan {
+    display: none;
+  }
+}

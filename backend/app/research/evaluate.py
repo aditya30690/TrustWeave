@@ -1,0 +1,127 @@
+"""Run a labelled-dataset experiment (offline, command line only).
+
+    python -m app.research.evaluate --manifest E:/data/manifest.csv [--limit 50] [--name "pilot"]
+
+The manifest is a CSV with columns `path,label` where label is `ai` or `real` (relative paths are resolved next to
+the manifest). Each image is analysed by Detectra-OpenFake, Smaug and UnivFD individually, using the same production
+model code (read-only), and by the production majority vote. Results are written to backend/research_results/ as
+JSON. This loads the large models: run it only when the machine has enough free memory, and start small (--limit).
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import time
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Callable
+
+from app.research.metrics import LABELS, binary_metrics
+
+RESULTS_DIR = Path(__file__).resolve().parents[2] / "research_results"
+METHODS = ("detectra", "smaug", "univfd", "majority_vote")
+RESULT_ID = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$")
+
+
+def read_manifest(manifest: Path, limit: int | None = None) -> list[dict]:
+    rows = []
+    with manifest.open(newline="", encoding="utf-8") as handle:
+        for row in csv.DictReader(handle):
+            label = (row.get("label") or "").strip().lower()
+            path = (row.get("path") or "").strip()
+            if label not in LABELS or not path:
+                raise ValueError(f"bad manifest row: {row!r} (need path and label ai|real)")
+            file = Path(path)
+            rows.append({"path": file if file.is_absolute() else manifest.parent / file, "label": label})
+            if limit and len(rows) >= limit:
+                break
+    if not rows:
+        raise ValueError("the manifest has no rows")
+    return rows
+
+
+def _to_label(prediction: str | None) -> str:
+    from app.services.ai_image_detector import LIKELY_AI, LIKELY_AUTHENTIC
+
+    return {LIKELY_AI: "ai", LIKELY_AUTHENTIC: "real"}.get(prediction or "", "abstain")
+
+
+def production_detectors() -> dict[str, Callable]:
+    """The production detector calls, imported lazily so tests never load models."""
+    from app.api import ai_image_analysis as prod
+    from app.services import ai_image_detector
+
+    def detectra(image):
+        try:
+            return {"status": "success", **ai_image_detector.get_detector().analyse(image)}
+        except Exception as error:  # an unavailable model counts as an abstention
+            return {"status": "error", "error": str(error)}
+
+    return {"detectra": detectra, "smaug": prod.run_smaug, "univfd": prod.run_univfd, "vote": prod.get_consensus_prediction}
+
+
+def run_experiment(rows: list[dict], detectors: dict[str, Callable], load_image: Callable, name: str = "") -> dict:
+    samples = []
+    for row in rows:
+        image = load_image(row["path"])
+        entry = {"file": Path(row["path"]).name, "label": row["label"]}
+        raw = {}
+        for method in ("detectra", "smaug", "univfd"):
+            started = time.perf_counter()
+            raw[method] = detectors[method](image)
+            entry[method] = {
+                "prediction": _to_label(raw[method].get("prediction")) if raw[method].get("status", "success") == "success" else "abstain",
+                "ms": round((time.perf_counter() - started) * 1000, 2),
+            }
+        vote = detectors["vote"](raw["detectra"], raw["smaug"], raw["univfd"])
+        entry["majority_vote"] = {"prediction": _to_label(vote), "ms": round(sum(entry[m]["ms"] for m in ("detectra", "smaug", "univfd")), 2)}
+        samples.append(entry)
+
+    truths = [s["label"] for s in samples]
+    metrics = {
+        method: binary_metrics(truths, [s[method]["prediction"] for s in samples], [s[method]["ms"] for s in samples])
+        for method in METHODS
+    }
+    now = datetime.now(timezone.utc)
+    return {
+        "id": f"{now:%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:8]}",
+        "name": name or "Unnamed experiment",
+        "created_at": now.isoformat(),
+        "dataset": {"samples": len(samples), "ai": truths.count("ai"), "real": truths.count("real")},
+        "positive_class": "ai",
+        "metrics": metrics,
+        "samples": samples,
+    }
+
+
+def save(result: dict, directory: Path = RESULTS_DIR) -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{result['id']}.json"
+    path.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    return path
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--manifest", required=True, type=Path)
+    parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--name", default="")
+    args = parser.parse_args()
+
+    from PIL import Image
+
+    def load_image(path):
+        with Image.open(path) as opened:
+            return opened.convert("RGB")
+
+    rows = read_manifest(args.manifest, args.limit)
+    result = run_experiment(rows, production_detectors(), load_image, args.name)
+    print(f"Saved {save(result)}")
+
+
+if __name__ == "__main__":
+    main()

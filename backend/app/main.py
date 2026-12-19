@@ -17,6 +17,7 @@ from app.api import voice_analysis
 from app.api import risk_assessment
 from app.api import avatar
 from app.api import security_center
+from app.api import research
 from app.services.model_warmup import start_background_warmup
 from app.services.model_memory import start_idle_release
 from app.services.voiceguard_client import VoiceGuardClient
@@ -137,6 +138,7 @@ def create_app() -> FastAPI:
     app.include_router(signatures.router)
     app.include_router(payment_analysis.router)
     app.include_router(weave_ai.router)
+    app.include_router(research.router)
 
     return app
 

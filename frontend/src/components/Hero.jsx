@@ -1,38 +1,13 @@
-import { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
-import { ErrorBoundary } from '../features/ErrorBoundary.jsx';
-import { HEAD_FALLBACK_URL } from './headModelAsset.js';
+import PortraitHero from './PortraitHero.jsx';
 import './Hero.css';
-import './TrustFabric.css';
 
-// The 3D scene (three.js, React Three Fiber, the head model) is a separate chunk: the hero text and buttons render
-// at once, and the scene appears as soon as its code has loaded. Visitors who asked their browser to save data get
-// the static picture of the same character instead of downloading the 3D scene.
-const TrustFabric = lazy(() => import('./TrustFabric'));
-
-const SAVE_DATA = typeof navigator !== 'undefined' && Boolean(navigator.connection?.saveData);
-
-const STATIC_SCENE = (
-  <div className="trust-fabric" aria-hidden="true">
-    <img className="trust-fabric__fallback" src={HEAD_FALLBACK_URL} alt="" decoding="async" />
-  </div>
-);
-
-function HeroScene() {
-  if (SAVE_DATA) return STATIC_SCENE;
-  return (
-    <ErrorBoundary name="Landing 3D scene loader" fallback={STATIC_SCENE}>
-      <Suspense fallback={<div className="trust-fabric" aria-hidden="true" />}>
-        <TrustFabric />
-      </Suspense>
-    </ErrorBoundary>
-  );
-}
+// The landing visual is a real photograph with a light synthetic overlay (PortraitHero): photorealistic, about 30 kB,
+// no WebGL, so it loads fast on phones and needs no separate low-power fallback.
 
 function Hero() {
   return (
     <section className="hero" id="top">
-      <HeroScene />
 
       <div className="hero__scrim" />
 
@@ -70,26 +45,12 @@ function Hero() {
         </div>
       </div>
 
-      {/* The 3D character is an illustration: one head, its left half shown as authentic and its right half
-          rendered as a synthetic reconstruction. It is not a live detection result. */}
-      <div className="hero__identity-labels" aria-hidden="true">
-        <span className="hero__label hero__label--original">
-          <span className="hero__label-dot hero__label-dot--original" />
-          Left half · Authentic human
-        </span>
-
-        <span className="hero__label hero__label--deepfake">
-          <span className="hero__label-dot hero__label-dot--deepfake" />
-          Right half · Synthetic reconstruction
-        </span>
-
-        <span className="hero__label-note">Illustration · not a live detection result</span>
-      </div>
+      <PortraitHero />
 
       <p className="hero__credit">
-        3D character: MakeHuman ·{' '}
-        <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">
-          CC0
+        Illustration, not a detection result · Photo: Oliver Dohrn ·{' '}
+        <a href="https://www.pexels.com/license/" target="_blank" rel="noopener noreferrer">
+          Pexels License
         </a>
       </p>
 

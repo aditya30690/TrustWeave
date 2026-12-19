@@ -1,0 +1,44 @@
+/* Research Lab: cards, metric table and confusion matrices; reuses the Security Center shell (sc, sc-btn). */
+.rl-card {
+  margin-top: 1.1rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--v-line);
+  border-radius: 1.2rem;
+  background: var(--v-surface);
+  box-shadow: var(--v-shadow);
+  min-width: 0;
+}
+.rl-card h2 { margin: 0 0 0.6rem; font-size: 1.1rem; }
+.rl-card p, .rl-card li { line-height: 1.55; }
+.rl-card code { font-size: 0.85em; word-break: break-word; }
+.rl-card__head { display: flex; flex-wrap: wrap; gap: 0.8rem; justify-content: space-between; align-items: flex-start; }
+.rl-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.rl-empty ol { padding-left: 1.2rem; display: grid; gap: 0.35rem; }
+
+.rl-table-wrap { overflow-x: auto; margin-top: 1rem; -webkit-overflow-scrolling: touch; }
+.rl-table { width: 100%; min-width: 34rem; border-collapse: collapse; font-size: 0.9rem; }
+.rl-table caption { text-align: left; font-size: 0.8rem; color: var(--v-muted); padding-bottom: 0.5rem; }
+.rl-table th, .rl-table td { padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--v-line); text-align: right; }
+.rl-table th[scope='row'], .rl-table thead th:first-child { text-align: left; }
+.rl-row--vote { font-weight: 600; }
+
+.rl-matrices { display: grid; gap: 0.8rem; margin-top: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.rl-matrix-card { border: 1px solid var(--v-line); border-radius: 0.9rem; padding: 0.7rem; }
+.rl-matrix-card h3 { margin: 0 0 0.5rem; font-size: 0.9rem; }
+.rl-matrix { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.rl-matrix th, .rl-matrix td { padding: 0.35rem; text-align: center; border: 1px solid var(--v-line); }
+.rl-matrix small { color: var(--v-muted); }
+
+.rl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.rl-list__item {
+  width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem;
+  padding: 0.7rem 0.9rem; border: 1px solid var(--v-line); border-radius: 0.8rem;
+  background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.rl-list__item.is-active, .rl-list__item:hover { border-color: rgba(45, 212, 191, 0.6); }
+.rl-list__item span { color: var(--v-muted); font-size: 0.85rem; }
+.rl-defs { padding-left: 1.1rem; display: grid; gap: 0.35rem; }
+.rl-badge {
+  display: inline-block; margin-left: 0.4rem; padding: 0.05rem 0.5rem; border-radius: 999px;
+  font-size: 0.72rem; border: 1px solid var(--v-line); color: var(--v-muted);
+}

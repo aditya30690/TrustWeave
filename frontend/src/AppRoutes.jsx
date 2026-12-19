@@ -19,6 +19,7 @@ const Profile = lazyPage(() => import('./pages/Profile.jsx'));
 const Settings = lazyPage(() => import('./pages/Settings.jsx'));
 const HelpSupport = lazyPage(() => import('./pages/HelpSupport.jsx'));
 const Security = lazyPage(() => import('./pages/Security'));
+const ResearchLab = lazyPage(() => import('./pages/ResearchLab.jsx'));
 
 // Verification Hub and one page per verification tool.
 const VerificationHub = lazyPage(() => import('./pages/Verify.jsx'));
@@ -62,6 +63,7 @@ export default function AppRoutes() {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/security" element={<Security />} />
+        <Route path="/research" element={<ResearchLab />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/help" element={<HelpSupport />} />
