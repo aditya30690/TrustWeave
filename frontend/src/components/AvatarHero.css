@@ -4,18 +4,18 @@
   position: absolute;
   z-index: 0;
   top: 50%;
-  right: clamp(1rem, 5vw, 5rem);
-  width: min(38vw, 32rem);
+  right: clamp(0.5rem, 3.5vw, 4rem);
+  width: min(44vw, 38rem);
   margin: 0;
-  transform: translateY(-47%);
+  transform: translateY(-46%);
 }
 
 .avatar-hero__stage {
   position: relative;
   aspect-ratio: 4 / 5;
   /* feather the edges into the page: no hard frame, shoulders fade out softly at the bottom */
-  -webkit-mask-image: radial-gradient(ellipse 68% 72% at 50% 42%, #000 62%, transparent 100%);
-  mask-image: radial-gradient(ellipse 68% 72% at 50% 42%, #000 62%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 80% at 50% 44%, #000 72%, transparent 100%);
+  mask-image: radial-gradient(ellipse 78% 80% at 50% 44%, #000 72%, transparent 100%);
 }
 
 .avatar-hero__poster,
@@ -68,7 +68,7 @@
   justify-content: center;
   gap: 0.5rem 1.1rem;
   flex-wrap: wrap;
-  margin-top: -0.75rem;
+  margin-top: -1.25rem;
   font-size: 0.75rem;
   letter-spacing: 0.02em;
   color: rgba(226, 232, 240, 0.78);
@@ -96,9 +96,20 @@
     position: relative;
     top: auto;
     right: auto;
-    width: min(82vw, 24rem);
-    margin: 1.5rem auto 0;
+    width: min(92vw, 28rem);
+    margin: 0.5rem auto 0;
     transform: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .avatar-hero {
+    width: 96vw;
+    margin-top: 0;
+  }
+  .avatar-hero__caption {
+    margin-top: -0.75rem;
+    font-size: 0.7rem;
   }
 }
 
@@ -107,5 +118,12 @@
   .avatar-hero__canvas,
   .avatar-hero__poster-tint {
     transition: none;
+  }
+}
+
+/* Small laptops: a little narrower so the avatar never runs under the headline. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .avatar-hero {
+    width: 40vw;
   }
 }

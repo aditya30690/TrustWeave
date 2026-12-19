@@ -359,7 +359,10 @@
 @media (max-width: 1023px) {
   .hero {
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
+    /* content height, not a full screen: no large empty band above or below the avatar */
+    min-height: auto;
+    padding-bottom: 2rem;
   }
   .hero__content {
     width: min(var(--max-width), calc(100% - 2.5rem));

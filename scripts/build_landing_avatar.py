@@ -29,6 +29,72 @@ bh.COMPONENTS["MAT4"] = 16
 CUT_Y = 0.92  # metres: triangles entirely below this height are removed (never in the head-and-shoulders view)
 
 
+# Relaxed pose (world-space rotations about each bone's own origin, degrees about the viewer's Z axis, parents first):
+# the source stands in an A-pose with the upper arms 48 degrees out from vertical; this lowers them to about 14
+# degrees and drops the shoulders a little.
+POSE = [("Bip01 L Clavicle", -4.0), ("Bip01 R Clavicle", 4.0), ("Bip01 L UpperArm", -34.0), ("Bip01 R UpperArm", 34.0)]
+FACE_POINTS = 75  # landmarks of the facial-recognition mesh on the synthetic half
+
+
+def m2q(m):
+    t = np.trace(m)
+    if t > 0:
+        s = 0.5 / np.sqrt(t + 1)
+        q = [(m[2, 1] - m[1, 2]) * s, (m[0, 2] - m[2, 0]) * s, (m[1, 0] - m[0, 1]) * s, 0.25 / s]
+    else:
+        i = int(np.argmax(np.diag(m)))
+        j, k = (i + 1) % 3, (i + 2) % 3
+        s = 2 * np.sqrt(1 + m[i, i] - m[j, j] - m[k, k])
+        q = [0.0, 0.0, 0.0, (m[k, j] - m[j, k]) / s]
+        q[i] = 0.25 * s
+        q[j] = (m[j, i] + m[i, j]) / s
+        q[k] = (m[k, i] + m[i, k]) / s
+    q = np.array(q)
+    return (q / np.linalg.norm(q)).tolist()
+
+
+def rot_z(deg):
+    a = np.radians(deg)
+    return np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
+
+
+def apply_pose(skel, name_to_node):
+    for name, deg in POSE:
+        i = name_to_node[name]
+        world = skel.world(i)
+        new_world = rot_z(deg) @ world[:3, :3]
+        parent = skel.world(skel.parent[i])[:3, :3]
+        local = np.linalg.solve(parent, new_world)
+        skel.nodes[i]["rotation"] = m2q(local / np.linalg.norm(local, axis=0))
+
+
+def face_mesh(p, n, jj, ww, eye_joints):
+    """Sparse, evenly spaced landmarks on visible facial skin of the synthetic half, Delaunay-triangulated."""
+    from scipy.spatial import Delaunay
+    skull = p[p[:, 1] > 1.6]
+    zc = skull[:, 2].min() + 0.45 * np.ptp(skull[:, 2])  # roughly the middle of the skull front-to-back
+    theta = np.arctan2(p[:, 0], p[:, 2] - zc)
+    near_eye = (ww * np.isin(jj, eye_joints)).sum(1) > 0.05
+    ok = (p[:, 0] >= -0.0005) & (p[:, 1] > 1.528) & (p[:, 1] < 1.693) & (theta < np.radians(78)) & ~near_eye & (n[:, 2] > -0.2)
+    cand = np.nonzero(ok)[0]
+    uv = np.c_[theta[cand] * 0.085, p[cand, 1]]  # unrolled cylinder, metres
+    chosen = [int(np.argmax(p[cand, 2]))]  # start at the tip of the nose
+    dist = np.linalg.norm(uv - uv[chosen[0]], axis=1)
+    while len(chosen) < FACE_POINTS:
+        k = int(np.argmax(dist))
+        chosen.append(k)
+        dist = np.minimum(dist, np.linalg.norm(uv - uv[k], axis=1))
+    pts2 = uv[chosen]
+    tri = Delaunay(pts2).simplices
+    edges = {tuple(sorted((int(a), int(b)))) for t in tri for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0]))}
+    lengths = {e: np.linalg.norm(pts2[e[0]] - pts2[e[1]]) for e in edges}
+    limit = 2.0 * np.median(list(lengths.values()))
+    edges = sorted(e for e, length in lengths.items() if length <= limit)
+    idx = cand[chosen]
+    pos = p[idx] + n[idx] * 0.0012  # just above the skin
+    return {"points": [round(float(v), 5) for v in pos.reshape(-1)], "edges": [i for e in edges for i in e]}
+
+
 def q2m(q):
     x, y, z, w = q
     return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
@@ -114,8 +180,13 @@ def main(src_glb, tex_dir, out_dir):
     d = skel.world(joints[0]) @ ib[0]
     for k, j in enumerate(joints):
         assert np.abs(skel.world(j) @ ib[k] - d).max() < 1e-3, "rest pose is not a rigid copy of the bind pose"
-    rot = d[:3, :3]
-    new_ib = np.stack([np.linalg.inv(skel.world(j)) for j in joints])
+    name_to_node = {n.get("name"): i for i, n in enumerate(g["nodes"])}
+    bind_world = np.stack([skel.world(j) for j in joints])  # skeleton as bound (A-pose)
+    apply_pose(skel, name_to_node)
+    posed = np.stack([skel.world(j) for j in joints])
+    skin = posed @ ib  # per joint: mesh space -> posed world (== d for joints the pose does not move)
+    new_ib = np.stack([np.linalg.inv(m) for m in posed])
+    assert bind_world.shape == posed.shape
 
     w = Writer()
     prims = []
@@ -123,8 +194,14 @@ def main(src_glb, tex_dir, out_dir):
     for prim in g["meshes"][0]["primitives"]:
         mat = g["materials"][prim["material"]]["name"].split("_", 1)[1]  # body / head / opacity
         at = prim["attributes"]
-        p = bh.accessor(g, b, at["POSITION"]).astype(np.float64) @ rot.T
-        n = bh.accessor(g, b, at["NORMAL"]).astype(np.float64) @ rot.T
+        jj0 = bh.accessor(g, b, at["JOINTS_0"]).astype(int)
+        ww0 = bh.accessor(g, b, at["WEIGHTS_0"]).astype(np.float64)
+        ww0 = ww0 / np.maximum(ww0.sum(1, keepdims=True), 1e-8)
+        mats = (skin[jj0] * ww0[:, :, None, None]).sum(1)  # linear blend skinning into the relaxed pose
+        p0 = bh.accessor(g, b, at["POSITION"]).astype(np.float64)
+        n0 = bh.accessor(g, b, at["NORMAL"]).astype(np.float64)
+        p = np.einsum("vij,vj->vi", mats[:, :3, :3], p0) + mats[:, :3, 3]
+        n = np.einsum("vij,vj->vi", mats[:, :3, :3], n0)
         uv = bh.accessor(g, b, at["TEXCOORD_0"]).astype(np.float32)
         jj = bh.accessor(g, b, at["JOINTS_0"]).astype(np.uint16)
         ww = bh.accessor(g, b, at["WEIGHTS_0"]).astype(np.float32)
@@ -137,6 +214,9 @@ def main(src_glb, tex_dir, out_dir):
         ww = ww / np.maximum(ww.sum(1, keepdims=True), 1e-8)
         if mat == "head":
             head_data = (p, jj, ww)
+            eye_joints = [k for k, j in enumerate(joints) if "Eye" in g["nodes"][j].get("name", "") and "brow" not in g["nodes"][j].get("name", "")]
+            face = face_mesh(p, n / np.linalg.norm(n, axis=1, keepdims=True), jj.astype(int), ww, eye_joints)
+            print(f"face mesh: {len(face['points']) // 3} landmarks, {len(face['edges']) // 2} edges")
         prims.append({
             "attributes": {
                 "POSITION": w.accessor(p.astype(np.float32), 5126, "VEC3", 34962, True),
@@ -231,7 +311,7 @@ def main(src_glb, tex_dir, out_dir):
         "extensionsUsed": ["EXT_texture_webp"], "extensionsRequired": ["EXT_texture_webp"],
         "scene": 0,
         "scenes": [{"nodes": [idx[root_joint], len(nodes) - 1],
-                    "extras": {"trustweave": {"blink": blink, "source": "Microsoft Rocketbox Business_Female_04 (MIT)"}}}],
+                    "extras": {"trustweave": {"blink": blink, "faceMesh": face, "source": "Microsoft Rocketbox Business_Female_04 (MIT)"}}}],
         "nodes": nodes,
         "skins": [{"joints": [idx[j] for j in joints], "inverseBindMatrices": ib_acc, "skeleton": idx[root_joint]}],
         "meshes": [{"name": "avatar", "primitives": prims}],

@@ -2,8 +2,8 @@
 //
 // Model: Microsoft Rocketbox "Business_Female_04" (MIT), textured head with eyes, hair and shoulders, prepared by
 // scripts/build_landing_avatar.py (about 0.85 MB). One half (the model's right, the viewer's left from the front)
-// is the natural human; the other half is the same geometry re-rendered as a "synthetic reconstruction": cool tint,
-// the actual face mesh as a wireframe and landmark points. The split is a clipping plane through the model's
+// is the natural human; the other half is the same geometry re-rendered as a "synthetic reconstruction": cool tint
+// and a sparse facial-recognition landmark mesh over the skin. The split is a clipping plane through the model's
 // sagittal plane that turns with the model, so front, side and back views all show real geometry.
 //
 // Motion: slow 360° turn, drag (mouse / touch; vertical page scrolling stays possible on phones), blinking with the
@@ -14,12 +14,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
-const FRAME = { top: 1.82, bottom: 1.2, halfWidth: 0.27 }; // metres: head, neck and shoulders
+const FRAME = { top: 1.79, bottom: 1.32, halfWidth: 0.2 }; // metres: head, neck and shoulders (about 1.3x closer)
 const FOV = 20;
 const AUTO_SPEED = 0.3; // rad/s, one turn in about 21 s
 const RESUME_AFTER = 2.5; // s after a drag
 const LOAD_TIMEOUT_MS = 25000;
-const CYAN = new THREE.Color('#7dd3fc');
 
 function dotTexture() {
   const c = document.createElement('canvas');
@@ -73,11 +72,24 @@ export function mountAvatar(host, { modelUrl, reducedMotion = false, onReady, on
   const envMap = pmrem.fromScene(room, 0.04).texture;
   room.dispose?.();
   scene.environment = envMap;
-  scene.environmentIntensity = 0.45;
+  scene.environmentIntensity = 0.5;
 
   // Studio lighting: warm soft key from the upper left, cool fill, cyan rim from behind.
-  const key = new THREE.DirectionalLight('#fff1e6', 2.4);
+  const key = new THREE.DirectionalLight('#fff1e6', 2.6);
   key.position.set(-1.4, 2.6, 2.2);
+  key.target.position.set(0, 1.55, 0);
+  scene.add(key.target);
+  // Soft self-shadowing (jaw on neck, hair on face) on desktops and laptops; phones skip it to save power.
+  renderer.shadowMap.enabled = !coarse;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  if (renderer.shadowMap.enabled) {
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    Object.assign(key.shadow.camera, { left: -0.32, right: 0.32, top: 0.32, bottom: -0.32, near: 1, far: 6 });
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.015;
+    key.shadow.radius = 4;
+  }
   const fill = new THREE.DirectionalLight('#dfe8ff', 0.55);
   fill.position.set(1.8, 1.4, 1.6);
   const rim = new THREE.DirectionalLight('#9be7ff', 1.6);
@@ -102,6 +114,7 @@ export function mountAvatar(host, { modelUrl, reducedMotion = false, onReady, on
   // Natural half keeps x < 0 (model space), synthetic half keeps x > 0. Planes are turned with the model each frame.
   const naturalPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
   const syntheticPlane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
+  const overlayPlane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0.002);
 
   const owned = { geometries: new Set(), materials: new Set(), textures: new Set([envMap]) };
   let lids = [];
@@ -167,6 +180,7 @@ export function mountAvatar(host, { modelUrl, reducedMotion = false, onReady, on
   const turnPlanes = () => {
     naturalPlane.normal.set(-1, 0, 0).applyQuaternion(pivot.quaternion);
     syntheticPlane.normal.set(1, 0, 0).applyQuaternion(pivot.quaternion);
+    overlayPlane.normal.copy(syntheticPlane.normal);
   };
   const frame = () => {
     const dt = Math.min(clock.getDelta(), 0.05);
@@ -184,7 +198,7 @@ export function mountAvatar(host, { modelUrl, reducedMotion = false, onReady, on
       const breath = Math.sin((t / 4.6) * Math.PI * 2);
       pivot.position.y = breath * 0.0012;
       for (const s of shoulders) s.bone.position.copy(s.rest).addScaledVector(s.up, (breath + 1) * 0.0009);
-      if (wireMaterial) wireMaterial.opacity = 0.38 + 0.1 * Math.sin(t * 1.3);
+      if (wireMaterial) wireMaterial.opacity = 0.5 + 0.08 * Math.sin(t * 1.3);
     }
     // Blinks: ~150 ms, every 2.5-6 s, sometimes twice.
     if (blinkStart < 0 && t >= nextBlink) blinkStart = t;
@@ -253,68 +267,97 @@ export function mountAvatar(host, { modelUrl, reducedMotion = false, onReady, on
       }
       const dot = dotTexture();
       owned.textures.add(dot);
-      wireMaterial = new THREE.MeshBasicMaterial({
-        color: CYAN, wireframe: true, transparent: true, opacity: 0.42, depthWrite: false,
-        blending: THREE.AdditiveBlending, clippingPlanes: [syntheticPlane],
-      });
-      owned.materials.add(wireMaterial);
+      const castShadows = renderer.shadowMap.enabled;
+      const addTwin = (source, material, order = 0) => {
+        const twin = new THREE.SkinnedMesh(source.geometry, material);
+        twin.bind(source.skeleton, source.bindMatrix);
+        twin.frustumCulled = false;
+        twin.renderOrder = order;
+        twin.castShadow = castShadows && !material.transparent;
+        twin.receiveShadow = castShadows;
+        source.parent.add(twin);
+        owned.materials.add(material);
+        return twin;
+      };
 
       for (const mesh of skinned) {
         mesh.frustumCulled = false;
-        const natural = mesh.material;
+        let natural = mesh.material;
         owned.geometries.add(mesh.geometry);
         owned.materials.add(natural);
-        for (const k of ['map', 'normalMap', 'roughnessMap']) if (natural[k]) owned.textures.add(natural[k]);
-        natural.clippingPlanes = [naturalPlane];
-        if (natural.name === 'hair') {
-          natural.alphaToCoverage = true;
-          natural.side = THREE.DoubleSide;
+        for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) if (natural[k]) owned.textures.add(natural[k]);
+        if (natural.name === 'head') {
+          // Skin: soft sheen for the fine facial fuzz and a slightly softer highlight (no extra textures).
+          const skin = new THREE.MeshPhysicalMaterial({
+            name: 'head', map: natural.map, normalMap: natural.normalMap, roughnessMap: natural.roughnessMap,
+            metalness: 0, roughness: 1, sheen: 0.35, sheenColor: new THREE.Color('#ffc9b0'), sheenRoughness: 0.6,
+            envMapIntensity: 0.55,
+          });
+          skin.normalScale.set(0.8, 0.8);
+          natural.dispose();
+          natural = skin;
+          mesh.material = skin;
+          owned.materials.add(skin);
         }
-        if (natural.name === 'head') natural.envMapIntensity = 0.7;
+        natural.clippingPlanes = [naturalPlane];
+        mesh.castShadow = castShadows;
+        mesh.receiveShadow = castShadows;
 
-        // Synthetic half: same surface, cooler and faintly self-lit, pushed back slightly so the wireframe wins.
+        // Synthetic half: same surface with a cool, slightly self-lit cast; the skin texture stays visible.
         const synthetic = natural.clone();
         synthetic.clippingPlanes = [syntheticPlane];
-        synthetic.color = new THREE.Color('#a9c9e8');
-        synthetic.emissive = new THREE.Color('#0c2f4d');
-        synthetic.emissiveIntensity = 0.8;
-        synthetic.metalness = 0.15;
+        synthetic.color = new THREE.Color('#c3d9ee');
+        synthetic.emissive = new THREE.Color('#0a2540');
+        synthetic.emissiveIntensity = 0.45;
         synthetic.polygonOffset = true;
         synthetic.polygonOffsetFactor = 1;
         synthetic.polygonOffsetUnits = 1;
-        owned.materials.add(synthetic);
-        const twin = new THREE.SkinnedMesh(mesh.geometry, synthetic);
-        twin.bind(mesh.skeleton, mesh.bindMatrix);
-        twin.frustumCulled = false;
-        mesh.parent.add(twin);
+        addTwin(mesh, synthetic);
 
-        if (natural.name === 'head') {
-          const wire = new THREE.SkinnedMesh(mesh.geometry, wireMaterial);
-          wire.bind(mesh.skeleton, mesh.bindMatrix);
-          wire.frustumCulled = false;
-          wire.renderOrder = 2;
-          mesh.parent.add(wire);
-
-          // Landmark points on the synthetic half (rest pose; the head itself does not move relative to the body).
-          const pos = mesh.geometry.getAttribute('position');
-          const nor = mesh.geometry.getAttribute('normal');
-          const pts = [];
-          for (let i = 0; i < pos.count; i += 3) {
-            if (pos.getX(i) <= 0.004 || pos.getY(i) < 1.42) continue;
-            pts.push(pos.getX(i) + nor.getX(i) * 0.0008, pos.getY(i) + nor.getY(i) * 0.0008, pos.getZ(i) + nor.getZ(i) * 0.0008);
+        if (natural.name === 'hair') {
+          // Hair cards in two passes: solid core (alpha test) + soft blended strand edges without depth writes.
+          natural.alphaTest = 0.5;
+          natural.side = THREE.DoubleSide;
+          synthetic.alphaTest = 0.5;
+          synthetic.side = THREE.DoubleSide;
+          for (const solid of [natural, synthetic]) {
+            const soft = solid.clone();
+            soft.alphaTest = 0.04;
+            soft.transparent = true;
+            soft.depthWrite = false;
+            // Material.clone() copies clipping planes; use the shared planes that turn with the model.
+            soft.clippingPlanes = [solid === natural ? naturalPlane : syntheticPlane];
+            addTwin(mesh, soft, 1);
           }
-          const pg = new THREE.BufferGeometry();
-          pg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-          pointsMaterial = new THREE.PointsMaterial({
-            size: 0.0042, map: dot, color: '#e0f2fe', transparent: true, depthWrite: false,
-            blending: THREE.AdditiveBlending, clippingPlanes: [syntheticPlane],
-          });
-          owned.geometries.add(pg);
-          owned.materials.add(pointsMaterial);
-          const points = new THREE.Points(pg, pointsMaterial);
-          points.renderOrder = 3;
-          model.add(points);
         }
+      }
+
+      // Facial-recognition mesh: evenly spaced landmarks on visible facial skin of the synthetic half, measured at
+      // build time (scene extras). Thin lines and small dots, depth-tested so they never show through the head.
+      const face = model.userData?.trustweave?.faceMesh;
+      if (face?.points?.length && face?.edges?.length) {
+        const fg = new THREE.BufferGeometry();
+        fg.setAttribute('position', new THREE.Float32BufferAttribute(face.points, 3));
+        fg.setIndex(face.edges);
+        const lineMaterial = new THREE.LineBasicMaterial({
+          color: '#67e8f9', transparent: true, opacity: 0.55, depthWrite: false, clippingPlanes: [overlayPlane],
+        });
+        const lines = new THREE.LineSegments(fg, lineMaterial);
+        lines.renderOrder = 2;
+        const pointsGeometry = new THREE.BufferGeometry();
+        pointsGeometry.setAttribute('position', fg.getAttribute('position'));
+        pointsMaterial = new THREE.PointsMaterial({
+          size: 0.0045, map: dot, color: '#cffafe', transparent: true, depthWrite: false,
+          blending: THREE.AdditiveBlending, clippingPlanes: [overlayPlane],
+        });
+        const points = new THREE.Points(pointsGeometry, pointsMaterial);
+        points.renderOrder = 3;
+        owned.geometries.add(fg);
+        owned.geometries.add(pointsGeometry);
+        owned.materials.add(lineMaterial);
+        owned.materials.add(pointsMaterial);
+        wireMaterial = lineMaterial;
+        model.add(lines, points);
       }
 
       model.updateMatrixWorld(true);

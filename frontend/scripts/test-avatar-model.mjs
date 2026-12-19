@@ -33,6 +33,16 @@ test('avatar GLB loads with the skeleton, eyelid bones and blink data the page u
     const len = Math.hypot(...offset);
     assert.ok(len > 0.004 && len < 0.015, `${name} closes by ${len} m`);
   }
+  // Facial-recognition mesh: a sparse landmark net on the synthetic half (x >= 0), on the face, valid edges.
+  const face = gltf.scene.userData.trustweave?.faceMesh;
+  const count = face.points.length / 3;
+  assert.ok(count >= 40 && count <= 120, `${count} landmarks`);
+  for (let i = 0; i < count; i += 1) {
+    const [x, y] = [face.points[i * 3], face.points[i * 3 + 1]];
+    assert.ok(x > -0.003 && y > 1.5 && y < 1.72, `landmark ${i} at x=${x}, y=${y}`);
+  }
+  assert.ok(face.edges.length % 2 === 0 && face.edges.every((i) => i >= 0 && i < count), 'edges reference landmarks');
+
   for (const name of ['Bip01 L Clavicle', 'Bip01 R Clavicle']) {
     assert.ok(gltf.scene.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(name)), `${name} bone exists`);
   }
