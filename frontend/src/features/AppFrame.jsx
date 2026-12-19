@@ -12,6 +12,7 @@ export function FrameBackground() {
       <div className="verify__blob verify__blob--a" />
       <div className="verify__blob verify__blob--b" />
       <div className="verify__blob verify__blob--c" />
+      <div className="verify__ambient" />
       <div className="verify__gridlines" />
     </div>
   );

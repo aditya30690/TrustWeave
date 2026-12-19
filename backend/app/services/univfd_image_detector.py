@@ -15,6 +15,8 @@ from torchvision import transforms
 logger = logging.getLogger(__name__)
 
 UNIVFD_ROOT = Path(__file__).resolve().parents[2] / "univfd"
+AI_THRESHOLD = 0.50  # AI probability at or above this -> likely AI-generated
+BACKBONE = "CLIP:ViT-L/14"
 CHECKPOINT_PATH = (
     UNIVFD_ROOT / "pretrained_weights" / "fc_weights.pth"
 )
@@ -58,7 +60,7 @@ class UnivFDImageDetector:
 
             from models import get_model
 
-            self.model = get_model("CLIP:ViT-L/14")
+            self.model = get_model(BACKBONE)
 
             state_dict = torch.load(
                 CHECKPOINT_PATH,
@@ -103,7 +105,7 @@ class UnivFDImageDetector:
 
         prediction = (
             "LIKELY_AI_GENERATED"
-            if ai_score >= 0.50
+            if ai_score >= AI_THRESHOLD
             else "LIKELY_AUTHENTIC"
         )
 

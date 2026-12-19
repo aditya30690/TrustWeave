@@ -73,6 +73,7 @@ export default function AvatarHero() {
       <figcaption className="avatar-hero__caption">
         <span><i className="avatar-hero__dot avatar-hero__dot--human" />Authentic human</span>
         <span><i className="avatar-hero__dot avatar-hero__dot--ai" />Synthetic reconstruction</span>
+        <span className="avatar-hero__hint">Illustrative effect, not a detection result</span>
         {mode === 'ready' && <span className="avatar-hero__hint">Drag to rotate</span>}
       </figcaption>
     </figure>

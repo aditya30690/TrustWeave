@@ -35,6 +35,47 @@ function dotTexture() {
   return t;
 }
 
+// "Synthetic reconstruction" look for the manipulated half only (the natural half never gets this patch).
+// Model-space cells give stable artifacts that rotate with the head: patchy skin-tone shifts (blending seams),
+// compression-like block noise, slight desaturation, a faint reconstruction edge along the split and, during short
+// glitch bursts, thin rows that slip sideways with a colour-channel shift. Subtle by design: no glow, no horror.
+const FX_HEAD = `
+uniform float uTime;
+uniform float uGlitch;
+varying vec3 vFxPos;
+float fxHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+`;
+const FX_VERTEX = `#include <skinning_vertex>
+  vFxPos = position;
+  float fxRow = floor(position.y * 70.0);
+  float fxOn = step(0.86, fxHash(vec3(fxRow, floor(uTime * 9.0), 1.0))) * uGlitch;
+  transformed.x += fxOn * 0.008 * (fxHash(vec3(fxRow, 2.0, 3.0)) - 0.35);`;
+const FX_FRAGMENT = `#include <map_fragment>
+  {
+  #ifdef TW_SKIN
+    vec3 cell = floor(vFxPos * 70.0);
+    vec3 shift = mix(vec3(1.07, 0.96, 0.97), vec3(0.95, 1.0, 1.06), step(0.5, fxHash(cell + 11.0)));
+    diffuseColor.rgb *= mix(vec3(1.0), shift, step(0.74, fxHash(cell)) * 0.85);
+    diffuseColor.rgb += (fxHash(floor(vFxPos * 250.0)) - 0.5) * 0.03;
+    float fxL = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(fxL), 0.18);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.85, 0.95), (1.0 - smoothstep(0.0, 0.003, abs(vFxPos.x))) * 0.35);
+  #endif
+    float fxBand = step(0.9, fxHash(vec3(floor(vFxPos.y * 160.0), floor(uTime * 14.0), 5.0))) * uGlitch;
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.brg * vec3(0.85, 1.0, 1.25), fxBand * 0.8);
+  }`;
+
+function manipulate(material, fx, skin) {
+  material.defines = { ...(material.defines || {}), ...(skin ? { TW_SKIN: '' } : {}) };
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = fx.uTime;
+    shader.uniforms.uGlitch = fx.uGlitch;
+    shader.vertexShader = FX_HEAD + shader.vertexShader.replace('#include <skinning_vertex>', FX_VERTEX);
+    shader.fragmentShader = FX_HEAD + shader.fragmentShader.replace('#include <map_fragment>', FX_FRAGMENT);
+  };
+  material.customProgramCacheKey = () => (skin ? 'tw-synthetic-skin' : 'tw-synthetic');
+}
+
 /**
  * Mounts the avatar into `host`. Calls onReady() after the first rendered frame and onFail(reason) if WebGL or the
  * model is unavailable. Returns a dispose function.
@@ -121,6 +162,9 @@ export function mountAvatar(host, { modelUrl, reducedMotion = false, onReady, on
   let shoulders = [];
   let wireMaterial = null;
   let pointsMaterial = null;
+  const fx = { uTime: { value: 0 }, uGlitch: { value: 0 } };
+  let nextGlitch = 2.5;
+  let glitchStart = -10;
 
   const resize = () => {
     const w = host.clientWidth;
@@ -199,6 +243,14 @@ export function mountAvatar(host, { modelUrl, reducedMotion = false, onReady, on
       pivot.position.y = breath * 0.0012;
       for (const s of shoulders) s.bone.position.copy(s.rest).addScaledVector(s.up, (breath + 1) * 0.0009);
       if (wireMaterial) wireMaterial.opacity = 0.5 + 0.08 * Math.sin(t * 1.3);
+      // Controlled glitch: a 0.22 s burst every 3.5-6.5 s (never with reduced motion).
+      if (t >= nextGlitch) {
+        glitchStart = t;
+        nextGlitch = t + 3.5 + Math.random() * 3;
+      }
+      const gp = (t - glitchStart) / 0.22;
+      fx.uGlitch.value = gp >= 0 && gp < 1 ? Math.sin(gp * Math.PI) : 0;
+      fx.uTime.value = t;
     }
     // Blinks: ~150 ms, every 2.5-6 s, sometimes twice.
     if (blinkStart < 0 && t >= nextBlink) blinkStart = t;
@@ -306,9 +358,11 @@ export function mountAvatar(host, { modelUrl, reducedMotion = false, onReady, on
         // Synthetic half: same surface with a cool, slightly self-lit cast; the skin texture stays visible.
         const synthetic = natural.clone();
         synthetic.clippingPlanes = [syntheticPlane];
-        synthetic.color = new THREE.Color('#c3d9ee');
-        synthetic.emissive = new THREE.Color('#0a2540');
-        synthetic.emissiveIntensity = 0.45;
+        synthetic.color = new THREE.Color('#d6e2ee');
+        synthetic.emissive = new THREE.Color('#061a2e');
+        synthetic.emissiveIntensity = 0.25;
+        if (synthetic.normalScale) synthetic.normalScale.set(0.3, 0.3); // over-smoothed, "generated" skin
+        manipulate(synthetic, fx, natural.name !== 'hair');
         synthetic.polygonOffset = true;
         synthetic.polygonOffsetFactor = 1;
         synthetic.polygonOffsetUnits = 1;
@@ -327,6 +381,7 @@ export function mountAvatar(host, { modelUrl, reducedMotion = false, onReady, on
             soft.depthWrite = false;
             // Material.clone() copies clipping planes; use the shared planes that turn with the model.
             soft.clippingPlanes = [solid === natural ? naturalPlane : syntheticPlane];
+            if (solid === synthetic) manipulate(soft, fx, false); // clone() does not copy the shader patch
             addTwin(mesh, soft, 1);
           }
         }

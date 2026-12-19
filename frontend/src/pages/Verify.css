@@ -4,12 +4,12 @@
    ===================================================================== */
 .verify,
 .verify[data-theme='dark'] {
-  --v-bg: #090e18;
-  --v-surface: linear-gradient(180deg, rgba(148, 177, 230, 0.075) 0%, rgba(148, 177, 230, 0.035) 100%);
+  --v-bg: #060a14;
+  --v-surface: linear-gradient(180deg, rgba(150, 190, 255, 0.08) 0%, rgba(120, 160, 230, 0.03) 100%);
   --v-surface-solid: #121b2c;
   --v-ink: #e8eef8;
   --v-muted: #a3afc6;
-  --v-line: rgba(148, 177, 230, 0.13);
+  --v-line: rgba(148, 190, 240, 0.14);
   --v-line-strong: rgba(148, 177, 230, 0.24);
   --v-teal: #2dd4bf;
   --v-teal-text: #5eead4;
@@ -26,7 +26,7 @@
   --v-inset: rgba(255, 255, 255, 0.04);
   --v-chip: rgba(255, 255, 255, 0.05);
   --v-hash-bg: rgba(5, 8, 22, 0.55);
-  --v-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 20px 44px -28px rgba(0, 0, 0, 0.7);
+  --v-shadow: 0 1px 0 rgba(255, 255, 255, 0.07) inset, 0 0 0 1px rgba(125, 211, 252, 0.02), 0 24px 48px -30px rgba(0, 0, 0, 0.85);
   --v-blur: blur(12px);
   --v-btn-bg: linear-gradient(135deg, #0f857a 0%, #0c6f8f 55%, #3149b0 100%);
   --v-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 12px 28px -14px rgba(14, 116, 144, 0.75);
@@ -34,29 +34,32 @@
   --v-fallback: #101828;
   --v-popover-bg: #111a2b;
   --v-popover-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.65);
-  --v-blob-a: rgba(45, 212, 191, 0.11);
-  --v-blob-b: rgba(110, 96, 230, 0.12);
-  --v-blob-c: rgba(40, 90, 170, 0.16);
-  --v-grid-line: rgba(150, 175, 255, 0.075);
+  --v-blob-a: rgba(34, 211, 238, 0.09);
+  --v-blob-b: rgba(70, 90, 220, 0.11);
+  --v-blob-c: rgba(20, 70, 150, 0.18);
+  --v-grid-line: rgba(125, 211, 252, 0.05);
+  --v-grid-major: rgba(125, 211, 252, 0.085);
+  --v-ambient: rgba(34, 211, 238, 0.075);
+  --v-pattern: none;
   --v-spark: rgba(94, 234, 212, 0.75);
   --v-glow: 0 0 0 1px rgba(45, 212, 191, 0.18), 0 0 36px -12px rgba(45, 212, 191, 0.55);
   --v-hairline: linear-gradient(90deg, transparent, rgba(94, 234, 212, 0.55), transparent);
   --v-bg-grad:
-    radial-gradient(90% 60% at 88% -12%, rgba(44, 58, 120, 0.38) 0%, transparent 62%),
-    radial-gradient(70% 55% at 0% 0%, rgba(20, 110, 120, 0.16) 0%, transparent 60%),
-    radial-gradient(90% 60% at 10% 105%, rgba(14, 48, 84, 0.42) 0%, transparent 62%),
-    linear-gradient(180deg, #0c1322 0%, #0a0f1b 55%, #070b14 100%);
+    radial-gradient(70% 50% at 85% -10%, rgba(34, 211, 238, 0.1) 0%, transparent 60%),
+    radial-gradient(60% 45% at 5% 0%, rgba(56, 110, 220, 0.16) 0%, transparent 62%),
+    radial-gradient(90% 60% at 50% 110%, rgba(12, 40, 84, 0.5) 0%, transparent 65%),
+    linear-gradient(180deg, #0a1020 0%, #070b16 50%, #04060c 100%);
   color-scheme: dark;
 }
 
 .verify[data-theme='light'] {
-  --v-bg: #edf1f6;
+  --v-bg: #f3f7fb;
   --v-bg-grad:
-    radial-gradient(65% 50% at 0% 0%, rgba(45, 180, 170, 0.12) 0%, transparent 70%),
-    radial-gradient(60% 50% at 100% 10%, rgba(120, 150, 205, 0.18) 0%, transparent 70%),
-    radial-gradient(80% 55% at 50% 110%, rgba(160, 178, 205, 0.22) 0%, transparent 70%),
-    linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
-  --v-surface: linear-gradient(180deg, #fcfdfe 0%, #f6f8fb 100%);
+    radial-gradient(60% 45% at 100% 0%, rgba(125, 200, 245, 0.24) 0%, transparent 65%),
+    radial-gradient(55% 45% at 0% 0%, rgba(45, 180, 170, 0.1) 0%, transparent 65%),
+    radial-gradient(80% 55% at 50% 110%, rgba(150, 185, 225, 0.26) 0%, transparent 70%),
+    linear-gradient(180deg, #ffffff 0%, #f1f6fb 55%, #e8f0f8 100%);
+  --v-surface: linear-gradient(180deg, #ffffff 0%, #f8fbfe 100%);
   --v-surface-solid: #fcfdfe;
   --v-ink: #132032;
   --v-muted: #50607a;
@@ -88,7 +91,10 @@
   --v-blob-a: rgba(45, 180, 170, 0.16);
   --v-blob-b: rgba(140, 165, 215, 0.24);
   --v-blob-c: rgba(170, 190, 215, 0.26);
-  --v-grid-line: rgba(11, 122, 112, 0.07);
+  --v-grid-line: rgba(30, 90, 140, 0.05);
+  --v-grid-major: rgba(30, 90, 140, 0.075);
+  --v-ambient: rgba(56, 189, 248, 0.09);
+  --v-pattern: radial-gradient(circle, rgba(30, 90, 140, 0.09) 1px, transparent 1.6px);
   --v-spark: rgba(11, 122, 112, 0.45);
   --v-glow: 0 0 0 1px rgba(11, 122, 112, 0.14), 0 10px 28px -16px rgba(11, 122, 112, 0.5);
   --v-hairline: linear-gradient(90deg, transparent, rgba(11, 122, 112, 0.4), transparent);
@@ -154,7 +160,7 @@
 .verify__blob {
   position: absolute;
   border-radius: 50%;
-  filter: blur(8px);
+  /* soft edges come from the radial gradient itself; no blur filter (cheaper on phones) */
   animation: verify-drift 36s ease-in-out infinite alternate;
 }
 
@@ -166,12 +172,32 @@
 .verify__gridlines {
   position: absolute;
   inset: 0;
+  /* two-scale digital grid (minor 28 px, major 112 px) plus the light theme's dot pattern */
   background-image:
+    linear-gradient(var(--v-grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--v-grid-major) 1px, transparent 1px),
     linear-gradient(var(--v-grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--v-grid-line) 1px, transparent 1px);
-  background-size: 56px 56px;
-  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 20%, transparent 100%);
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 20%, transparent 100%);
+    linear-gradient(90deg, var(--v-grid-line) 1px, transparent 1px),
+    var(--v-pattern);
+  background-size: 112px 112px, 112px 112px, 28px 28px, 28px 28px, 14px 14px;
+  -webkit-mask-image: radial-gradient(ellipse 85% 70% at 50% 25%, #000 15%, transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 70% at 50% 25%, #000 15%, transparent 100%);
+}
+
+/* slow ambient light drifting across the grid (transform only: cheap; static with reduced motion) */
+.verify__ambient {
+  position: absolute;
+  inset: -25% -15%;
+  background: radial-gradient(32% 26% at 50% 50%, var(--v-ambient), transparent 70%);
+  animation: verify-ambient 30s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes verify-ambient {
+  from { transform: translate3d(-20%, -8%, 0); }
+  to { transform: translate3d(22%, 12%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .verify__ambient { animation: none; }
 }
 
 .verify__spark {
@@ -1548,4 +1574,11 @@
 
 .verify__technical-details .verify__hint {
   line-height: 1.65;
+}
+/* Phones: glass cards without backdrop blur (same look on these dark/ice surfaces, much cheaper to scroll). */
+@media (max-width: 640px) {
+  .verify,
+  .verify[data-theme='dark'] {
+    --v-blur: none;
+  }
 }

@@ -42,3 +42,27 @@
   display: inline-block; margin-left: 0.4rem; padding: 0.05rem 0.5rem; border-radius: 999px;
   font-size: 0.72rem; border: 1px solid var(--v-line); color: var(--v-muted);
 }
+
+/* Phase 2: comparison charts, mock-data badge, reproducibility panel */
+.rl-badge--mock { border-color: rgba(245, 158, 11, 0.6); color: #b45309; background: rgba(245, 158, 11, 0.1); font-weight: 600; }
+[data-theme='dark'] .rl-badge--mock { color: #fbbf24; }
+.rl-subhead { margin: 1.2rem 0 0; font-size: 0.95rem; }
+.rl-charts { display: grid; gap: 1rem; margin-top: 1.1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+.rl-chart { margin: 0; padding: 0.8rem; border: 1px solid var(--v-line); border-radius: 0.9rem; min-width: 0; }
+.rl-chart figcaption { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.4rem; }
+.rl-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.rl-chart__grid line { stroke: var(--v-line); stroke-width: 1; }
+.rl-chart__grid text, .rl-chart__label { fill: var(--v-muted); font-size: 10px; }
+.rl-chart__bar { transition: opacity 0.15s ease; }
+.rl-chart svg:hover .rl-chart__bar { opacity: 0.55; }
+.rl-chart svg .rl-chart__bar:hover { opacity: 1; }
+.rl-chart__note { margin: 0.4rem 0 0; font-size: 0.75rem; color: var(--v-muted); }
+.rl-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin: 0 0 0.4rem; padding: 0; font-size: 0.78rem; }
+.rl-legend li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.rl-legend i { width: 0.7rem; height: 0.7rem; border-radius: 3px; }
+.rl-repro { margin-top: 1.1rem; border: 1px solid var(--v-line); border-radius: 0.9rem; padding: 0.7rem 0.9rem; }
+.rl-repro summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+.rl-repro dl { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: 0.35rem 1rem; margin: 0.8rem 0 0; font-size: 0.85rem; }
+.rl-repro dt { color: var(--v-muted); }
+.rl-repro dd { margin: 0; min-width: 0; word-break: break-word; }
+@media (max-width: 560px) { .rl-repro dl { grid-template-columns: 1fr; } }

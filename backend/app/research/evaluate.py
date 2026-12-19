@@ -1,9 +1,13 @@
 """Run a labelled-dataset experiment (offline, command line only).
 
     python -m app.research.evaluate --manifest E:/data/manifest.csv [--limit 50] [--name "pilot"]
+    python -m app.research.evaluate --dataset-dir E:/data/benchmark [--limit 50] [--name "pilot"]
 
-The manifest is a CSV with columns `path,label` where label is `ai` or `real` (relative paths are resolved next to
-the manifest). Each image is analysed by Detectra-OpenFake, Smaug and UnivFD individually, using the same production
+A dataset is either a CSV manifest with columns `path,label` (label `ai` or `real`; relative paths are resolved next
+to the manifest) or a folder with subfolders for each class: `real/` (or `authentic/`) and `ai/` (or `fake/`,
+`ai-generated/`); images in them are used in sorted order, alternating classes when --limit is given.
+The result records the dataset fingerprint, model ids and revisions, decision thresholds and the software
+environment, so the experiment can be repeated. Each image is analysed by Detectra-OpenFake, Smaug and UnivFD individually, using the same production
 model code (read-only), and by the production majority vote. Results are written to backend/research_results/ as
 JSON. This loads the large models: run it only when the machine has enough free memory, and start small (--limit).
 """
@@ -12,10 +16,14 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
+import platform
 import re
 import time
 import uuid
+from importlib import metadata
+from itertools import zip_longest
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
@@ -25,6 +33,8 @@ from app.research.metrics import LABELS, binary_metrics
 RESULTS_DIR = Path(__file__).resolve().parents[2] / "research_results"
 METHODS = ("detectra", "smaug", "univfd", "majority_vote")
 RESULT_ID = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$")
+IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+CLASS_DIRS = {"real": "real", "authentic": "real", "ai": "ai", "fake": "ai", "ai-generated": "ai", "ai_generated": "ai"}
 
 
 def read_manifest(manifest: Path, limit: int | None = None) -> list[dict]:
@@ -42,6 +52,81 @@ def read_manifest(manifest: Path, limit: int | None = None) -> list[dict]:
     if not rows:
         raise ValueError("the manifest has no rows")
     return rows
+
+
+def read_dataset_dir(root: Path, limit: int | None = None) -> list[dict]:
+    """Labelled folders (real/ and ai/, see the module docstring). With a limit the classes alternate (balanced)."""
+    by_class: dict[str, list[Path]] = {"real": [], "ai": []}
+    for child in sorted(p for p in root.iterdir() if p.is_dir()):
+        label = CLASS_DIRS.get(child.name.lower())
+        if label:
+            by_class[label] += sorted(f for f in child.rglob("*") if f.is_file() and f.suffix.lower() in IMAGE_TYPES)
+    if not by_class["real"] or not by_class["ai"]:
+        raise ValueError(f"{root} needs images in both a real/ (or authentic/) and an ai/ (or fake/) subfolder")
+    rows = []
+    for pair in zip_longest(by_class["real"], by_class["ai"]):
+        for label, path in zip(("real", "ai"), pair):
+            if path is not None and (not limit or len(rows) < limit):
+                rows.append({"path": path, "label": label})
+    return rows
+
+
+def dataset_fingerprint(rows: list[dict], root: Path | None = None) -> str:
+    """SHA-256 over (relative path, label, file size) of every sample: changes when the dataset changes."""
+    digest = hashlib.sha256()
+    for row in sorted(rows, key=lambda r: str(r["path"])):
+        path = Path(row["path"])
+        rel = path.relative_to(root).as_posix() if root and path.is_relative_to(root) else path.name
+        size = path.stat().st_size if path.exists() else -1
+        digest.update(f"{rel}|{row['label']}|{size}\n".encode())
+    return digest.hexdigest()
+
+
+def _hf_revision(model_id: str) -> str | None:
+    """Revision (commit hash) of the locally cached Hugging Face snapshot, read from the cache without loading it."""
+    try:
+        from huggingface_hub.constants import HF_HUB_CACHE
+
+        ref = Path(HF_HUB_CACHE) / f"models--{model_id.replace('/', '--')}" / "refs" / "main"
+        return ref.read_text(encoding="utf-8").strip() if ref.exists() else None
+    except Exception:
+        return None
+
+
+def _file_sha256(path: Path) -> str | None:
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError:
+        return None
+
+
+def production_model_details() -> dict:
+    """Model ids, versions and thresholds as used by production (constants only; no model is loaded)."""
+    from app.services import ai_image_detector as detectra
+    from app.services import smaug_image_detector as smaug
+    from app.services import univfd_image_detector as univfd
+
+    return {
+        "detectra": {"name": detectra.MODEL_NAME, "model_id": detectra.MODEL_ID, "revision": _hf_revision(detectra.MODEL_ID),
+                     "threshold": detectra.AI_THRESHOLD, "rule": "AI probability >= threshold -> AI-generated"},
+        "smaug": {"name": "Smaug", "model_id": smaug.MODEL_ID, "revision": _hf_revision(smaug.MODEL_ID),
+                  "threshold": smaug.AI_THRESHOLD, "rule": "AI probability >= threshold -> AI-generated"},
+        "univfd": {"name": "UnivFD", "model_id": univfd.BACKBONE, "revision": None,
+                   "weights_sha256": _file_sha256(univfd.CHECKPOINT_PATH),
+                   "threshold": univfd.AI_THRESHOLD, "rule": "AI probability >= threshold -> AI-generated"},
+        "majority_vote": {"name": "Majority vote", "rule": "at least 2 of the 3 detectors agree; otherwise inconclusive"},
+    }
+
+
+def environment() -> dict:
+    """Software versions (package metadata only, nothing heavy is imported)."""
+    versions = {}
+    for package in ("torch", "transformers", "open_clip_torch", "pillow"):
+        try:
+            versions[package] = metadata.version(package)
+        except metadata.PackageNotFoundError:
+            versions[package] = None
+    return {"python": platform.python_version(), "platform": platform.platform(terse=True), "packages": versions}
 
 
 def _to_label(prediction: str | None) -> str:
@@ -64,7 +149,18 @@ def production_detectors() -> dict[str, Callable]:
     return {"detectra": detectra, "smaug": prod.run_smaug, "univfd": prod.run_univfd, "vote": prod.get_consensus_prediction}
 
 
-def run_experiment(rows: list[dict], detectors: dict[str, Callable], load_image: Callable, name: str = "") -> dict:
+def run_experiment(
+    rows: list[dict],
+    detectors: dict[str, Callable],
+    load_image: Callable,
+    name: str = "",
+    *,
+    dataset: dict | None = None,
+    models: dict | None = None,
+    env: dict | None = None,
+    mock: bool = False,
+) -> dict:
+    """Runs every detector on every row. `mock=True` marks results made with stand-in detectors (tests/demos only)."""
     samples = []
     for row in rows:
         image = load_image(row["path"])
@@ -91,7 +187,10 @@ def run_experiment(rows: list[dict], detectors: dict[str, Callable], load_image:
         "id": f"{now:%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:8]}",
         "name": name or "Unnamed experiment",
         "created_at": now.isoformat(),
-        "dataset": {"samples": len(samples), "ai": truths.count("ai"), "real": truths.count("real")},
+        "mock": bool(mock),
+        "dataset": {**(dataset or {}), "samples": len(samples), "ai": truths.count("ai"), "real": truths.count("real")},
+        "models": models or {},
+        "environment": env or {},
         "positive_class": "ai",
         "metrics": metrics,
         "samples": samples,
@@ -107,9 +206,12 @@ def save(result: dict, directory: Path = RESULTS_DIR) -> Path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--manifest", required=True, type=Path)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--manifest", type=Path, help="CSV with columns path,label")
+    source.add_argument("--dataset-dir", type=Path, help="folder with real/ and ai/ subfolders")
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--name", default="")
+    parser.add_argument("--description", default="", help="where the images come from, licence, notes")
     args = parser.parse_args()
 
     from PIL import Image
@@ -118,8 +220,16 @@ def main() -> None:
         with Image.open(path) as opened:
             return opened.convert("RGB")
 
-    rows = read_manifest(args.manifest, args.limit)
-    result = run_experiment(rows, production_detectors(), load_image, args.name)
+    if args.manifest:
+        rows, root, kind = read_manifest(args.manifest, args.limit), args.manifest.parent, "manifest"
+    else:
+        rows, root, kind = read_dataset_dir(args.dataset_dir, args.limit), args.dataset_dir, "folders"
+    dataset = {
+        "source": str(args.manifest or args.dataset_dir), "format": kind, "description": args.description,
+        "limit": args.limit, "fingerprint_sha256": dataset_fingerprint(rows, root),
+    }
+    result = run_experiment(rows, production_detectors(), load_image, args.name, dataset=dataset,
+                            models=production_model_details(), env=environment())
     print(f"Saved {save(result)}")
 
 

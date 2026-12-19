@@ -15,6 +15,7 @@ from huggingface_hub import snapshot_download
 logger = logging.getLogger(__name__)
 
 MODEL_ID = "abacusai/Smaug-AI-Image-Detector"
+AI_THRESHOLD = 0.50  # AI probability at or above this -> likely AI-generated
 
 _detector = None
 _detector_lock = threading.Lock()
@@ -87,7 +88,7 @@ class SmaugImageDetector:
 
         prediction = (
             "LIKELY_AI_GENERATED"
-            if score >= 0.50
+            if score >= AI_THRESHOLD
             else "LIKELY_AUTHENTIC"
         )
 

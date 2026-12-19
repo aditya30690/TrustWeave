@@ -64,6 +64,68 @@ def test_manifest_rows_are_validated(tmp_path):
         evaluate.read_manifest(manifest)
 
 
+def test_specificity_and_error_rates_match_the_hand_computed_example():
+    m = binary_metrics(["ai", "ai", "ai", "real", "real", "real"], ["ai", "ai", "real", "real", "ai", "abstain"])
+    # tp 2, fp 1, tn 1, fn 1
+    assert m["specificity"] == pytest.approx(1 / 2)
+    assert m["false_positive_rate"] == pytest.approx(1 / 2)
+    assert m["false_negative_rate"] == pytest.approx(1 / 3)
+    empty = binary_metrics(["ai"], ["abstain"])
+    assert empty["specificity"] is None and empty["false_positive_rate"] is None
+
+
+def _make_dataset(root, real=3, ai=2):
+    for folder, count in (("authentic", real), ("fake", ai)):
+        (root / folder).mkdir(parents=True)
+        for i in range(count):
+            (root / folder / f"{i}.png").write_bytes(b"x" * (i + 1))
+    (root / "fake" / "notes.txt").write_text("ignored", encoding="utf-8")
+
+
+def test_labelled_folders_are_read_and_a_limit_stays_balanced(tmp_path):
+    _make_dataset(tmp_path)
+    rows = evaluate.read_dataset_dir(tmp_path)
+    assert [r["label"] for r in rows].count("real") == 3 and [r["label"] for r in rows].count("ai") == 2
+    assert [r["label"] for r in evaluate.read_dataset_dir(tmp_path, limit=4)] == ["real", "ai", "real", "ai"]
+    with pytest.raises(ValueError):
+        evaluate.read_dataset_dir(tmp_path / "authentic")
+
+
+def test_dataset_fingerprint_changes_when_the_dataset_changes(tmp_path):
+    _make_dataset(tmp_path)
+    first = evaluate.dataset_fingerprint(evaluate.read_dataset_dir(tmp_path), tmp_path)
+    assert first == evaluate.dataset_fingerprint(evaluate.read_dataset_dir(tmp_path), tmp_path)
+    (tmp_path / "fake" / "0.png").write_bytes(b"changed")
+    assert first != evaluate.dataset_fingerprint(evaluate.read_dataset_dir(tmp_path), tmp_path)
+
+
+def test_mock_experiment_is_labelled_and_records_reproducibility_details():
+    # MOCK DATA: stand-in detectors, no model is loaded; the result must say so.
+    detectors = {m: (lambda image: {"status": "success", "prediction": LIKELY_AI}) for m in ("detectra", "smaug", "univfd")}
+    detectors["vote"] = lambda *r: LIKELY_AI
+    result = evaluate.run_experiment(
+        [{"path": "a.png", "label": "ai"}, {"path": "b.png", "label": "real"}], detectors, load_image=lambda p: p,
+        name="mock", dataset={"source": "unit", "fingerprint_sha256": "abc"}, models={"detectra": {"threshold": 0.5}},
+        env={"python": "3"}, mock=True,
+    )
+    assert result["mock"] is True
+    assert result["dataset"] == {"source": "unit", "fingerprint_sha256": "abc", "samples": 2, "ai": 1, "real": 1}
+    assert result["models"]["detectra"]["threshold"] == 0.5 and result["environment"] == {"python": "3"}
+    assert result["metrics"]["detectra"]["false_positive_rate"] == 1.0
+
+
+def test_model_details_come_from_the_production_constants_without_loading_models():
+    from app.services import ai_image_detector, smaug_image_detector, univfd_image_detector
+
+    details = evaluate.production_model_details()
+    assert details["detectra"]["model_id"] == ai_image_detector.MODEL_ID
+    assert details["smaug"]["threshold"] == smaug_image_detector.AI_THRESHOLD == 0.5
+    assert details["univfd"]["threshold"] == univfd_image_detector.AI_THRESHOLD == 0.5
+    assert details["univfd"]["model_id"] == univfd_image_detector.BACKBONE
+    assert ai_image_detector.get_detector.__module__  # still lazy: nothing above loads a model
+    assert set(evaluate.environment()) == {"python", "platform", "packages"}
+
+
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(evaluate, "RESULTS_DIR", tmp_path)

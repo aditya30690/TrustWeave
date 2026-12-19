@@ -45,6 +45,9 @@ def binary_metrics(truths: list[str], predictions: list[str], times_ms: list[flo
         "precision": precision,
         "recall": recall,
         "f1": f1,
+        "specificity": _ratio(tn, tn + fp),  # authentic images correctly passed
+        "false_positive_rate": _ratio(fp, fp + tn),  # authentic images wrongly flagged as AI
+        "false_negative_rate": _ratio(fn, fn + tp),  # AI images missed
         "confusion_matrix": {"tp": tp, "fp": fp, "tn": tn, "fn": fn},
         "inference_ms": {
             "mean": mean(timing) if timing else None,
