@@ -8,6 +8,7 @@
  */
 
 import { API_BASE_URL } from './config.js';
+import { UNREACHABLE_MESSAGE, fetchWithRetry, isGatewayStatus } from './http.js';
 
 const REQUEST_TIMEOUT_MS = 15000;
 
@@ -19,6 +20,7 @@ const MESSAGES = {
   network:
     "Cannot reach the TrustWeave server. Check that the backend is running (it can take a moment to start), then try again.",
   timeout: "The TrustWeave server took too long to respond. Please try again.",
+  unreachable: UNREACHABLE_MESSAGE,
   database:
     "The TrustWeave database is temporarily unavailable, so you cannot sign in or register right now. Please try again in a few minutes.",
   unavailable: "The TrustWeave server is temporarily unavailable. Please try again in a few minutes.",
@@ -93,27 +95,29 @@ function collectFieldErrors(detail) {
 }
 
 async function request(path, options = {}) {
-  try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
+  // Reads are retried a limited number of times when the server is unreachable; writes are sent exactly once.
+  const method = (options.method || "GET").toUpperCase();
+  const response = await fetchWithRetry(
+    `${API_BASE_URL}${path}`,
+    {
       ...options,
       credentials: "include",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       headers: {
         Accept: "application/json",
         ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...options.headers,
       },
-    });
-
-    return response;
-  } catch (error) {
-    // AbortSignal.timeout() rejects with a TimeoutError; anything else means the server could not be reached.
-    throw new Error(error && error.name === "TimeoutError" ? "TIMEOUT" : "NETWORK_ERROR", { cause: error });
-  }
+    },
+    { timeoutMs: REQUEST_TIMEOUT_MS, retry: method === "GET" },
+  );
+  // 502 / 504 / 530 come from Vercel or Cloudflare, never from the backend: the server could not be reached.
+  if (isGatewayStatus(response.status)) throw new Error("UNREACHABLE");
+  return response;
 }
 
 function connectionFailure(error, extra = {}) {
-  return failure(error && error.message === "TIMEOUT" ? "timeout" : "network", extra);
+  const message = error && error.message;
+  return failure(message === "TIMEOUT" ? "timeout" : message === "UNREACHABLE" ? "unreachable" : "network", extra);
 }
 
 async function post(path, body) {

@@ -1,5 +1,6 @@
 
 import { API_BASE_URL } from './config.js';
+import { UNREACHABLE_MESSAGE, fetchWithRetry, isGatewayStatus } from './http.js';
 import { friendlyDeviceSetupError, friendlyPasskeyError, unsupportedPasskeyError } from './passkeyErrors.js';
 
 // Server round trips only (the passkey prompt itself is not timed): a stalled server fails with a clear message
@@ -13,29 +14,32 @@ function detailText(detail) {
 }
 
 async function apiRequest(path, options = {}) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  // Challenge requests (/options) only create a new challenge, so they are retried a limited number of times when
+  // the server is unreachable. Verification requests are sent exactly once.
   let response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      ...options,
-      signal: controller.signal,
-      credentials: 'include',
-      headers: {
-        Accept: 'application/json',
-        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-        ...options.headers,
+    response = await fetchWithRetry(
+      `${API_BASE_URL}${path}`,
+      {
+        ...options,
+        credentials: 'include',
+        headers: {
+          Accept: 'application/json',
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          ...options.headers,
+        },
       },
-    });
-  } catch {
+      { timeoutMs: REQUEST_TIMEOUT_MS, retry: /\/options$/.test(path) },
+    );
+  } catch (error) {
     throw new Error(
-      controller.signal.aborted
+      error && error.message === 'TIMEOUT'
         ? 'The server took too long to respond. Please try again.'
         : 'Could not reach the TrustWeave server. Check your connection and try again.',
+      { cause: error },
     );
-  } finally {
-    clearTimeout(timer);
   }
+  if (isGatewayStatus(response.status)) throw new Error(UNREACHABLE_MESSAGE);
 
   const data = await response.json().catch(() => ({}));
 

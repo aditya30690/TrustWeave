@@ -15,10 +15,14 @@ Usage (from E:\TrustWave):
   powershell -ExecutionPolicy Bypass -File deploy\tunnel\demo.ps1 restart-tunnel    new tunnel after a network drop (site 530)
   powershell -ExecutionPolicy Bypass -File deploy\tunnel\demo.ps1 restart-backend   free memory / apply changes, keep the tunnel
   powershell -ExecutionPolicy Bypass -File deploy\tunnel\demo.ps1 secret   copy ORIGIN_SECRET to the clipboard
+  powershell -ExecutionPolicy Bypass -File deploy\tunnel\demo.ps1 watch    start what is missing, then keep checking every
+                                      minute and recover automatically (backend crash, tunnel deleted by Cloudflare)
+  powershell -ExecutionPolicy Bypass -File deploy\tunnel\demo.ps1 install-autostart | remove-autostart
+                                      run "watch" hidden when this Windows user signs in (Startup folder shortcut)
 Options for start: -NoPush (do not commit/push frontend/vercel.json when the tunnel address changed)
 #>
 param(
-    [ValidateSet('start', 'stop', 'status', 'secret', 'restart-backend', 'restart-tunnel')][string]$Command = 'status',
+    [ValidateSet('start', 'stop', 'status', 'secret', 'restart-backend', 'restart-tunnel', 'watch', 'install-autostart', 'remove-autostart')][string]$Command = 'status',
     [switch]$NoPush
 )
 $ErrorActionPreference = 'Stop'
@@ -67,7 +71,7 @@ function Get-SavedProcess([string]$name) {
     if (-not $proc) { return $null }
     # After a reboot Windows reuses process ids (for example for VS Code). Only trust the id when it is still the
     # program this script started (python / cloudflared) and that process began before the id file was written.
-    $expected = @{ backend = 'python'; tunnel = 'cloudflared' }[$name]
+    $expected = @{ backend = 'python'; tunnel = 'cloudflared'; watch = 'powershell' }[$name]
     if ($expected -and $proc.ProcessName -ne $expected) { return $null }
     try {
         if ($proc.StartTime -gt (Get-Item $file).LastWriteTime.AddSeconds(5)) { return $null }
@@ -231,6 +235,98 @@ function Open-Tunnel {
     }
 }
 
+function Write-WatchLog([string]$message) {
+    $log = Join-Path $State 'watch.log'
+    if ((Test-Path $log) -and (Get-Item $log).Length -gt 256KB) { Move-Item $log "$log.old" -Force }   # bounded size
+    $line = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $message"
+    Add-Content -Path $log -Value $line
+    Write-Host $line
+}
+
+function Test-TunnelDeleted {
+    # When Cloudflare deletes a Quick Tunnel (network drop, sleep, or Cloudflare-side cleanup) cloudflared keeps
+    # running and only logs "Unauthorized: Tunnel not found" while every request gets 502/530. The address cannot
+    # come back; only a new tunnel helps.
+    $log = Join-Path $State 'tunnel.log'
+    if (-not (Test-Path $log)) { return $false }
+    return [bool](Get-Content $log -Tail 4 | Select-String -SimpleMatch 'Tunnel not found')
+}
+
+function Test-TunnelHealth {
+    if (-not (Test-Path $HostFile)) { return $false }
+    $tunnelHost = (Get-Content $HostFile -Raw).Trim()
+    return (Get-HttpStatus "https://$tunnelHost/health").Code -eq 200
+}
+
+function Watch-Demo {
+    # Automatic recovery for the demo hosting. Checks every minute:
+    #  - backend: process alive and local /health = 200; after 3 failed checks in a row it restarts the backend only
+    #    (the tunnel and its address stay);
+    #  - tunnel: process alive, not deleted by Cloudflare, and https://<tunnel>/health = 200; after 3 failed checks
+    #    (or at once when the process is gone or Cloudflare deleted the tunnel) it opens a new tunnel. Only that
+    #    changes the address and pushes frontend/vercel.json (one Vercel deployment). At most one new tunnel every
+    #    15 minutes and 4 in 6 hours, so an internet outage cannot cause a series of deployments.
+    #  - The live site is checked too, but its failure alone never restarts anything (it may be Vercel itself).
+    Initialize-State
+    $other = Get-SavedProcess 'watch'
+    if ($other -and $other.Id -ne $PID) { Write-Host "The watchdog is already running (process $($other.Id))."; return }
+    Set-Content (Join-Path $State 'watch.pid') $PID
+    Write-WatchLog 'Watchdog started.'
+    $backendFails = 0; $tunnelFails = 0; $liveFails = 0
+    $tunnelRestarts = New-Object System.Collections.Generic.List[datetime]
+    while ($true) {
+        try {
+            $b = Get-SavedProcess 'backend'
+            if ($b -and (Get-HttpStatus "http://127.0.0.1:$Port/health").Code -eq 200) { $backendFails = 0 } else { $backendFails++ }
+            if (-not $b -or $backendFails -ge 3) {
+                if (-not $b -and (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)) {
+                    Write-WatchLog "Port $Port is used by another program (a development backend?); not starting the demo backend."
+                } else {
+                    Write-WatchLog $(if ($b) { 'Backend stopped answering /health 3 times: restarting the backend only.' } else { 'Backend is not running: starting it.' })
+                    Stop-Saved 'backend'; Start-Sleep -Seconds 3
+                    Start-Backend
+                    Write-WatchLog 'Backend is up.'
+                }
+                $backendFails = 0
+            } else {
+                $t = Get-SavedProcess 'tunnel'
+                $deleted = $t -and (Test-TunnelDeleted)
+                if ($t -and -not $deleted -and (Test-TunnelHealth)) { $tunnelFails = 0 } else { $tunnelFails++ }
+                if (-not $t -or $deleted -or $tunnelFails -ge 3) {
+                    $now = Get-Date
+                    $tunnelRestarts.RemoveAll([Predicate[datetime]] { param($d) $d -lt $now.AddHours(-6) }) | Out-Null
+                    $reason = if (-not $t) { 'the tunnel is not running' } elseif ($deleted) { 'Cloudflare deleted the tunnel' } else { 'the tunnel failed 3 checks' }
+                    if ($tunnelRestarts.Count -and $now -lt $tunnelRestarts[$tunnelRestarts.Count - 1].AddMinutes(15)) {
+                        Write-WatchLog "Tunnel problem ($reason); waiting: the last new tunnel is less than 15 minutes old."
+                    } elseif ($tunnelRestarts.Count -ge 4) {
+                        Write-WatchLog "Tunnel problem ($reason); 4 new tunnels in 6 hours already, not opening another. Check the internet connection, then run restart-tunnel."
+                    } else {
+                        Write-WatchLog "Opening a new tunnel: $reason."
+                        $tunnelRestarts.Add($now)
+                        Stop-Saved 'tunnel'
+                        Open-Tunnel
+                        Write-WatchLog ('New tunnel: https://' + (Get-Content $HostFile -Raw).Trim() + '; live site check: ' + (Test-LiveSite))
+                        $tunnelFails = 0; $liveFails = 0
+                    }
+                } else {
+                    $live = Test-LiveSite
+                    if ($live -eq 'ok') {
+                        if ($liveFails -ge 3) { Write-WatchLog 'Live site works again.' }
+                        $liveFails = 0
+                    } elseif ((++$liveFails) -eq 3) {
+                        Write-WatchLog "Backend and tunnel work, but the live site answers $live (Vercel deployment or ORIGIN_SECRET). Not restarting anything."
+                    }
+                }
+            }
+        } catch {
+            Write-WatchLog "Recovery step failed: $($_.Exception.Message) (next try in a minute)."
+        }
+        Start-Sleep -Seconds 60
+    }
+}
+
+function Get-StartupShortcut { Join-Path ([Environment]::GetFolderPath('Startup')) 'TrustWeave demo watchdog.lnk' }
+
 function Start-Demo {
     Initialize-State
     if ((Get-SavedProcess 'backend') -or (Get-SavedProcess 'tunnel')) {
@@ -247,6 +343,7 @@ function Start-Demo {
 
 function Stop-Demo {
     Initialize-State
+    Stop-Saved 'watch'   # first, or it would start everything again
     Stop-Saved 'tunnel'
     Stop-Saved 'backend'
     Write-Host 'Demo stopped. The website stays online but sign-in and analysis are unavailable until the next start.'
@@ -254,14 +351,16 @@ function Stop-Demo {
 
 function Show-Status {
     Initialize-State
-    $b = Get-SavedProcess 'backend'; $t = Get-SavedProcess 'tunnel'
+    $b = Get-SavedProcess 'backend'; $t = Get-SavedProcess 'tunnel'; $w = Get-SavedProcess 'watch'
+    Write-Host ('Watchdog: ' + $(if ($w) { "running (process $($w.Id)), log .demo-tunnel\watch.log" } else { 'not running (automatic recovery is off)' }))
     Write-Host ('Backend : ' + $(if ($b) { "running (process $($b.Id))" } else { 'stopped' }))
     Write-Host ('Tunnel  : ' + $(if ($t) { "running (process $($t.Id))" } else { 'stopped' }))
     if (Test-Path $HostFile) { Write-Host ('Address : https://' + (Get-Content $HostFile -Raw).Trim()) }
     if ($b) { Write-Host ('Local   : /health -> ' + (Get-HttpStatus "http://127.0.0.1:$Port/health").Code) }
     $live = Test-LiveSite
     Write-Host ('Live    : ' + $live)
-    if ($live -eq 'http-530') { Write-Host 'Cloudflare cannot reach the tunnel (often after a network drop). Run restart-tunnel.' }
+    if ($t -and (Test-TunnelDeleted)) { Write-Host 'Cloudflare deleted this Quick Tunnel (cloudflared keeps running but serves nothing). Run restart-tunnel.' }
+    elseif ($live -eq 'http-530' -or $live -eq 'http-502') { Write-Host 'Cloudflare cannot reach the tunnel. Run restart-tunnel.' }
 }
 
 switch ($Command) {
@@ -283,6 +382,23 @@ switch ($Command) {
         Start-Sleep -Seconds 3
         Start-Backend
         Show-Status
+    }
+    'watch' { Watch-Demo }
+    'install-autostart' {
+        # One shortcut in this user's Startup folder (no scheduled task, no administrator rights, nothing else changed).
+        $lnk = Get-StartupShortcut
+        $shell = New-Object -ComObject WScript.Shell
+        $s = $shell.CreateShortcut($lnk)
+        $s.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+        $s.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" watch"
+        $s.WorkingDirectory = $Root
+        $s.WindowStyle = 7
+        $s.Save()
+        Write-Host "Created $lnk. The watchdog starts hidden when you sign in to Windows. Remove it with remove-autostart."
+    }
+    'remove-autostart' {
+        $lnk = Get-StartupShortcut
+        if (Test-Path $lnk) { Remove-Item $lnk; Write-Host "Removed $lnk." } else { Write-Host 'No autostart shortcut was installed.' }
     }
     'secret' {
         $secret = Get-Secret
