@@ -27,7 +27,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "https://likelihood-intelligent-yen-accidents.trycloudflare.com/api/$1",
+      "dest": "https://ballet-grateful-governor-number.trycloudflare.com/api/$1",
       "transforms": [
         {
           "type": "request.headers",
@@ -40,7 +40,7 @@
     },
     {
       "src": "/health(/.*)?",
-      "dest": "https://likelihood-intelligent-yen-accidents.trycloudflare.com/health$1",
+      "dest": "https://ballet-grateful-governor-number.trycloudflare.com/health$1",
       "transforms": [
         {
           "type": "request.headers",
