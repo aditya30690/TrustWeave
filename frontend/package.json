@@ -8,7 +8,7 @@
     "build": "vite build && node scripts/check-dist.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test scripts/test-photo-compare.mjs scripts/test-deploy-config.mjs scripts/test-account-links.mjs scripts/test-passkey-errors.mjs scripts/test-http-retry.mjs"
+    "test": "node --test scripts/test-photo-compare.mjs scripts/test-deploy-config.mjs scripts/test-account-links.mjs scripts/test-passkey-errors.mjs scripts/test-http-retry.mjs scripts/test-avatar-model.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",

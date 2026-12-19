@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
-import PortraitHero from './PortraitHero.jsx';
+import AvatarHero from './AvatarHero.jsx';
 import './Hero.css';
 
-// The landing visual is a real photograph with a light synthetic overlay (PortraitHero): photorealistic, about 30 kB,
-// no WebGL, so it loads fast on phones and needs no separate low-power fallback.
+// The landing visual is a textured 3D human (AvatarHero): half natural, half synthetic reconstruction. A still render
+// of the same model is shown while it loads and on devices without WebGL.
 
 function Hero() {
   return (
@@ -45,12 +45,12 @@ function Hero() {
         </div>
       </div>
 
-      <PortraitHero />
+      <AvatarHero />
 
       <p className="hero__credit">
-        Illustration, not a detection result · Photo: Oliver Dohrn ·{' '}
-        <a href="https://www.pexels.com/license/" target="_blank" rel="noopener noreferrer">
-          Pexels License
+        Illustration, not a detection result · 3D model: Microsoft Rocketbox ·{' '}
+        <a href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noopener noreferrer">
+          MIT License
         </a>
       </p>
 

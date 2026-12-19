@@ -82,9 +82,9 @@
 }
 
 .hero__title {
-  max-width: 760px;
-  font-size: clamp(3.5rem, 8vw, 7.5rem);
-  line-height: 0.95;
+  max-width: 560px;
+  font-size: clamp(2.6rem, 4.6vw, 4.5rem);
+  line-height: 1.02;
   letter-spacing: -0.055em;
 }
 
@@ -275,7 +275,7 @@
 
   .hero__title {
     max-width: 600px;
-    font-size: clamp(3rem, 13vw, 5rem);
+    font-size: clamp(2.3rem, 9vw, 3.4rem);
   }
 
   .hero__description {
@@ -324,7 +324,7 @@
     transition: none;
   }
 }
-/* Credit for the CC0 character (not required by the licence, given anyway). */
+/* Credit for the 3D model (Microsoft Rocketbox, MIT). */
 .hero__credit {
   position: absolute;
   z-index: 2;

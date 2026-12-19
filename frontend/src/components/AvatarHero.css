@@ -1,0 +1,111 @@
+/* Landing 3D avatar (AvatarHero.jsx / avatarScene.js). The poster (still render of the same model) sits under the
+   canvas: visible while loading and as the fallback; the canvas fades in after its first frame. */
+.avatar-hero {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: clamp(1rem, 5vw, 5rem);
+  width: min(38vw, 32rem);
+  margin: 0;
+  transform: translateY(-47%);
+}
+
+.avatar-hero__stage {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  /* feather the edges into the page: no hard frame, shoulders fade out softly at the bottom */
+  -webkit-mask-image: radial-gradient(ellipse 68% 72% at 50% 42%, #000 62%, transparent 100%);
+  mask-image: radial-gradient(ellipse 68% 72% at 50% 42%, #000 62%, transparent 100%);
+}
+
+.avatar-hero__poster,
+.avatar-hero__canvas,
+.avatar-hero__poster-tint {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.avatar-hero__poster {
+  object-fit: cover;
+  transition: opacity 0.8s ease;
+}
+
+/* Fallback only: the right half of the still image gets the cool "synthetic" cast. */
+.avatar-hero__poster-tint {
+  clip-path: inset(0 0 0 50%);
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.5) 0%, rgba(99, 102, 241, 0.42) 100%);
+  mix-blend-mode: color;
+  opacity: 0.55;
+  -webkit-mask-image: radial-gradient(ellipse 34% 40% at 50% 34%, #000 70%, transparent 100%);
+  mask-image: radial-gradient(ellipse 34% 40% at 50% 34%, #000 70%, transparent 100%);
+  transition: opacity 0.8s ease;
+}
+
+.avatar-hero__canvas {
+  display: block;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  cursor: grab;
+  /* horizontal drags turn the avatar; vertical swipes still scroll the page on phones */
+  touch-action: pan-y;
+}
+.avatar-hero__canvas.is-dragging {
+  cursor: grabbing;
+}
+
+.avatar-hero--ready .avatar-hero__canvas {
+  opacity: 1;
+}
+.avatar-hero--ready .avatar-hero__poster,
+.avatar-hero--ready .avatar-hero__poster-tint {
+  opacity: 0;
+}
+
+.avatar-hero__caption {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem 1.1rem;
+  flex-wrap: wrap;
+  margin-top: -0.75rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  color: rgba(226, 232, 240, 0.78);
+  pointer-events: none;
+}
+.avatar-hero__caption span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.avatar-hero__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+.avatar-hero__dot--human { background: #f4b88e; }
+.avatar-hero__dot--ai { background: #7dd3fc; }
+.avatar-hero__hint {
+  color: rgba(148, 163, 184, 0.75);
+}
+
+/* Tablets and phones: below the text in normal flow, so nothing overlaps or is clipped. */
+@media (max-width: 1023px) {
+  .avatar-hero {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: min(82vw, 24rem);
+    margin: 1.5rem auto 0;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-hero__poster,
+  .avatar-hero__canvas,
+  .avatar-hero__poster-tint {
+    transition: none;
+  }
+}
