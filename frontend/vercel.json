@@ -27,7 +27,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "https://junior-butterfly-side-bear.trycloudflare.com/api/$1",
+      "dest": "https://railroad-surrounding-manga-simulation.trycloudflare.com/api/$1",
       "transforms": [
         {
           "type": "request.headers",
@@ -40,7 +40,7 @@
     },
     {
       "src": "/health(/.*)?",
-      "dest": "https://junior-butterfly-side-bear.trycloudflare.com/health$1",
+      "dest": "https://railroad-surrounding-manga-simulation.trycloudflare.com/health$1",
       "transforms": [
         {
           "type": "request.headers",
