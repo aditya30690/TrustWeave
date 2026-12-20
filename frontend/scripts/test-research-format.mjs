@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  CHART_METRICS, METHOD_COLORS, METHOD_LABELS, experimentCsv, metricRows, robustnessCsv, robustnessRows, stabilitySummary,
+  CHART_METRICS, METHOD_COLORS, METHOD_LABELS, confidenceText, disagreementText, experimentCsv, explanationText, heatmapPeaks, metricRows, robustnessCsv, robustnessRows, stabilitySummary,
 } from '../src/api/researchFormat.js';
 
 const cm = { tp: 2, fp: 1, tn: 1, fn: 1 };
@@ -95,4 +95,35 @@ test('robustness CSV is long-format with settings, seed and the mock flag', () =
   const jpeg = lines.find((l) => l.startsWith('JPEG quality 30') && l.includes('Detectra'));
   assert.ok(jpeg.includes('"{""quality"":30}"'));
   assert.ok(jpeg.includes(',-20.0,') && jpeg.includes(',50.0,') && jpeg.endsWith(',yes'));
+});
+
+// MOCK explanation results (invented numbers) for the plain-language helpers.
+const occl = (name, key, score, values) => ({ detector: key, detector_name: name, method: 'occlusion', ai_score: score,
+  prediction: score >= 0.5 ? 'ai' : 'real', heatmap: { rows: 3, cols: 3, values, box: [0, 0, 1, 1] } });
+const flat = [[0, 0, 0], [0, 0.01, 0], [0, 0, 0]];
+
+test('confidence wording follows the distance from the 50% threshold', () => {
+  assert.match(confidenceText(0.55), /slightly.*AI-generated/);
+  assert.match(confidenceText(0.25), /moderately.*authentic/);
+  assert.match(confidenceText(0.97), /strongly.*AI-generated/);
+});
+
+test('explanations name the strongest region and never claim manipulation', () => {
+  const r = occl('Smaug', 'smaug', 0.8, [[0, 0, 0.3], [0, 0, 0], [-0.05, 0, 0]]);
+  assert.deepEqual(heatmapPeaks(r.heatmap).up, { v: 0.3, r: 0, c: 2 });
+  const lines = explanationText(r);
+  assert.ok(lines.some((l) => l.includes('top right') && l.includes('30.0 points')));
+  assert.ok(lines.some((l) => l.includes('bottom left') && l.includes('raised')));
+  assert.ok(lines.some((l) => l.includes('not confirmed')));
+  assert.ok(explanationText(occl('Smaug', 'smaug', 0.8, flat)).some((l) => l.includes('does not depend on one area')));
+});
+
+test('disagreement text reports the split and the production vote only with all three', () => {
+  const a = occl('Detectra-OpenFake', 'detectra', 0.9, flat);
+  const b = occl('Smaug', 'smaug', 0.2, flat);
+  const c = occl('UnivFD', 'univfd', 0.7, flat);
+  assert.equal(disagreementText({ a }), '');
+  assert.doesNotMatch(disagreementText({ a, b }), /majority/);
+  assert.match(disagreementText({ a, b, c }), /disagree.*majority vote \(2 of 3\) would report AI-generated/);
+  assert.match(disagreementText({ a, c }), /agree: AI-generated/);
 });

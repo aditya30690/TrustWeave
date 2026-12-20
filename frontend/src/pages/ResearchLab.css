@@ -79,3 +79,27 @@
 .rl-heat td { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rl-heat td small { color: var(--v-muted); }
 .rl-key { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 2px; margin-right: 0.3rem; vertical-align: baseline; }
+
+/* Phase 5: explainability */
+.xai-controls { display: flex; flex-wrap: wrap; gap: 0.7rem 1rem; align-items: flex-end; margin-top: 1rem; }
+.xai-controls label, .xai-toolbar label { display: grid; gap: 0.25rem; font-size: 0.82rem; color: var(--v-muted); min-width: 0; }
+.xai-controls input[type='file'] { max-width: 100%; color: inherit; font: inherit; font-size: 0.82rem; }
+.xai-controls select { font: inherit; font-size: 0.85rem; padding: 0.4rem 0.5rem; border-radius: 0.6rem; border: 1px solid var(--v-line); background: var(--v-surface); color: inherit; }
+.xai-toolbar { display: flex; flex-wrap: wrap; gap: 0.8rem 1.2rem; align-items: center; justify-content: space-between; margin-top: 1rem; }
+.xai-toolbar label { grid-template-columns: auto minmax(8rem, 14rem) 3rem; align-items: center; gap: 0.6rem; }
+.xai-toolbar output { font-variant-numeric: tabular-nums; color: inherit; }
+.xai-result { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--v-line); }
+.xai-result h3 { margin: 0 0 0.6rem; font-size: 0.95rem; }
+.xai-pair { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.xai-pair figure { margin: 0; min-width: 0; }
+.xai-pair img, .xai-pair canvas { display: block; width: 100%; height: auto; border-radius: 0.7rem; border: 1px solid var(--v-line); }
+.xai-pair figcaption { font-size: 0.75rem; color: var(--v-muted); margin-top: 0.35rem; line-height: 1.5; }
+.xai-swatch { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; vertical-align: -1px; }
+.xai-swatch--up { background: #D55E00; }
+.xai-swatch--down { background: #0072B2; }
+.xai-agree { margin: 0.8rem 0 0; padding: 0.6rem 0.8rem; border-radius: 0.7rem; border: 1px solid var(--v-line); font-size: 0.88rem; }
+.xai-error { color: #b91c1c; }
+[data-theme='dark'] .xai-error { color: #fca5a5; }
+.rl-support { min-width: 30rem; }
+.rl-support td, .rl-support th { text-align: left; }
+@media (max-width: 560px) { .xai-toolbar label { grid-template-columns: 1fr; } }

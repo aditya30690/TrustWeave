@@ -8,6 +8,7 @@ import {
   metricRows, robustnessCsv, robustnessMethods, robustnessRows, stabilitySummary,
 } from '../api/research.js';
 import { InferenceTimeChart, MetricComparisonChart, StabilityChart } from './ResearchCharts.jsx';
+import ExplainPanel from './ResearchExplain.jsx';
 import './Security.css';
 import './ResearchLab.css';
 
@@ -346,7 +347,7 @@ export default function ResearchLab() {
     <AppFrame current="research" className="tw-page--security">
       <main className="sc rl">
         <div className="sc-hero">
-          <p className="tw-eyebrow"><FeatureIcon name="ai-image" size={15} /> Research Lab · benchmarking, fusion and robustness</p>
+          <p className="tw-eyebrow"><FeatureIcon name="ai-image" size={15} /> Research Lab · benchmarking, fusion, robustness and explainability</p>
           <h1 className="sc-hero__title">Detector evaluation</h1>
           <p className="sc-hero__lede">
             Benchmarks Detectra-OpenFake, Smaug and UnivFD individually against the majority vote used in production and
@@ -406,6 +407,8 @@ export default function ResearchLab() {
           </>
         )}
 
+        {state.status === 'ready' && authStatus !== 'anonymous' && <ExplainPanel caps={state.data?.explainability} />}
+
         <section className="rl-card">
           <h2>How to read the metrics</h2>
           <ul className="rl-defs">
@@ -418,6 +421,7 @@ export default function ResearchLab() {
             <li><strong>False-positive rate</strong>: of the authentic images, how many were wrongly flagged as AI-generated (1 − specificity).</li>
             <li><strong>Mean time</strong>: average analysis time per image on the machine that ran the experiment.</li>
             <li><strong>Fusion methods</strong> are experimental and combine the detectors’ probabilities; the adaptive one is scored by cross-validation, never on images it was fitted on.</li>
+            <li><strong>Heatmaps</strong> (Explainable AI) show where a detector was sensitive. They are not confirmed manipulated regions.</li>
             <li><strong>Prediction change</strong>: share of images whose answer differs after a transform (lower is more stable).</li>
             <li>Results describe one dataset on one machine. They are not a general accuracy claim.</li>
           </ul>
@@ -429,7 +433,7 @@ export default function ResearchLab() {
             {(state.data?.planned || [
               { key: 'adaptive_fusion', title: 'Adaptive model fusion', status: 'experimental' },
               { key: 'robustness', title: 'Robustness testing (compression, resizing, noise)', status: 'experimental' },
-              { key: 'explainability', title: 'Explainable AI (saliency / attribution maps)', status: 'planned' },
+              { key: 'explainability', title: 'Explainable AI (occlusion / gradient attribution maps)', status: 'experimental' },
             ]).map((p) => (
               <li key={p.key}>{p.title} <span className="rl-badge">{p.status === 'experimental' ? 'Experimental · offline' : 'Planned'}</span></li>
             ))}

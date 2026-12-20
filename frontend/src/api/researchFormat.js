@@ -158,3 +158,66 @@ export function robustnessCsv(experiment) {
   });
   return [header.join(','), ...lines].join('\n') + '\n';
 }
+
+// ---------- Phase 5: explainability (plain-language text; pure, unit-tested) ----------
+
+export function confidenceText(score) {
+  if (score === null || score === undefined) return 'no score';
+  const side = score >= 0.5 ? 'AI-generated' : 'authentic';
+  const distance = Math.abs(score - 0.5);
+  const strength = distance < 0.1 ? 'only slightly (close to the 50% threshold, low confidence)'
+    : distance < 0.3 ? 'moderately' : 'strongly';
+  return `leans ${strength} towards ${side} (AI probability ${(score * 100).toFixed(1)}%)`;
+}
+
+const position = (r, c, rows, cols) => {
+  const v = rows === 1 ? 'middle' : r < rows / 3 ? 'top' : r >= (2 * rows) / 3 ? 'bottom' : 'middle';
+  const h = cols === 1 ? 'centre' : c < cols / 3 ? 'left' : c >= (2 * cols) / 3 ? 'right' : 'centre';
+  return v === 'middle' && h === 'centre' ? 'centre' : `${v} ${h}`.replace('middle ', '');
+};
+
+/** The cells that pushed the score most towards AI and towards authentic. */
+export function heatmapPeaks(heatmap) {
+  let up = null;
+  let down = null;
+  heatmap.values.forEach((row, r) => row.forEach((v, c) => {
+    if (up === null || v > up.v) up = { v, r, c };
+    if (down === null || v < down.v) down = { v, r, c };
+  }));
+  return { up, down, maxAbs: Math.max(Math.abs(up?.v ?? 0), Math.abs(down?.v ?? 0)) };
+}
+
+/** Plain-language summary of one explanation result. */
+export function explanationText(result) {
+  const h = result.heatmap;
+  const lines = [`${result.detector_name} ${confidenceText(result.ai_score)}.`];
+  const { up, down, maxAbs } = heatmapPeaks(h);
+  if (result.method === 'occlusion') {
+    if (maxAbs < 0.02) {
+      lines.push('Blurring any single region changed the AI probability by less than 2 points, so this answer does not depend on one area of the image.');
+    } else {
+      if (up && up.v >= 0.02) lines.push(`Blurring the ${position(up.r, up.c, h.rows, h.cols)} region lowered the AI probability the most (by ${(up.v * 100).toFixed(1)} points): the model relied on it when leaning towards AI-generated.`);
+      if (down && down.v <= -0.02) lines.push(`Blurring the ${position(down.r, down.c, h.rows, h.cols)} region raised the AI probability (by ${(-down.v * 100).toFixed(1)} points): that region made the image look more authentic to the model.`);
+    }
+  } else {
+    if (up && up.v > 0) lines.push(`Inside the analysed centre crop, the ${position(up.r, up.c, h.rows, h.cols)} area pushed the model's AI score up most strongly.`);
+    if (down && down.v < 0) lines.push(`The ${position(down.r, down.c, h.rows, h.cols)} area pushed it towards authentic most strongly.`);
+    lines.push('UnivFD only analyses the 224×224-pixel centre of the image; the outlined box shows that area.');
+  }
+  lines.push('Highlighted regions are where the model looked, not confirmed edited or generated areas.');
+  return lines;
+}
+
+/** Agreement between the detectors explained so far (one result per detector). */
+export function disagreementText(results) {
+  const byDetector = Object.values(results);
+  if (byDetector.length < 2) return '';
+  const ai = byDetector.filter((r) => r.prediction === 'ai').map((r) => r.detector_name);
+  const real = byDetector.filter((r) => r.prediction !== 'ai').map((r) => r.detector_name);
+  if (!ai.length || !real.length) {
+    return `The ${byDetector.length} explained detectors agree: ${ai.length ? 'AI-generated' : 'authentic'}. Their heatmaps can still differ because each model uses different cues.`;
+  }
+  let text = `The detectors disagree: ${ai.join(' and ')} lean${ai.length === 1 ? 's' : ''} AI-generated, ${real.join(' and ')} lean${real.length === 1 ? 's' : ''} authentic.`;
+  if (byDetector.length === 3) text += ` The production majority vote (2 of 3) would report ${ai.length >= 2 ? 'AI-generated' : 'authentic'}.`;
+  return `${text} Comparing their heatmaps shows which parts of the image each model relied on.`;
+}
