@@ -13,8 +13,8 @@ from app.research import evaluate
 router = APIRouter(prefix="/api/research", tags=["research"])
 
 PLANNED = [
-    {"key": "adaptive_fusion", "title": "Adaptive model fusion", "status": "planned"},
-    {"key": "robustness", "title": "Robustness testing (compression, resizing, noise)", "status": "planned"},
+    {"key": "adaptive_fusion", "title": "Adaptive model fusion", "status": "experimental"},
+    {"key": "robustness", "title": "Robustness testing (compression, resizing, noise)", "status": "experimental"},
     {"key": "explainability", "title": "Explainable AI (saliency / attribution maps)", "status": "planned"},
 ]
 
@@ -34,7 +34,8 @@ async def list_experiments(user: User = Depends(current_user)):
         for path in sorted(evaluate.RESULTS_DIR.glob("*.json"), reverse=True):
             data = _load(path)
             if data:
-                items.append({k: data.get(k) for k in ("id", "name", "created_at", "dataset", "metrics")})
+                items.append({**{k: data.get(k) for k in ("id", "name", "created_at", "dataset", "metrics", "mock")},
+                              "robustness": bool(data.get("robustness"))})
     return {"experiments": items, "methods": list(evaluate.METHODS), "planned": PLANNED}
 
 

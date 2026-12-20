@@ -1,9 +1,9 @@
-import { CHART_METHODS_NOTE, CHART_METRICS, METHOD_COLORS } from '../api/research.js';
+import { CHART_METHODS_NOTE, CHART_METRICS, FUSION_METHODS, METHOD_COLORS } from '../api/research.js';
 
 // Research Lab charts (plain SVG, no chart library). Two separate charts because the units differ: rates in % and
 // time in ms (never one chart with two axes). Each bar has a hover tooltip; the exact numbers are in the table above.
 
-const LABEL_W = 92;
+const LABEL_W = 150;
 const PLOT_W = 420;
 const BAR_H = 8;
 const BAR_GAP = 2;
@@ -69,8 +69,10 @@ export function MetricComparisonChart({ rows }) {
   );
 }
 
-/** Mean inference time per image (ms). The vote's time is the sum of the three detectors. */
-export function InferenceTimeChart({ rows }) {
+/** Mean inference time per image (ms). The vote's time is the sum of the three detectors; the fusion methods reuse
+ * the same three answers (no extra inference), so they are left out instead of repeating the vote's bar. */
+export function InferenceTimeChart({ rows: allRows }) {
+  const rows = allRows.filter((r) => !FUSION_METHODS.includes(r.key));
   const values = rows.map((r) => r.raw.inference_ms?.mean ?? null);
   const max = Math.max(1, ...values.filter((v) => v !== null));
   const step = 10 ** Math.floor(Math.log10(max));
@@ -94,6 +96,34 @@ export function InferenceTimeChart({ rows }) {
           );
         })}
       </svg>
+    </figure>
+  );
+}
+
+/** Robustness: mean share of images whose answer changed after a transform (lower is more stable). */
+export function StabilityChart({ summary }) {
+  const height = summary.length * (BAR_H + 10) + 26;
+  return (
+    <figure className="rl-chart">
+      <figcaption>Prediction stability: images whose answer changed, mean over the tested transforms (lower is more stable)</figcaption>
+      <svg viewBox={`0 0 ${LABEL_W + PLOT_W + 12} ${height}`} role="img" aria-label="Bar chart of the mean prediction-change rate per method. Exact values are in the robustness table.">
+        <Grid height={height} ticks={[0, 25, 50, 75, 100]} format={(t) => `${t}%`} />
+        {summary.map((r, i) => {
+          const y = 4 + i * (BAR_H + 10);
+          const v = r.meanChange;
+          return (
+            <g key={r.key}>
+              <text className="rl-chart__label" x={LABEL_W - 8} y={y + BAR_H - 1} textAnchor="end">
+                {r.label.replace(' (production)', '').replace(' (experimental)', '*')}
+              </text>
+              <Bar x={LABEL_W} y={y} width={v === null ? 0 : v * PLOT_W} color={METHOD_COLORS[r.key]}
+                title={`${r.label} · ${v === null ? 'not computable' : `${(v * 100).toFixed(1)}% of answers changed on average`}`
+                  + `${r.worst ? ` · largest accuracy drop: ${(r.worst.delta * 100).toFixed(1)} pts (${r.worst.label})` : ''}`} />
+            </g>
+          );
+        })}
+      </svg>
+      <p className="rl-chart__note">* experimental fusion method. An abstention counts as an answer, so a change to or from “inconclusive” counts too.</p>
     </figure>
   );
 }

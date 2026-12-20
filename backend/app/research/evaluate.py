@@ -2,13 +2,17 @@
 
     python -m app.research.evaluate --manifest E:/data/manifest.csv [--limit 50] [--name "pilot"]
     python -m app.research.evaluate --dataset-dir E:/data/benchmark [--limit 50] [--name "pilot"]
+    python -m app.research.evaluate --dataset-dir E:/data/benchmark --limit 20 --robustness quick
+
 
 A dataset is either a CSV manifest with columns `path,label` (label `ai` or `real`; relative paths are resolved next
 to the manifest) or a folder with subfolders for each class: `real/` (or `authentic/`) and `ai/` (or `fake/`,
 `ai-generated/`); images in them are used in sorted order, alternating classes when --limit is given.
 The result records the dataset fingerprint, model ids and revisions, decision thresholds and the software
 environment, so the experiment can be repeated. Each image is analysed by Detectra-OpenFake, Smaug and UnivFD individually, using the same production
-model code (read-only), and by the production majority vote. Results are written to backend/research_results/ as
+model code (read-only), and by the production majority vote. Experimental fusion methods (fusion.py) are computed
+from the recorded detector probabilities without extra inference. With --robustness every image is also analysed
+after each selected degradation (robustness.py; in memory only, the files are never modified). Results are written to backend/research_results/ as
 JSON. This loads the large models: run it only when the machine has enough free memory, and start small (--limit).
 """
 
@@ -28,10 +32,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
+from app.research import fusion, robustness
 from app.research.metrics import LABELS, binary_metrics
 
 RESULTS_DIR = Path(__file__).resolve().parents[2] / "research_results"
-METHODS = ("detectra", "smaug", "univfd", "majority_vote")
+BASE_METHODS = ("detectra", "smaug", "univfd", "majority_vote")
+METHODS = BASE_METHODS + fusion.FUSION_METHODS
 RESULT_ID = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$")
 IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 CLASS_DIRS = {"real": "real", "authentic": "real", "ai": "ai", "fake": "ai", "ai-generated": "ai", "ai_generated": "ai"}
@@ -149,6 +155,69 @@ def production_detectors() -> dict[str, Callable]:
     return {"detectra": detectra, "smaug": prod.run_smaug, "univfd": prod.run_univfd, "vote": prod.get_consensus_prediction}
 
 
+def _score(raw: dict) -> float | None:
+    """The detector's AI probability (0..1), or None if it did not answer."""
+    value = raw.get("ai_score") if raw.get("status", "success") == "success" else None
+    return float(value) if isinstance(value, (int, float)) and 0.0 <= value <= 1.0 else None
+
+
+def analyse(image, detectors: dict[str, Callable]) -> dict:
+    """One image through the three detectors and the production vote: prediction, AI probability and time."""
+    entry, raw = {}, {}
+    for method in fusion.DETECTORS:
+        started = time.perf_counter()
+        raw[method] = detectors[method](image)
+        ok = raw[method].get("status", "success") == "success"
+        entry[method] = {
+            "prediction": _to_label(raw[method].get("prediction")) if ok else "abstain",
+            "score": _score(raw[method]),
+            "ms": round((time.perf_counter() - started) * 1000, 2),
+        }
+    vote = detectors["vote"](raw["detectra"], raw["smaug"], raw["univfd"])
+    entry["majority_vote"] = {"prediction": _to_label(vote), "ms": round(sum(entry[m]["ms"] for m in fusion.DETECTORS), 2)}
+    return entry
+
+
+def _add_fusion(entries: list[dict], adaptive: fusion.AdaptiveFusion) -> None:
+    for entry, fused in zip(entries, fusion.fuse(entries, adaptive)):
+        for method, prediction in fused.items():
+            entry[method] = {"prediction": prediction, "ms": entry["majority_vote"]["ms"]}
+
+
+def _metrics(entries: list[dict]) -> dict:
+    truths = [e["label"] for e in entries]
+    return {
+        method: binary_metrics(truths, [e[method]["prediction"] for e in entries], [e[method]["ms"] for e in entries])
+        for method in METHODS
+    }
+
+
+def run_robustness(rows, samples, detectors, load_image, adaptive, transforms, seed) -> dict:
+    """Re-runs every image after each transform and compares with the original answers (`samples`)."""
+    original_metrics = _metrics(samples)
+    results = {}
+    for transform in transforms:
+        entries = []
+        for index, row in enumerate(rows):
+            image = robustness.apply(transform, load_image(row["path"]), seed=seed, index=index)
+            entries.append({"label": row["label"], **analyse(image, detectors)})
+        _add_fusion(entries, adaptive)  # learned weights come from the original images (same folds)
+        metrics = _metrics(entries)
+        results[transform.key] = {
+            "metrics": metrics,
+            "degradation": {m: robustness.degradation(original_metrics[m], metrics[m]) for m in METHODS},
+            "prediction_change_rate": {
+                m: robustness.prediction_change_rate([s[m]["prediction"] for s in samples], [e[m]["prediction"] for e in entries])
+                for m in METHODS
+            },
+            "mean_abs_score_shift": {
+                m: robustness.mean_abs_shift([s[m]["score"] for s in samples], [e[m]["score"] for e in entries])
+                for m in fusion.DETECTORS
+            },
+        }
+    return {**robustness.settings(transforms, seed), "results": results}
+
+
 def run_experiment(
     rows: list[dict],
     detectors: dict[str, Callable],
@@ -159,31 +228,22 @@ def run_experiment(
     models: dict | None = None,
     env: dict | None = None,
     mock: bool = False,
+    transforms: list | None = None,
+    seed: int = fusion.DEFAULT_SEED,
 ) -> dict:
-    """Runs every detector on every row. `mock=True` marks results made with stand-in detectors (tests/demos only)."""
+    """Runs every detector on every row. `mock=True` marks results made with stand-in detectors (tests/demos only).
+    `transforms` (robustness.Transform list) adds the robustness comparison."""
     samples = []
     for row in rows:
-        image = load_image(row["path"])
         entry = {"file": Path(row["path"]).name, "label": row["label"]}
-        raw = {}
-        for method in ("detectra", "smaug", "univfd"):
-            started = time.perf_counter()
-            raw[method] = detectors[method](image)
-            entry[method] = {
-                "prediction": _to_label(raw[method].get("prediction")) if raw[method].get("status", "success") == "success" else "abstain",
-                "ms": round((time.perf_counter() - started) * 1000, 2),
-            }
-        vote = detectors["vote"](raw["detectra"], raw["smaug"], raw["univfd"])
-        entry["majority_vote"] = {"prediction": _to_label(vote), "ms": round(sum(entry[m]["ms"] for m in ("detectra", "smaug", "univfd")), 2)}
+        entry.update(analyse(load_image(row["path"]), detectors))
         samples.append(entry)
+    adaptive = fusion.AdaptiveFusion(samples, seed)
+    _add_fusion(samples, adaptive)
 
     truths = [s["label"] for s in samples]
-    metrics = {
-        method: binary_metrics(truths, [s[method]["prediction"] for s in samples], [s[method]["ms"] for s in samples])
-        for method in METHODS
-    }
     now = datetime.now(timezone.utc)
-    return {
+    result = {
         "id": f"{now:%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:8]}",
         "name": name or "Unnamed experiment",
         "created_at": now.isoformat(),
@@ -192,9 +252,13 @@ def run_experiment(
         "models": models or {},
         "environment": env or {},
         "positive_class": "ai",
-        "metrics": metrics,
+        "metrics": _metrics(samples),
+        "fusion": fusion.describe(adaptive),
         "samples": samples,
     }
+    if transforms:
+        result["robustness"] = run_robustness(rows, samples, detectors, load_image, adaptive, transforms, seed)
+    return result
 
 
 def save(result: dict, directory: Path = RESULTS_DIR) -> Path:
@@ -212,6 +276,10 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--name", default="")
     parser.add_argument("--description", default="", help="where the images come from, licence, notes")
+    parser.add_argument("--robustness", default=None, metavar="SET",
+                        help="also test degraded copies: 'quick', 'all' or comma-separated keys "
+                             f"({', '.join(robustness.BY_KEY)}); each transform repeats the full analysis")
+    parser.add_argument("--seed", type=int, default=fusion.DEFAULT_SEED, help="seed for noise and cross-validation folds")
     args = parser.parse_args()
 
     from PIL import Image
@@ -228,8 +296,9 @@ def main() -> None:
         "source": str(args.manifest or args.dataset_dir), "format": kind, "description": args.description,
         "limit": args.limit, "fingerprint_sha256": dataset_fingerprint(rows, root),
     }
+    transforms = robustness.select(args.robustness) if args.robustness else None
     result = run_experiment(rows, production_detectors(), load_image, args.name, dataset=dataset,
-                            models=production_model_details(), env=environment())
+                            models=production_model_details(), env=environment(), transforms=transforms, seed=args.seed)
     print(f"Saved {save(result)}")
 
 

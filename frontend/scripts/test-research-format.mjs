@@ -2,7 +2,9 @@
 // it is never shown as a real result.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CHART_METRICS, METHOD_COLORS, experimentCsv, metricRows } from '../src/api/researchFormat.js';
+import {
+  CHART_METRICS, METHOD_COLORS, METHOD_LABELS, experimentCsv, metricRows, robustnessCsv, robustnessRows, stabilitySummary,
+} from '../src/api/researchFormat.js';
 
 const cm = { tp: 2, fp: 1, tn: 1, fn: 1 };
 const m = { accuracy: 0.6, precision: 2 / 3, recall: 2 / 3, f1: 2 / 3, specificity: 0.5, false_positive_rate: 0.5,
@@ -38,6 +40,59 @@ test('CSV records metrics, model version, threshold, dataset fingerprint and the
 });
 
 test('every method has a fixed chart colour and the chart covers the higher-is-better rates', () => {
-  assert.equal(new Set(Object.values(METHOD_COLORS)).size, 4);
+  assert.equal(new Set(Object.values(METHOD_COLORS)).size, Object.keys(METHOD_LABELS).length);
+  assert.deepEqual(Object.keys(METHOD_COLORS), Object.keys(METHOD_LABELS));
   assert.deepEqual(CHART_METRICS.map(([k]) => k), ['accuracy', 'precision', 'recall', 'f1', 'specificity']);
+});
+
+// MOCK robustness block (invented numbers, flagged mock: true).
+const ROBUST = {
+  ...MOCK,
+  metrics: { ...MOCK.metrics, mean_probability: m },
+  robustness: {
+    seed: 7,
+    transforms: [{ key: 'jpeg_30', label: 'JPEG quality 30', family: 'compression', params: { quality: 30 } },
+      { key: 'blur_2', label: 'Gaussian blur r=2', family: 'blur', params: { radius: 2 } }],
+    results: {
+      jpeg_30: {
+        metrics: { detectra: { ...m, accuracy: 0.4 }, mean_probability: { ...m, accuracy: 0.6 } },
+        degradation: { detectra: { accuracy: -0.2, f1: -0.1 }, mean_probability: { accuracy: 0, f1: 0 } },
+        prediction_change_rate: { detectra: 0.5, mean_probability: 0.1 },
+        mean_abs_score_shift: { detectra: 0.12 },
+      },
+      blur_2: {
+        metrics: { detectra: { ...m, accuracy: 0.5 }, mean_probability: { ...m, accuracy: 0.7 } },
+        degradation: { detectra: { accuracy: -0.1, f1: null }, mean_probability: { accuracy: 0.1, f1: 0 } },
+        prediction_change_rate: { detectra: 0.3, mean_probability: 0.3 },
+        mean_abs_score_shift: { detectra: 0.05 },
+      },
+    },
+  },
+};
+
+test('robustness rows start with the original images and carry changes per method', () => {
+  const rows = robustnessRows(ROBUST);
+  assert.deepEqual(rows.map((r) => r.key), ['original', 'jpeg_30', 'blur_2']);
+  assert.deepEqual(Object.keys(rows[0].cells), ['detectra', 'mean_probability']);
+  assert.equal(rows[1].cells.detectra.deltaAccuracy, -0.2);
+  assert.equal(rows[2].cells.detectra.deltaF1, null);
+  assert.equal(rows[1].cells.mean_probability.shift, null);
+  assert.deepEqual(robustnessRows(MOCK), []);
+});
+
+test('stability summary averages the change rate and finds the worst accuracy drop', () => {
+  const [detectra, fused] = stabilitySummary(ROBUST);
+  assert.equal(detectra.meanChange, 0.4);
+  assert.deepEqual(detectra.worst, { delta: -0.2, label: 'JPEG quality 30' });
+  assert.equal(fused.worst.label, 'JPEG quality 30');
+});
+
+test('robustness CSV is long-format with settings, seed and the mock flag', () => {
+  const lines = robustnessCsv(ROBUST).trim().split('\n');
+  assert.equal(lines.length, 1 + 3 * 2);
+  const cols = lines[0].split(',');
+  assert.ok(cols.includes('accuracy_change_pts') && cols.includes('prediction_change_pct') && cols.includes('seed'));
+  const jpeg = lines.find((l) => l.startsWith('JPEG quality 30') && l.includes('Detectra'));
+  assert.ok(jpeg.includes('"{""quality"":30}"'));
+  assert.ok(jpeg.includes(',-20.0,') && jpeg.includes(',50.0,') && jpeg.endsWith(',yes'));
 });

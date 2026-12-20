@@ -139,7 +139,8 @@ def test_api_shows_an_empty_state_until_real_results_exist(client):
     http, _ = client
     body = http.get("/api/research/experiments").json()
     assert body["experiments"] == []
-    assert all(item["status"] == "planned" for item in body["planned"])
+    statuses = {item["key"]: item["status"] for item in body["planned"]}
+    assert statuses == {"adaptive_fusion": "experimental", "robustness": "experimental", "explainability": "planned"}
 
 
 def test_api_serves_saved_results_and_rejects_bad_ids(client):
