@@ -4,13 +4,18 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from starlette.concurrency import run_in_threadpool
 
 from app.api.auth import current_user
 from app.models.user import User
 from app.api.ai_image_analysis import InvalidImage, load_rgb_image
-from app.research import evaluate, explain, jobs, regions
+from app.research import avsync, evaluate, explain, jobs, regions
+from app.services.video_frame_extractor import VideoError, inspect_video
 from app.services.model_memory import available_commit_gb
 
 router = APIRouter(prefix="/api/research", tags=["research"])
@@ -20,6 +25,7 @@ PLANNED = [
     {"key": "robustness", "title": "Robustness testing (compression, resizing, noise)", "status": "experimental"},
     {"key": "explainability", "title": "Explainable AI (occlusion / gradient attribution maps)", "status": "experimental"},
     {"key": "regions", "title": "Partial manipulation screening (regional AI signals)", "status": "experimental"},
+    {"key": "avsync", "title": "Audio-video consistency and lip-sync screening", "status": "experimental"},
 ]
 
 
@@ -59,6 +65,9 @@ async def get_experiment(experiment_id: str, user: User = Depends(current_user))
 # Normal verification never calls these endpoints.
 
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
+MAX_VIDEO_BYTES = 50 * 1024 * 1024  # same limit and formats as production video verification
+VIDEO_TYPES = {".mp4", ".webm"}
+TMP_DIR = Path(__file__).resolve().parents[2] / "tmp" / "research"  # on the project drive; git-ignored
 
 
 def capabilities() -> dict:
@@ -66,6 +75,8 @@ def capabilities() -> dict:
             "default_grid": explain.DEFAULT_GRID, "limitations": explain.LIMITATIONS,
             "regions": {"densities": {k: v["label"] for k, v in regions.DENSITIES.items()},
                         "limitations": regions.LIMITATIONS},
+            "avsync": {"max_mb": MAX_VIDEO_BYTES // (1024 * 1024), "max_seconds": avsync.MAX_ANALYSED_SECONDS,
+                       "formats": sorted(VIDEO_TYPES), "limitations": avsync.LIMITATIONS},
             "max_job_minutes": jobs.MAX_SECONDS // 60}
 
 
@@ -131,6 +142,61 @@ async def start_region_scan(
     scorers = {d: explain.production_scorer(d) for d in chosen}
     return _submit(user, "regions", lambda check: regions.scan(image, scorers, density, check),
                    {"detectors": chosen, "density": density})
+
+
+async def _save_video(file: UploadFile) -> Path:
+    suffix = Path(file.filename or "").suffix.lower()
+    if suffix not in VIDEO_TYPES:
+        raise HTTPException(status_code=400, detail="Please upload an MP4 or WebM video.")
+    TMP_DIR.mkdir(parents=True, exist_ok=True)
+    handle, name = tempfile.mkstemp(prefix="av_", suffix=suffix, dir=TMP_DIR)
+    size = 0
+    try:
+        with os.fdopen(handle, "wb") as out:
+            while chunk := await file.read(1024 * 1024):
+                size += len(chunk)
+                if size > MAX_VIDEO_BYTES:
+                    raise HTTPException(status_code=413, detail="Video is larger than 50 MB.")
+                out.write(chunk)
+        if not size:
+            raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+    except BaseException:
+        Path(name).unlink(missing_ok=True)
+        raise
+    return Path(name)
+
+
+@router.post("/avsync", status_code=202)
+async def start_avsync(
+    request: Request,
+    file: UploadFile = File(...),
+    detectors: bool = Form(False),
+    user: User = Depends(current_user),
+):
+    """Phase 7: experimental audio-video consistency screening. The video is kept in a temporary file only until
+    the job ends; `detectors` also runs the unchanged production frame detectors and VoiceGuard (heavier)."""
+    path = await _save_video(file)
+    try:
+        info = await run_in_threadpool(inspect_video, path)
+    except VideoError as error:
+        path.unlink(missing_ok=True)
+        raise HTTPException(status_code=error.status_code, detail=error.message) from error
+    except Exception as error:
+        path.unlink(missing_ok=True)
+        raise HTTPException(status_code=400, detail="Unsupported or damaged video.") from error
+    voiceguard = getattr(request.app.state, "voiceguard", None) if detectors else None
+
+    def work(check):
+        try:
+            return avsync.analyse(path, info, check, detectors=detectors, voiceguard=voiceguard, tmp_dir=TMP_DIR)
+        finally:
+            path.unlink(missing_ok=True)
+
+    try:
+        return _submit(user, "avsync", work, {"detectors": detectors})
+    except HTTPException:
+        path.unlink(missing_ok=True)
+        raise
 
 
 @router.get("/jobs/{job_id}")

@@ -46,11 +46,12 @@ def _prune(now: float) -> None:
 
 
 def _error_message(error: Exception) -> str:
+    from app.research.avsync import Unavailable
     from app.research.explain import Unsupported
 
     if isinstance(error, JobTimeout):
-        return f"Stopped after the {MAX_SECONDS // 60}-minute limit. Try a smaller grid or fewer detectors."
-    if isinstance(error, Unsupported):
+        return f"Stopped after the {MAX_SECONDS // 60}-minute limit. Try a smaller setting, fewer detectors or a shorter video."
+    if isinstance(error, (Unsupported, Unavailable)):
         return str(error)
     if isinstance(error, MemoryError):
         return "Not enough free memory to load this detector right now. Try again later or with one detector."

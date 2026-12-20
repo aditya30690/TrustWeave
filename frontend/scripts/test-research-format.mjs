@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   CHART_METRICS, METHOD_COLORS, METHOD_LABELS, boxPosition, disagreementText, rankedPatches, regionFindings, scoreText, experimentCsv, explanationText, heatmapPeaks, metricRows, robustnessCsv, robustnessRows, stabilitySummary,
+  avInsufficient, avMeasured, avRangeText, avSeries, clock,
 } from '../src/api/researchFormat.js';
 
 const cm = { tp: 2, fp: 1, tn: 1, fn: 1 };
@@ -155,4 +156,34 @@ test('region findings report the regional signal and disagreement without claimi
   assert.match(lines[2], /disagree on 1 of 3 patches/);
   assert.match(lines.at(-1), /not a confirmed manipulated region/);
   assert.deepEqual(rankedPatches(SCAN).map((p) => p.index), [1, 2, 0]); // by each patch's highest score
+});
+
+const AV = {
+  video: { has_audio: true, truncated: true, duration_seconds: 75 },
+  measurements: {
+    seconds: 60, speech_share: 0.42, face_share: 0.9, multiple_faces_share: 0.25, comparable_speech_seconds: 20.5,
+    r_at_zero_shift: 0.12, best_shift_seconds: 0.5, r_at_best_shift: 0.61, mouth_motion_speech: 0.3, mouth_motion_silence: 0.1,
+  },
+  reading: { code: 'POSSIBLE_OFFSET' },
+};
+
+test('lip-sync helpers: clock, relative series, measured lines and insufficient evidence', () => {
+  assert.equal(clock(65.34), '1:05.3');
+  assert.equal(clock(3), '0:03.0');
+  const s = avSeries({ rate: 10, audio_db: [-70, -70, null, -30], mouth: [0, 0.2, null, 0.4], speech: [0, 0, 0, 1], faces: [1, 1, 0, 2] });
+  assert.deepEqual(s.t, [0, 0.1, 0.2, 0.3]);
+  assert.deepEqual(s.level, [0, 0, null, 1]); // noise floor -> 0, loudest -> 1, no audio stays empty
+  assert.equal(s.mouth[2], null);
+  assert.ok(s.mouth[0] === 0 && s.mouth[3] === 1); // capped at the 95th percentile
+  const silent = avSeries({ rate: 10, audio_db: [null, null], mouth: [null, null], speech: [0, 0], faces: [0, 0] });
+  assert.deepEqual(silent.level, [null, null]);
+  const lines = avMeasured(AV).join(' ');
+  assert.match(lines, /first 60 s of a 75 s video/);
+  assert.match(lines, /more than one face in 25%/);
+  assert.match(lines, /best 0\.61 at \+0\.5 s \(positive = audio later\)/);
+  assert.match(lines, /3\.00× that during silence/);
+  assert.doesNotMatch(lines, /fake|manipulated|confiden/i); // measured signals only
+  assert.equal(avInsufficient(AV), false);
+  assert.equal(avInsufficient({ reading: { code: 'NO_AUDIO' } }), true);
+  assert.equal(avRangeText({ start: 2, end: 7, explanation: 'speech while no face was detected' }, 0), '1. 0:02.0–0:07.0: speech while no face was detected.');
 });

@@ -33,6 +33,7 @@ async function startJob(path, fields) {
 
 export const startExplanation = ({ file, detector, method, grid }) => startJob('/api/research/explain', { file, detector, method, grid });
 export const startRegionScan = ({ file, detectors, density }) => startJob('/api/research/regions', { file, detectors: detectors.join(','), density });
+export const startAvSync = ({ file, detectors }) => startJob('/api/research/avsync', { file, detectors: detectors ? 'true' : 'false' });
 export const getJob = (job) => get(`/api/research/jobs/${encodeURIComponent(job)}`);
 
 export * from './researchFormat.js';

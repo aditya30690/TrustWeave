@@ -10,6 +10,7 @@ import {
 import { InferenceTimeChart, MetricComparisonChart, StabilityChart } from './ResearchCharts.jsx';
 import ExplainPanel from './ResearchExplain.jsx';
 import RegionPanel from './ResearchRegions.jsx';
+import AvSyncPanel from './ResearchAvSync.jsx';
 import './Security.css';
 import './ResearchLab.css';
 
@@ -412,6 +413,7 @@ export default function ResearchLab() {
           <>
             <ExplainPanel caps={state.data?.explainability} />
             <RegionPanel caps={state.data?.explainability} />
+            <AvSyncPanel caps={state.data?.explainability} />
           </>
         )}
 
@@ -441,6 +443,7 @@ export default function ResearchLab() {
               { key: 'robustness', title: 'Robustness testing (compression, resizing, noise)', status: 'experimental' },
               { key: 'explainability', title: 'Explainable AI (occlusion / gradient attribution maps)', status: 'experimental' },
               { key: 'regions', title: 'Partial manipulation screening (regional AI signals)', status: 'experimental' },
+              { key: 'avsync', title: 'Audio-video consistency and lip-sync screening', status: 'experimental' },
             ]).map((p) => (
               <li key={p.key}>{p.title} <span className="rl-badge">{p.status === 'experimental' ? 'Experimental · offline' : 'Planned'}</span></li>
             ))}

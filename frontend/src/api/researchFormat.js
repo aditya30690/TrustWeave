@@ -268,3 +268,72 @@ export function rankedPatches(scan, limit = 8) {
     .sort((a, b) => b.top - a.top)
     .slice(0, limit);
 }
+
+// ---------- Phase 7: audio-video consistency (lip-sync) screening ----------
+
+/** "1:05.3" style clock for timeline positions. */
+export function clock(seconds) {
+  const s = Math.max(0, seconds);
+  const m = Math.floor(s / 60);
+  const rest = (s - m * 60).toFixed(1).padStart(4, '0');
+  return `${m}:${rest}`;
+}
+
+function scale01(values, low, high) {
+  const span = high - low;
+  return values.map((v) => (v === null || v === undefined || !(span > 0) ? null : Math.max(0, Math.min(1, (v - low) / span))));
+}
+
+function percentile(values, p) {
+  const known = values.filter((v) => v !== null && v !== undefined).sort((a, b) => a - b);
+  if (!known.length) return null;
+  return known[Math.min(known.length - 1, Math.floor(p * (known.length - 1)))];
+}
+
+/**
+ * Timeline series on a shared relative 0-1 scale (display only; the measurements use the raw values):
+ * speech-band level from the clip's 10th percentile (noise floor) to its maximum, mouth movement from 0 to its
+ * 95th percentile. `null` marks samples with no audio or no measured mouth.
+ */
+export function avSeries(timeline) {
+  const level = timeline.audio_db;
+  const floor = percentile(level, 0.1);
+  const top = percentile(level, 1);
+  const mouthTop = percentile(timeline.mouth, 0.95);
+  return {
+    t: level.map((_, i) => i / timeline.rate),
+    level: floor === null ? level.map(() => null) : scale01(level, floor, top),
+    mouth: mouthTop ? scale01(timeline.mouth, 0, mouthTop) : timeline.mouth.map(() => null),
+    speech: timeline.speech,
+    faces: timeline.faces,
+  };
+}
+
+const fmtR = (r) => (r === null || r === undefined ? 'not measurable' : r.toFixed(2));
+const share = (x) => `${Math.round(x * 100)}%`;
+
+/** Measured signals only (numbers the server computed), in plain language. */
+export function avMeasured(result) {
+  const m = result.measurements;
+  const v = result.video;
+  const lines = [
+    `Analysed ${m.seconds} s${v.truncated ? ` (the first ${m.seconds} s of a ${Math.round(v.duration_seconds)} s video)` : ''}; audio track: ${v.has_audio ? 'present' : 'none'}.`,
+  ];
+  if (v.has_audio) lines.push(`Speech-band activity in ${share(m.speech_share)} of the time.`);
+  lines.push(`A face was detected in ${share(m.face_share)} of samples${m.multiple_faces_share > 0 ? `; more than one face in ${share(m.multiple_faces_share)}` : ''}.`);
+  if (v.has_audio && m.comparable_speech_seconds > 0) {
+    lines.push(`${m.comparable_speech_seconds} s had both speech and a measurable mouth.`);
+    lines.push(`Correlation of mouth movement with speech: ${fmtR(m.r_at_zero_shift)} with no shift; best ${fmtR(m.r_at_best_shift)}`
+      + `${m.best_shift_seconds === null ? '' : ` at ${m.best_shift_seconds > 0 ? '+' : ''}${m.best_shift_seconds.toFixed(1)} s (positive = audio later)`}.`);
+    if (m.mouth_motion_speech !== null && m.mouth_motion_silence !== null && m.mouth_motion_silence > 0) {
+      lines.push(`Mouth movement during speech was ${(m.mouth_motion_speech / m.mouth_motion_silence).toFixed(2)}× that during silence.`);
+    }
+  }
+  return lines;
+}
+
+const INSUFFICIENT = new Set(['NO_AUDIO', 'SILENT', 'NO_FACE', 'INSUFFICIENT']);
+export const avInsufficient = (result) => INSUFFICIENT.has(result.reading.code);
+
+/** Plain text for one suspicious range. */
+export const avRangeText = (r, i) => `${i + 1}. ${clock(r.start)}–${clock(r.end)}: ${r.explanation}.`;

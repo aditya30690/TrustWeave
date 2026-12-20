@@ -3,6 +3,7 @@ import { getJob } from '../api/research.js';
 
 export const POLL_MS = 1500;
 const MAX_WAIT_MS = 11 * 60 * 1000; // the server stops a job after 10 minutes
+const MAX_MISSES = 4; // consecutive unreachable polls tolerated (about 6 s)
 
 /** Loads a File as an <img> (data URL, so nothing has to be revoked while results are on screen). */
 export function readImageFile(file) {
@@ -25,10 +26,19 @@ export function readImageFile(file) {
  */
 export async function pollJob(job, { onProgress, isCurrent }) {
   const until = Date.now() + MAX_WAIT_MS;
+  let misses = 0;
   for (;;) {
     await new Promise((r) => setTimeout(r, POLL_MS));
     if (!isCurrent()) return null;
-    const status = await getJob(job);
+    let status;
+    try {
+      status = await getJob(job);
+      misses = 0;
+    } catch (error) {
+      // A dropped request or gateway error (mobile network, tunnel hiccup) must not abandon a job that is still running on the server.
+      if (!/Could not reach|HTTP 50[234]/.test(error.message) || ++misses > MAX_MISSES) throw error;
+      continue;
+    }
     if (!isCurrent()) return null;
     if (status.status === 'done') return status.result;
     if (status.status === 'error') throw new Error(status.error);
@@ -118,6 +128,13 @@ export async function pdfWriter() {
       doc.addImage(original.toDataURL('image/jpeg', 0.85), 'JPEG', 48, y, w, h);
       doc.addImage(canvas.toDataURL('image/jpeg', 0.85), 'JPEG', 48 + w + 12, y, w, h);
       y += h + 14;
+    },
+    /** One canvas at `width` pt (aspect kept), moved to a new page when it does not fit. */
+    image(canvas, width = 500) {
+      const h = width * (canvas.height / canvas.width);
+      ensure(h + 10);
+      doc.addImage(canvas.toDataURL('image/jpeg', 0.9), 'JPEG', 48, y, width, h);
+      y += h + 10;
     },
     save(name) { doc.save(name); },
   };
