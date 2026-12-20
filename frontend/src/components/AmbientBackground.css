@@ -1,0 +1,123 @@
+/* App background (AmbientBackground.jsx). Dark by default; light under [data-theme='light']. */
+.tw-backdrop {
+  --bd-base:
+    radial-gradient(70% 55% at 82% -8%, rgba(37, 78, 170, 0.5) 0%, transparent 62%),
+    radial-gradient(55% 50% at -5% 28%, rgba(14, 116, 144, 0.22) 0%, transparent 60%),
+    radial-gradient(80% 60% at 50% 115%, rgba(20, 28, 46, 0.95) 0%, transparent 70%),
+    linear-gradient(180deg, #0b1326 0%, #080d1a 45%, #06080d 100%);
+  --bd-light-a: rgba(56, 120, 255, 0.2);
+  --bd-light-b: rgba(34, 211, 238, 0.13);
+  --bd-light-c: rgba(129, 140, 248, 0.12);
+  --bd-wave1: rgba(103, 232, 249, 0.34);
+  --bd-wave2: rgba(96, 165, 250, 0.3);
+  --bd-wave3: rgba(165, 180, 252, 0.26);
+  --bd-spark: rgba(224, 247, 255, 0.95);
+  --bd-spark-mid: rgba(125, 211, 252, 0.35);
+  --bd-vignette: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(3, 5, 10, 0.55) 100%);
+  --bd-line-width: 1;
+
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bd-base);
+}
+.tw-backdrop--contained {
+  position: absolute;
+}
+
+[data-theme='light'] .tw-backdrop {
+  /* pearl white -> silver -> ice blue, never plain white */
+  --bd-base:
+    radial-gradient(60% 50% at 88% -5%, rgba(186, 222, 247, 0.85) 0%, transparent 62%),
+    radial-gradient(50% 45% at 0% 20%, rgba(224, 228, 242, 0.9) 0%, transparent 60%),
+    radial-gradient(70% 55% at 40% 110%, rgba(196, 220, 240, 0.8) 0%, transparent 70%),
+    linear-gradient(165deg, #fbfcfe 0%, #f1f4f8 40%, #e7eef6 100%);
+  --bd-light-a: rgba(147, 197, 253, 0.35);
+  --bd-light-b: rgba(203, 213, 225, 0.55);
+  --bd-light-c: rgba(186, 230, 253, 0.45);
+  --bd-wave1: rgba(59, 130, 186, 0.28);
+  --bd-wave2: rgba(100, 140, 190, 0.24);
+  --bd-wave3: rgba(148, 163, 200, 0.3);
+  --bd-spark: rgba(255, 255, 255, 1);
+  --bd-spark-mid: rgba(186, 214, 240, 0.55);
+  --bd-vignette: radial-gradient(120% 90% at 50% 35%, transparent 60%, rgba(148, 170, 200, 0.18) 100%);
+}
+
+.tw-stop--clear { stop-color: transparent; stop-opacity: 0; }
+.tw-stop--wave1 { stop-color: var(--bd-wave1); }
+.tw-stop--wave2 { stop-color: var(--bd-wave2); }
+.tw-stop--wave3 { stop-color: var(--bd-wave3); }
+.tw-stop--spark { stop-color: var(--bd-spark); }
+.tw-stop--spark-mid { stop-color: var(--bd-spark-mid); }
+
+/* atmospheric light pools: large soft gradients (no blur filter), slowly breathing */
+.tw-backdrop__light {
+  position: absolute;
+  border-radius: 50%;
+  animation: tw-bd-breathe 22s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+.tw-backdrop__light--a { width: 70vmax; height: 70vmax; right: -22vmax; top: -30vmax; background: radial-gradient(circle, var(--bd-light-a), transparent 65%); }
+.tw-backdrop__light--b { width: 60vmax; height: 60vmax; left: -24vmax; top: 18vh; background: radial-gradient(circle, var(--bd-light-b), transparent 65%); animation-duration: 28s; animation-delay: -9s; }
+.tw-backdrop__light--c { width: 55vmax; height: 55vmax; left: 30vw; bottom: -32vmax; background: radial-gradient(circle, var(--bd-light-c), transparent 65%); animation-duration: 34s; animation-delay: -17s; }
+
+.tw-backdrop__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tw-backdrop__ribbon {
+  fill: none;
+  stroke-width: var(--bd-line-width);
+  vector-effect: non-scaling-stroke;
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: tw-bd-flow 30s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.tw-backdrop__ribbon--b {
+  opacity: 0.8;
+  animation-duration: 38s;
+  animation-direction: alternate-reverse;
+}
+.tw-backdrop__particles circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tw-bd-float 12s ease-in-out infinite;
+}
+.tw-backdrop__vignette {
+  position: absolute;
+  inset: 0;
+  background: var(--bd-vignette);
+}
+
+@keyframes tw-bd-breathe {
+  from { transform: translate3d(0, 0, 0) scale(1); opacity: 0.75; }
+  to { transform: translate3d(2vw, 1.5vh, 0) scale(1.08); opacity: 1; }
+}
+@keyframes tw-bd-flow {
+  from { transform: translate3d(-2.5%, -1%, 0) scaleY(0.96); }
+  to { transform: translate3d(2.5%, 1.5%, 0) scaleY(1.04); }
+}
+@keyframes tw-bd-float {
+  0%, 100% { opacity: 0.25; transform: translate3d(0, 0, 0); }
+  50% { opacity: 0.95; transform: translate3d(0, -14px, 0); }
+}
+
+/* phones: fewer particles, slightly thinner atmosphere */
+@media (max-width: 640px) {
+  .tw-backdrop__particles circle:nth-child(2n) { display: none; }
+  .tw-backdrop__ribbon--b { opacity: 0.6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tw-backdrop__light,
+  .tw-backdrop__ribbon,
+  .tw-backdrop__particles circle {
+    animation: none;
+  }
+  .tw-backdrop__particles circle { opacity: 0.55; }
+}

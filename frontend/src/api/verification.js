@@ -8,6 +8,7 @@
 // rejected as an error instead of being patched up.
 
 import { API_BASE_URL, apiDisplayUrl } from './config.js';
+import { UNREACHABLE_MESSAGE, fetchWithRetry, isGatewayStatus } from './http.js';
 
 export { API_BASE_URL }; // re-exported for older imports; defined once in ./config.js
 
@@ -30,6 +31,7 @@ export const ALLOWED_MIME_TYPES = [
 const RECORD_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 
 const REQUEST_TIMEOUT_MS = 5 * 60 * 1000;
+const HISTORY_TIMEOUT_MS = 20000;
 
 export function isValidRecordId(value) {
   return RECORD_ID_PATTERN.test(String(value).trim());
@@ -217,17 +219,21 @@ export async function compareImageFiles(fileA, fileB, options = {}) {
 // logged in" and is reported as an ApiError with status 401 so the page can
 // show a logged-out state instead of an error.
 export async function fetchHistory(signal) {
+  // Bounded: a request that never answers (half-open tunnel, stalled server) ends after HISTORY_TIMEOUT_MS instead
+  // of leaving the dashboard on "Loading" forever; gateway errors (server unreachable) are retried twice.
   let response;
   try {
-    response = await fetch(`${API_BASE_URL}/api/verification/history`, {
-      credentials: 'include',
-      headers: { Accept: 'application/json' },
-      signal,
-    });
+    response = await fetchWithRetry(
+      `${API_BASE_URL}/api/verification/history`,
+      { credentials: 'include', headers: { Accept: 'application/json' }, signal },
+      { timeoutMs: HISTORY_TIMEOUT_MS, retry: true },
+    );
   } catch (error) {
     if (error?.name === 'AbortError') throw new ApiError('aborted', 'The request was cancelled.');
+    if (error?.message === 'TIMEOUT') throw new ApiError('timeout', 'The server took too long to respond. Please try again.');
     throw new ApiError('network', 'Could not reach the TrustWeave server. Is the backend running?');
   }
+  if (isGatewayStatus(response.status)) throw new ApiError('http', UNREACHABLE_MESSAGE, response.status);
 
   if (response.status === 401) {
     throw new ApiError('http', 'Log in to view your saved history.', 401);

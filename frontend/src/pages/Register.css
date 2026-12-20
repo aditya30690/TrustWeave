@@ -46,10 +46,7 @@
   z-index: -2;
   overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(70% 55% at 24% 100%, rgba(var(--rg-rgb), 0.2), transparent 70%),
-    radial-gradient(60% 50% at 88% 0%, rgba(40, 80, 160, 0.18), transparent 70%),
-    linear-gradient(180deg, #03080a, #020405);
+  background: #06080d; /* AmbientBackground supplies the midnight waves and light */
 }
 
 .rg__shaft {

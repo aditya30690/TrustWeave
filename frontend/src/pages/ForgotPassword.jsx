@@ -1,3 +1,4 @@
+import AmbientBackground from '../components/AmbientBackground.jsx';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import BrandMark from '../components/BrandMark.jsx';
@@ -41,6 +42,7 @@ export default function ForgotPassword() {
   return (
     <main className="gw">
       <div className="gw__atmos" aria-hidden="true">
+        <AmbientBackground contained />
         <div className="gw__haze gw__haze--a" />
         <div className="gw__haze gw__haze--b" />
         <div className="gw__haze gw__haze--c" />

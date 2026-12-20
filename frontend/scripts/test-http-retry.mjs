@@ -63,3 +63,29 @@ test('backend answers (including 500 and 503) are returned without retry', async
     assert.equal(calls.length, 1);
   }
 });
+
+test('a request cancelled by the caller is passed through as AbortError and never retried', async () => {
+  const controller = new AbortController();
+  const calls = [];
+  const impl = async () => {
+    calls.push(1);
+    controller.abort();
+    throw new DOMException('aborted', 'AbortError');
+  };
+  await assert.rejects(
+    fetchWithRetry('/x', { signal: controller.signal }, { retry: true, sleep: noSleep, fetchImpl: impl }),
+    { name: 'AbortError' },
+  );
+  assert.equal(calls.length, 1);
+});
+
+test('the caller signal and the timeout are combined (a slow request ends with TIMEOUT)', async () => {
+  const controller = new AbortController();
+  const impl = (url, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason)));
+  const keepAlive = setTimeout(() => {}, 2000); // AbortSignal.timeout's timer does not keep Node running
+  await assert.rejects(
+    fetchWithRetry('/x', { signal: controller.signal }, { timeoutMs: 30, retry: true, sleep: noSleep, fetchImpl: impl }),
+    { message: 'TIMEOUT' },
+  );
+  clearTimeout(keepAlive);
+});

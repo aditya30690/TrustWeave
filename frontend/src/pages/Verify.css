@@ -157,64 +157,6 @@
   background: var(--v-bg-grad);
 }
 
-.verify__blob {
-  position: absolute;
-  border-radius: 50%;
-  /* soft edges come from the radial gradient itself; no blur filter (cheaper on phones) */
-  animation: verify-drift 36s ease-in-out infinite alternate;
-}
-
-.verify__blob--a { width: 34rem; height: 34rem; left: -10rem; top: -8rem; background: radial-gradient(circle, var(--v-blob-a), transparent 68%); }
-.verify__blob--b { width: 40rem; height: 40rem; right: -12rem; top: 6rem; background: radial-gradient(circle, var(--v-blob-b), transparent 68%); animation-duration: 44s; animation-delay: -10s; }
-.verify__blob--c { width: 36rem; height: 36rem; left: 22%; bottom: -16rem; background: radial-gradient(circle, var(--v-blob-c), transparent 68%); animation-duration: 52s; animation-delay: -20s; }
-
-/* faint grid that fades out toward the edges */
-.verify__gridlines {
-  position: absolute;
-  inset: 0;
-  /* two-scale digital grid (minor 28 px, major 112 px) plus the light theme's dot pattern */
-  background-image:
-    linear-gradient(var(--v-grid-major) 1px, transparent 1px),
-    linear-gradient(90deg, var(--v-grid-major) 1px, transparent 1px),
-    linear-gradient(var(--v-grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--v-grid-line) 1px, transparent 1px),
-    var(--v-pattern);
-  background-size: 112px 112px, 112px 112px, 28px 28px, 28px 28px, 14px 14px;
-  -webkit-mask-image: radial-gradient(ellipse 85% 70% at 50% 25%, #000 15%, transparent 100%);
-  mask-image: radial-gradient(ellipse 85% 70% at 50% 25%, #000 15%, transparent 100%);
-}
-
-/* slow ambient light drifting across the grid (transform only: cheap; static with reduced motion) */
-.verify__ambient {
-  position: absolute;
-  inset: -25% -15%;
-  background: radial-gradient(32% 26% at 50% 50%, var(--v-ambient), transparent 70%);
-  animation: verify-ambient 30s ease-in-out infinite alternate;
-  will-change: transform;
-}
-@keyframes verify-ambient {
-  from { transform: translate3d(-20%, -8%, 0); }
-  to { transform: translate3d(22%, 12%, 0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .verify__ambient { animation: none; }
-}
-
-.verify__spark {
-  position: absolute;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--v-spark);
-  box-shadow: 0 0 10px 1px var(--v-spark);
-  animation: verify-twinkle 6s ease-in-out infinite;
-}
-
-.verify__spark--a { left: 12%; top: 22%; }
-.verify__spark--b { right: 16%; top: 14%; animation-delay: -2s; }
-.verify__spark--c { left: 70%; top: 58%; animation-delay: -4s; }
-.verify__spark--d { left: 6%; top: 74%; animation-delay: -1s; }
-
 /* ---------- layout ---------- */
 .verify__shell {
   position: relative;
@@ -1426,16 +1368,6 @@
 }
 
 /* ---------- motion (functional only) ---------- */
-@keyframes verify-drift {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(2.5rem, 1.5rem, 0); }
-}
-
-@keyframes verify-twinkle {
-  0%, 100% { opacity: 0.25; transform: scale(0.8); }
-  50% { opacity: 1; transform: scale(1.2); }
-}
-
 @keyframes verify-pop {
   from { opacity: 0; transform: translateY(-4px) scale(0.98); }
   to { opacity: 1; transform: none; }

@@ -678,12 +678,11 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+  /* soft diagonal light sheen instead of a square grid */
   background-image:
-    linear-gradient(var(--v-grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--v-grid-line) 1px, transparent 1px);
-  background-size: 34px 34px;
-  -webkit-mask-image: radial-gradient(60% 80% at 90% 10%, #000 10%, transparent 70%);
-  mask-image: radial-gradient(60% 80% at 90% 10%, #000 10%, transparent 70%);
+    linear-gradient(115deg, transparent 30%, var(--v-teal-soft) 48%, transparent 66%),
+    radial-gradient(60% 90% at 95% 0%, var(--v-teal-soft) 0%, transparent 70%);
+  opacity: 0.8;
 }
 .tw-hub__hero > * {
   position: relative;

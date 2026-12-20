@@ -1,5 +1,6 @@
 import { useTheme } from '../theme/theme';
 import AppTopbar from '../features/AppTopbar.jsx';
+import { FrameBackground } from '../features/AppFrame.jsx';
 import '../features/features.css';
 import '../pages/Verify.css'; // shared page shell, colour tokens and nav
 import '../pages/InfoPages.css';
@@ -11,6 +12,7 @@ export default function InfoLayout({ current, eyebrow, title, lede, children }) 
 
   return (
     <div className="verify" data-theme={theme}>
+      <FrameBackground />
       <div className="verify__shell">
         <AppTopbar current={current === '/security' ? 'security' : undefined} />
 

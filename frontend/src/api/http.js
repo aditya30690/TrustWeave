@@ -31,12 +31,17 @@ export async function fetchWithRetry(url, init = {}, { timeoutMs = 15000, retry 
   for (let attempt = 0; ; attempt += 1) {
     const last = attempt >= attempts - 1;
     try {
-      const response = await doFetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+      // The caller's own signal (e.g. a component unmounting) and the per-attempt timeout both cancel the request.
+      const timeout = AbortSignal.timeout(timeoutMs);
+      const signal = init.signal && typeof AbortSignal.any === 'function' ? AbortSignal.any([init.signal, timeout]) : timeout;
+      const response = await doFetch(url, { ...init, signal });
       if (last || !isGatewayStatus(response.status)) return response;
     } catch (error) {
+      if (init.signal?.aborted) throw error; // cancelled by the caller: pass the AbortError through, never retry
       if (error && error.name === 'TimeoutError') throw new Error('TIMEOUT', { cause: error });
       if (last) throw new Error('NETWORK_ERROR', { cause: error });
     }
     await sleep(delays[attempt]);
+    if (init.signal?.aborted) throw new DOMException('The request was cancelled.', 'AbortError');
   }
 }

@@ -35,7 +35,7 @@
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
-  background: radial-gradient(120% 90% at 50% 36%, #0b2225 0%, #050d0f 46%, #020506 100%);
+  background: #06080d; /* AmbientBackground supplies the midnight waves and light */
 }
 
 .gw__haze {

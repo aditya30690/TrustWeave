@@ -1,21 +1,14 @@
 import { useTheme } from '../theme/theme';
 import AppTopbar from './AppTopbar.jsx';
 import FeatureIntro from './FeatureIntro.jsx';
+import AmbientBackground from '../components/AmbientBackground.jsx';
 import RelatedTools from './RelatedTools.jsx';
 import '../pages/Verify.css'; // shared .verify tokens, panels and buttons used by every tool
 import './features.css';
 
-// Decorative background layers (colours from the --v-* theme tokens; static when reduced motion is preferred).
+// Decorative background (flowing waves, particles, atmospheric light; follows the page's data-theme).
 export function FrameBackground() {
-  return (
-    <div className="verify__bg" aria-hidden="true">
-      <div className="verify__blob verify__blob--a" />
-      <div className="verify__blob verify__blob--b" />
-      <div className="verify__blob verify__blob--c" />
-      <div className="verify__ambient" />
-      <div className="verify__gridlines" />
-    </div>
-  );
+  return <AmbientBackground />;
 }
 
 // Page frame shared by the Verification Hub and the dashboard-style pages.

@@ -1,3 +1,4 @@
+import AmbientBackground from '../components/AmbientBackground.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import BrandMark from '../components/BrandMark.jsx';
@@ -431,6 +432,7 @@ export default function Login() {
       onPointerLeave={handlePointerLeave}
     >
       <div className="gw__atmos" aria-hidden="true">
+        <AmbientBackground contained />
         <div className="gw__haze gw__haze--a" />
         <div className="gw__haze gw__haze--b" />
         <div className="gw__haze gw__haze--c" />

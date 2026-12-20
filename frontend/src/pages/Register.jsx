@@ -1,3 +1,4 @@
+import AmbientBackground from '../components/AmbientBackground.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import BrandMark from '../components/BrandMark.jsx';
@@ -486,6 +487,7 @@ export default function Register() {
       onPointerLeave={handlePointerLeave}
     >
       <div className="rg__atmos" aria-hidden="true">
+        <AmbientBackground contained />
         <div className="rg__shaft" />
         <div className="rg__vignette" />
       </div>
