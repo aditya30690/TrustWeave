@@ -170,3 +170,14 @@ def test_unrelated_mouth_movement_gives_no_sync_reading_either_way():
     out = avsync.assess(level, speech, faces, noise, True)
     assert out["reading"]["code"] in ("WEAK_COUPLING", "POSSIBLE_LOCAL_MISMATCH")
     assert out["reading"]["code"] != "NO_MISMATCH_FOUND"
+
+
+def test_audio_that_starts_late_stays_on_the_video_clock(tmp_path):
+    base = tmp_path / "base.mp4"
+    _video(base, True)
+    late = tmp_path / "late.mp4"
+    subprocess.run([avsync.FFMPEG, "-y", "-loglevel", "error", "-i", str(base), "-itsoffset", "0.5", "-i", str(base),
+                    "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", str(late)], check=True, timeout=60)
+    a, b = avsync.read_audio(base), avsync.read_audio(late)
+    on = lambda x: int(np.argmax(np.abs(x) > 0.05)) / avsync.AUDIO_RATE  # noqa: E731  first audible sample
+    assert abs((on(b) - on(a)) - 0.5) < 0.06

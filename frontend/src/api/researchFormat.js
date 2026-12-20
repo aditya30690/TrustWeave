@@ -8,7 +8,14 @@ export const METHOD_LABELS = {
   mean_probability: 'Mean probability (experimental)',
   confidence_weighted: 'Confidence-weighted vote (experimental)',
   adaptive_logistic: 'Adaptive logistic fusion (experimental)',
+  voiceguard: 'VoiceGuard (AASIST, voice)',
 };
+
+/** "40 clips (20 spoofed, 20 bona fide)" or "60 images (30 AI-generated, 30 real)". */
+export function datasetText(d = {}, modality = 'image') {
+  const voice = modality === 'voice';
+  return `${d.samples} ${voice ? 'clips' : 'images'} (${d.ai} ${voice ? 'spoofed' : 'AI-generated'}, ${d.real} ${voice ? 'bona fide' : 'real'})`;
+}
 
 export const FUSION_METHODS = ['mean_probability', 'confidence_weighted', 'adaptive_logistic'];
 export const DETECTORS = ['detectra', 'smaug', 'univfd'];
@@ -23,6 +30,7 @@ export const METHOD_COLORS = {
   mean_probability: '#56B4E9',
   confidence_weighted: '#D55E00',
   adaptive_logistic: '#8C8C8C',
+  voiceguard: '#5D3A9B',
 };
 
 const pct = (value) => (value === null || value === undefined ? '' : (value * 100).toFixed(1));
@@ -337,3 +345,46 @@ export const avInsufficient = (result) => INSUFFICIENT.has(result.reading.code);
 
 /** Plain text for one suspicious range. */
 export const avRangeText = (r, i) => `${i + 1}. ${clock(r.start)}–${clock(r.end)}: ${r.explanation}.`;
+
+// ---------- Phase 8: controlled validation studies (app/research/validate.py) ----------
+
+/** Plain-language lines built only from a study's recorded counts. */
+export function validationSummary(study) {
+  const s = study.summary || {};
+  if (study.study === 'avsync') {
+    return [
+      `Aligned (genuine) videos: ${s.aligned_flagged} of ${s.aligned_videos} wrongly flagged; ${s.aligned_no_mismatch} read as "no mismatch" (the rest inconclusive).`,
+      `Audio shifted by 0.5–1.0 s: ${s.shifted_flagged} of ${s.shifted_videos} flagged; ${s.shifted_offset_with_correct_direction} reported as an offset in the correct direction`
+        + `${s.shift_abs_error_s?.length ? ` (shift error ${Math.min(...s.shift_abs_error_s)}–${Math.max(...s.shift_abs_error_s)} s)` : ''}.`,
+      `Another speaker's audio: ${s.swapped_flagged_or_inconclusive} of ${s.swapped_videos} flagged or inconclusive (not read as consistent).`,
+    ];
+  }
+  if (study.study === 'regions') {
+    return [
+      `The highest-scoring patch covered the pasted region in ${s.top_patch_covers_splice} of ${s.spliced_images} spliced images (chance would give about ${s.chance_expected}).`,
+      `A regional AI signal was reported for ${s.regional_signal_spliced} of ${s.spliced_images} spliced and ${s.regional_signal_authentic} of ${s.authentic_images} unedited images.`,
+    ];
+  }
+  if (study.study === 'xai') {
+    const signed = (v) => `${v > 0 ? '−' : '+'}${Math.abs(v * 100).toFixed(1)}`;
+    const lines = [
+      `Blurring the 3 most important cells lowered the score more (or raised it less) than blurring 3 random cells in ${s.top_drop_larger} of ${s.images} images.`,
+      `Mean score change: ${signed(s.mean_drop_top)} points for the most important cells vs ${signed(s.mean_drop_random)} for random cells.`,
+    ];
+    if (s.mean_drop_random < 0) lines.push('Blurring raised this detector’s score on average, so the test is confounded by the blur itself; read it with care.');
+    return lines;
+  }
+  return [];
+}
+
+/** Per-item rows of a study as CSV (values exactly as recorded). */
+export function validationCsv(study) {
+  const rows = study.rows || [];
+  if (!rows.length) return '';
+  const keys = Object.keys(rows[0]);
+  const cell = (v) => {
+    const t = v === null || v === undefined ? '' : Array.isArray(v) ? v.join(' ') : String(v);
+    return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  return [keys.join(','), ...rows.map((r) => keys.map((k) => cell(r[k])).join(','))].join('\n');
+}

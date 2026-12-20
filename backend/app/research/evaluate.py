@@ -3,6 +3,8 @@
     python -m app.research.evaluate --manifest E:/data/manifest.csv [--limit 50] [--name "pilot"]
     python -m app.research.evaluate --dataset-dir E:/data/benchmark [--limit 50] [--name "pilot"]
     python -m app.research.evaluate --dataset-dir E:/data/benchmark --limit 20 --robustness quick
+    python -m app.research.evaluate --manifest m.csv --cache E:/cache --only smaug   (one model per process; then
+        run once more with --cache and without --only to build the experiment from the cached answers)
 
 
 A dataset is either a CSV manifest with columns `path,label` (label `ai` or `real`; relative paths are resolved next
@@ -155,6 +157,34 @@ def production_detectors() -> dict[str, Callable]:
     return {"detectra": detectra, "smaug": prod.run_smaug, "univfd": prod.run_univfd, "vote": prod.get_consensus_prediction}
 
 
+def cached_detectors(detectors: dict[str, Callable], cache_dir: Path, only: set[str] | None = None) -> dict[str, Callable]:
+    """Wraps each detector with an on-disk answer cache keyed by the image pixels (so transformed images get their
+    own entries). With `only`, the other detectors are not called and report "not run in this pass"; running one
+    detector per process and then all from the cache lets a low-memory machine evaluate every model. Only the
+    fields the vote and metrics use are stored, with the time the original call took."""
+    cache_dir.mkdir(parents=True, exist_ok=True)
+
+    def wrap(name, fn):
+        def call(image):
+            key = hashlib.sha256(f"{image.size}{image.mode}".encode() + image.tobytes()).hexdigest()
+            path = cache_dir / name / f"{key}.json"
+            if path.exists():
+                return json.loads(path.read_text(encoding="utf-8"))
+            if only is not None and name not in only:
+                return {"status": "error", "error": "not run in this pass"}
+            started = time.perf_counter()
+            raw = fn(image)
+            answer = {k: raw.get(k) for k in ("status", "prediction", "ai_score", "error") if k in raw}
+            answer["_ms"] = round((time.perf_counter() - started) * 1000, 2)
+            if answer.get("status", "success") == "success":  # failures (e.g. low memory) are retried next pass
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps(answer), encoding="utf-8")
+            return answer
+        return call
+
+    return {**{k: wrap(k, v) for k, v in detectors.items() if k != "vote"}, "vote": detectors["vote"]}
+
+
 def _score(raw: dict) -> float | None:
     """The detector's AI probability (0..1), or None if it did not answer."""
     value = raw.get("ai_score") if raw.get("status", "success") == "success" else None
@@ -168,10 +198,11 @@ def analyse(image, detectors: dict[str, Callable]) -> dict:
         started = time.perf_counter()
         raw[method] = detectors[method](image)
         ok = raw[method].get("status", "success") == "success"
+        measured = (time.perf_counter() - started) * 1000
         entry[method] = {
             "prediction": _to_label(raw[method].get("prediction")) if ok else "abstain",
             "score": _score(raw[method]),
-            "ms": round((time.perf_counter() - started) * 1000, 2),
+            "ms": round(raw[method].get("_ms", measured), 2),  # _ms: time recorded when a cached answer was made
         }
     vote = detectors["vote"](raw["detectra"], raw["smaug"], raw["univfd"])
     entry["majority_vote"] = {"prediction": _to_label(vote), "ms": round(sum(entry[m]["ms"] for m in fusion.DETECTORS), 2)}
@@ -258,7 +289,30 @@ def run_experiment(
     }
     if transforms:
         result["robustness"] = run_robustness(rows, samples, detectors, load_image, adaptive, transforms, seed)
+    _mark_incomplete(result)
     return result
+
+
+def _mark_incomplete(result: dict) -> None:
+    """A detector that answered for no image (e.g. not loadable for lack of memory) is reported as not run, and the
+    majority vote and fusion methods, which need all three, are removed instead of being shown with fewer inputs."""
+    missing = [d for d in fusion.DETECTORS if not result["metrics"][d].get("coverage")]
+    if not missing:
+        return
+    drop = set(missing) | {"majority_vote", *fusion.FUSION_METHODS}
+    keep = lambda table: {k: v for k, v in table.items() if k not in drop}  # noqa: E731
+    result["metrics"] = keep(result["metrics"])
+    result.pop("fusion", None)
+    result["samples"] = [keep(s) | {"file": s["file"], "label": s["label"]} for s in result["samples"]]
+    for entry in (result.get("robustness") or {}).get("results", {}).values():
+        for field in ("metrics", "degradation", "prediction_change_rate", "mean_abs_score_shift"):
+            entry[field] = keep(entry[field])
+    result["incomplete"] = {
+        "not_run": missing,
+        "reason": "These detectors gave no answer for any image (on the test machine they could not be loaded within "
+                  "the free-memory safeguard). The production majority vote and the fusion methods need all three "
+                  "detectors, so they are not reported for this experiment.",
+    }
 
 
 def save(result: dict, directory: Path = RESULTS_DIR) -> Path:
@@ -280,13 +334,15 @@ def main() -> None:
                         help="also test degraded copies: 'quick', 'all' or comma-separated keys "
                              f"({', '.join(robustness.BY_KEY)}); each transform repeats the full analysis")
     parser.add_argument("--seed", type=int, default=fusion.DEFAULT_SEED, help="seed for noise and cross-validation folds")
+    parser.add_argument("--cache", type=Path, default=None, help="answer cache folder (lets each model run separately)")
+    parser.add_argument("--only", default=None, help="with --cache: run only these detectors (comma list) and save nothing")
     args = parser.parse_args()
 
-    from PIL import Image
 
-    def load_image(path):
-        with Image.open(path) as opened:
-            return opened.convert("RGB")
+    from app.api.ai_image_analysis import load_rgb_image
+
+    def load_image(path):  # decoded exactly like production verification (orientation, transparency, limits)
+        return load_rgb_image(Path(path).read_bytes())[0]
 
     if args.manifest:
         rows, root, kind = read_manifest(args.manifest, args.limit), args.manifest.parent, "manifest"
@@ -297,7 +353,18 @@ def main() -> None:
         "limit": args.limit, "fingerprint_sha256": dataset_fingerprint(rows, root),
     }
     transforms = robustness.select(args.robustness) if args.robustness else None
-    result = run_experiment(rows, production_detectors(), load_image, args.name, dataset=dataset,
+    detectors = production_detectors()
+    if args.cache:
+        detectors = cached_detectors(detectors, args.cache, set(args.only.split(",")) if args.only else None)
+    if args.only:  # a caching pass: fill the cache for these detectors, save no experiment
+        for row in rows:
+            image = load_image(row["path"])
+            analyse(image, detectors)
+            for transform in transforms or []:
+                analyse(robustness.apply(transform, image, seed=args.seed, index=rows.index(row)), detectors)
+        print(f"Cached {args.only} answers for {len(rows)} images in {args.cache}")
+        return
+    result = run_experiment(rows, detectors, load_image, args.name, dataset=dataset,
                             models=production_model_details(), env=environment(), transforms=transforms, seed=args.seed)
     print(f"Saved {save(result)}")
 

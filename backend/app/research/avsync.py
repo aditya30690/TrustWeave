@@ -125,6 +125,9 @@ def read_audio(path: Path, seconds: float = MAX_ANALYSED_SECONDS) -> np.ndarray 
     """Mono 16 kHz samples in [-1, 1], or None when the file has no decodable audio stream."""
     run = subprocess.run(
         [FFMPEG, "-hide_banner", "-loglevel", "error", "-i", str(path), "-t", str(seconds), "-vn",
+         # first_pts=0 pads with silence when the audio stream starts after the video (an edited or remuxed file),
+         # so audio sample times stay on the video's clock.
+         "-af", "aresample=async=1:first_pts=0",
          "-ac", "1", "-ar", str(AUDIO_RATE), "-f", "s16le", "-acodec", "pcm_s16le", "pipe:1"],
         capture_output=True, timeout=90, check=False,
     )

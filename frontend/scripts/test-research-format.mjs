@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   CHART_METRICS, METHOD_COLORS, METHOD_LABELS, boxPosition, disagreementText, rankedPatches, regionFindings, scoreText, experimentCsv, explanationText, heatmapPeaks, metricRows, robustnessCsv, robustnessRows, stabilitySummary,
-  avInsufficient, avMeasured, avRangeText, avSeries, clock,
+  avInsufficient, avMeasured, avRangeText, avSeries, clock, datasetText, validationCsv, validationSummary,
 } from '../src/api/researchFormat.js';
 
 const cm = { tp: 2, fp: 1, tn: 1, fn: 1 };
@@ -186,4 +186,20 @@ test('lip-sync helpers: clock, relative series, measured lines and insufficient 
   assert.equal(avInsufficient(AV), false);
   assert.equal(avInsufficient({ reading: { code: 'NO_AUDIO' } }), true);
   assert.equal(avRangeText({ start: 2, end: 7, explanation: 'speech while no face was detected' }, 0), '1. 0:02.0–0:07.0: speech while no face was detected.');
+});
+
+test('validation summaries use only the recorded counts; dataset text names voice clips correctly', () => {
+  const av = { study: 'avsync', summary: { aligned_videos: 6, aligned_flagged: 3, aligned_no_mismatch: 2, shifted_videos: 24, shifted_flagged: 21, shifted_offset_with_correct_direction: 18, shift_abs_error_s: [0, 0.4], swapped_videos: 6, swapped_flagged_or_inconclusive: 6 } };
+  const lines = validationSummary(av).join(' ');
+  assert.match(lines, /3 of 6 wrongly flagged/);
+  assert.match(lines, /21 of 24 flagged; 18 reported as an offset in the correct direction \(shift error 0–0\.4 s\)/);
+  assert.match(validationSummary({ study: 'regions', summary: { top_patch_covers_splice: 7, spliced_images: 15, chance_expected: 3.2, regional_signal_spliced: 4, regional_signal_authentic: 1, authentic_images: 15 } })[0], /7 of 15 spliced images \(chance would give about 3\.2\)/);
+  assert.match(validationSummary({ study: 'xai', summary: { top_drop_larger: 8, images: 10, mean_drop_top: 0.21, mean_drop_random: 0.05 } })[1], /−21\.0 points .* vs −5\.0/);
+  const blur = validationSummary({ study: 'xai', summary: { top_drop_larger: 7, images: 10, mean_drop_top: -0.09, mean_drop_random: -0.22 } });
+  assert.match(blur[1], /\+9\.0 points .* vs \+22\.0/);
+  assert.match(blur[2], /confounded/);
+  assert.deepEqual(validationSummary({ study: 'unknown' }), []);
+  assert.equal(validationCsv({ rows: [{ a: 'x,y', b: null, c: [1, 2] }] }), 'a,b,c\n"x,y",,1 2');
+  assert.equal(datasetText({ samples: 40, ai: 20, real: 20 }, 'voice'), '40 clips (20 spoofed, 20 bona fide)');
+  assert.equal(datasetText({ samples: 60, ai: 30, real: 30 }), '60 images (30 AI-generated, 30 real)');
 });

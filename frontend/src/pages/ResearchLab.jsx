@@ -5,12 +5,13 @@ import { FeatureIcon } from '../features/FeatureIcon.jsx';
 import { useAuth } from '../auth/authContextValue.js';
 import {
   FUSION_METHODS, METHOD_COLORS, METHOD_LABELS, ROBUSTNESS_VIEWS, experimentCsv, getExperiment, listExperiments,
-  metricRows, robustnessCsv, robustnessMethods, robustnessRows, stabilitySummary,
+  datasetText, metricRows, robustnessCsv, robustnessMethods, robustnessRows, stabilitySummary,
 } from '../api/research.js';
 import { InferenceTimeChart, MetricComparisonChart, StabilityChart } from './ResearchCharts.jsx';
 import ExplainPanel from './ResearchExplain.jsx';
 import RegionPanel from './ResearchRegions.jsx';
 import AvSyncPanel from './ResearchAvSync.jsx';
+import ValidationStudies from './ResearchValidation.jsx';
 import './Security.css';
 import './ResearchLab.css';
 
@@ -32,16 +33,19 @@ async function downloadPdf(experiment) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   let y = 56;
   const line = (text, size = 10, gap = 16) => {
-    if (y > 790) { doc.addPage(); y = 56; }
     doc.setFontSize(size);
-    doc.text(String(text), 48, y);
-    y += gap;
+    doc.splitTextToSize(String(text), 500).forEach((part) => { // long text wraps instead of running off the page
+      if (y > 790) { doc.addPage(); y = 56; }
+      doc.text(part, 48, y);
+      y += gap;
+    });
   };
   line('TrustWeave Research Lab - Experiment report', 15, 24);
   if (experiment.mock) line('MOCK DATA - produced with stand-in detectors for testing; not a real measurement.', 11, 20);
   line(`Experiment: ${experiment.name} (${experiment.id})`);
   line(`Created: ${experiment.created_at}`);
-  line(`Dataset: ${experiment.dataset?.samples} images (${experiment.dataset?.ai} AI-generated, ${experiment.dataset?.real} real)`);
+  line(`Dataset: ${datasetText(experiment.dataset, experiment.modality)}`);
+  if (experiment.incomplete) line(`INCOMPLETE: not run - ${experiment.incomplete.not_run.map((k) => METHOD_LABELS[k] || k).join(', ')}. ${experiment.incomplete.reason}`, 8, 12);
   if (experiment.dataset?.source) line(`Source: ${experiment.dataset.source} (${experiment.dataset.format || 'manifest'})`, 9);
   if (experiment.dataset?.fingerprint_sha256) line(`Dataset fingerprint (SHA-256): ${experiment.dataset.fingerprint_sha256}`, 8);
   line('Positive class: AI-generated. Values are percentages of decided samples; inconclusive results are abstentions.', 9, 26);
@@ -110,9 +114,15 @@ function ExperimentView({ experiment }) {
             {experiment.mock && <span className="rl-badge rl-badge--mock">Mock data · not a real measurement</span>}
           </h2>
           <p className="sc-small">
-            {experiment.dataset?.samples} labelled images ({experiment.dataset?.ai} AI-generated, {experiment.dataset?.real} real)
+            labelled {datasetText(experiment.dataset, experiment.modality)}
             · {new Date(experiment.created_at).toLocaleString()}
           </p>
+          {experiment.incomplete && (
+            <p className="rl-incomplete" role="note">
+              <strong>Incomplete experiment.</strong> Not run: {experiment.incomplete.not_run.map((k) => METHOD_LABELS[k] || k).join(', ')}.
+              {' '}{experiment.incomplete.reason}
+            </p>
+          )}
         </div>
         <div className="rl-actions">
           <button type="button" className="sc-btn" onClick={() => download(`trustweave-research-${experiment.id}.csv`, new Blob([experimentCsv(experiment)], { type: 'text/csv' }))}>
@@ -287,7 +297,7 @@ function Reproducibility({ experiment }) {
         <dt>Dataset</dt>
         <dd>
           {d.source ? `${d.source} (${d.format || 'manifest'})` : 'not recorded'}
-          {d.description ? ` · ${d.description}` : ''} · {d.samples} images ({d.ai} AI-generated, {d.real} real)
+          {d.description ? ` · ${d.description}` : ''} · {datasetText(d, experiment.modality)}
           {d.limit ? ` · limit ${d.limit}` : ''}
         </dd>
         <dt>Dataset fingerprint</dt>
@@ -399,7 +409,7 @@ export default function ResearchLab() {
                   <li key={e.id}>
                     <button type="button" className={`rl-list__item${selected?.id === e.id ? ' is-active' : ''}`} onClick={() => open(e.id)}>
                       <strong>{e.name}{e.mock ? ' (mock data)' : ''}</strong>
-                      <span>{e.dataset?.samples} images{e.robustness ? ' · robustness' : ''} · {new Date(e.created_at).toLocaleDateString()}</span>
+                      <span>{e.dataset?.samples} {e.modality === 'voice' ? 'voice clips' : 'images'}{e.robustness ? ' · robustness' : ''} · {new Date(e.created_at).toLocaleDateString()}</span>
                     </button>
                   </li>
                 ))}
@@ -408,6 +418,8 @@ export default function ResearchLab() {
             {selected && <ExperimentView experiment={selected} />}
           </>
         )}
+
+        {state.status === 'ready' && authStatus !== 'anonymous' && <ValidationStudies />}
 
         {state.status === 'ready' && authStatus !== 'anonymous' && (
           <>

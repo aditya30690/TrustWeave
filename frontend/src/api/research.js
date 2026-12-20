@@ -15,6 +15,7 @@ async function get(path) {
 
 export const listExperiments = () => get('/api/research/experiments');
 export const getExperiment = (id) => get(`/api/research/experiments/${encodeURIComponent(id)}`);
+export const listValidations = () => get('/api/research/validations');
 
 // Phases 5-6: explanations and region scans run only when asked for, as a short background job on the server.
 async function startJob(path, fields) {

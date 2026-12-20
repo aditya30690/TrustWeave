@@ -44,9 +44,17 @@ async def list_experiments(user: User = Depends(current_user)):
         for path in sorted(evaluate.RESULTS_DIR.glob("*.json"), reverse=True):
             data = _load(path)
             if data:
-                items.append({**{k: data.get(k) for k in ("id", "name", "created_at", "dataset", "metrics", "mock")},
+                items.append({**{k: data.get(k) for k in ("id", "name", "created_at", "dataset", "metrics", "mock", "modality")},
                               "robustness": bool(data.get("robustness"))})
     return {"experiments": items, "methods": list(evaluate.METHODS), "planned": PLANNED, "explainability": capabilities()}
+
+
+@router.get("/validations")
+async def list_validations(user: User = Depends(current_user)):
+    """Phase 8 controlled validation studies (app/research/validate.py), newest first. Read-only."""
+    folder = evaluate.RESULTS_DIR / "validation"
+    studies = [d for d in (_load(p) for p in sorted(folder.glob("*.json"), reverse=True)) if d] if folder.is_dir() else []
+    return {"studies": studies}
 
 
 @router.get("/experiments/{experiment_id}")
