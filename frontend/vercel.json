@@ -27,7 +27,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "https://cathedral-suggested-engine-organisation.trycloudflare.com/api/$1",
+      "dest": "https://older-revenue-measured-suspended.trycloudflare.com/api/$1",
       "transforms": [
         {
           "type": "request.headers",
@@ -40,7 +40,7 @@
     },
     {
       "src": "/health(/.*)?",
-      "dest": "https://cathedral-suggested-engine-organisation.trycloudflare.com/health$1",
+      "dest": "https://older-revenue-measured-suspended.trycloudflare.com/health$1",
       "transforms": [
         {
           "type": "request.headers",
