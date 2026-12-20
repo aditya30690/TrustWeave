@@ -61,6 +61,8 @@ LIMITATIONS = [
     "coarse maps.",
     "Gradient maps are noisy and local; they describe the model's sensitivity, not image content.",
     "Different detectors look at different cues, so their maps are expected to differ.",
+    "Scores are each detector's raw output on a 0-1 scale with a 0.5 decision threshold. They are not calibrated "
+    "probabilities, so the distance from 0.5 is not a measure of how reliable an answer is.",
 ]
 
 
@@ -84,16 +86,21 @@ def cell_boxes(width: int, height: int, grid: int) -> list[tuple[int, int, int, 
     return [(xs[c], ys[r], xs[c + 1], ys[r + 1]) for r in range(grid) for c in range(grid)]
 
 
-def occlusion_map(image: Image.Image, score: Callable[[Image.Image], float], grid: int = DEFAULT_GRID) -> dict:
+def occlusion_map(image: Image.Image, score: Callable[[Image.Image], float], grid: int = DEFAULT_GRID,
+                  check: Callable[[int, int], None] | None = None) -> dict:
     if grid not in GRID_CHOICES:
         raise Unsupported(f"Grid must be one of {GRID_CHOICES}.")
     image = image.convert("RGB")
     width, height = image.size
+    total = grid * grid + 1
+    check = check or (lambda done, total: None)
+    check(0, total)
     baseline = float(score(image))
     radius = max(4.0, max(width, height) / grid / 2)
     blurred = image.filter(ImageFilter.GaussianBlur(radius))
     flat = []
-    for box in cell_boxes(width, height, grid):
+    for index, box in enumerate(cell_boxes(width, height, grid), start=1):
+        check(index, total)
         occluded = image.copy()
         occluded.paste(blurred.crop(box), box[:2])
         flat.append(baseline - float(score(occluded)))
@@ -110,10 +117,13 @@ def occlusion_map(image: Image.Image, score: Callable[[Image.Image], float], gri
 
 
 def centre_crop_box(width: int, height: int, size: int = UNIVFD_CROP) -> list[float]:
-    """The region torchvision's CenterCrop(size) analyses, as fractions of the image."""
-    left = max(0, int(round((width - size) / 2.0)))
-    top = max(0, int(round((height - size) / 2.0)))
-    return [left / width, top / height, min(width, left + size) / width, min(height, top + size) / height]
+    """The region torchvision's CenterCrop(size) analyses, as fractions of the image. A side shorter than `size`
+    is zero-padded by torchvision ((size - side) // 2 before the image), so the box then extends past the image."""
+    def start(side: int) -> int:
+        return -((size - side) // 2) if side < size else int(round((side - size) / 2.0))
+
+    left, top = start(width), start(height)
+    return [left / width, top / height, (left + size) / width, (top + size) / height]
 
 
 def gradient_map(image: Image.Image, model, transform, lock, pool: int = 8) -> dict:
@@ -157,13 +167,14 @@ def production_scorer(detector: str) -> Callable[[Image.Image], float]:
     return lambda image: get_univfd_detector().analyse(image)["ai_score"]
 
 
-def explain(image: Image.Image, detector: str, method: str, grid: int = DEFAULT_GRID, scorer=None, gradient=None) -> dict:
+def explain(image: Image.Image, detector: str, method: str, grid: int = DEFAULT_GRID, scorer=None, gradient=None,
+            check: Callable[[int, int], None] | None = None) -> dict:
     """Runs one explanation. `scorer`/`gradient` can be replaced in tests."""
     check_supported(detector, method)
     started = time.perf_counter()
     score = scorer or production_scorer(detector)
     if method == "occlusion":
-        heatmap = occlusion_map(image, score, grid)
+        heatmap = occlusion_map(image, score, grid, check)
     else:
         if gradient is None:
             from app.services.univfd_image_detector import get_univfd_detector
@@ -173,6 +184,8 @@ def explain(image: Image.Image, detector: str, method: str, grid: int = DEFAULT_
             if model.model is None:
                 raise RuntimeError("UnivFD was unloaded to free memory; please try again.")
             gradient = lambda img: gradient_map(img, model.model, model.transform, model.inference_lock)  # noqa: E731
+        if check:
+            check(1, 2)
         heatmap = gradient(image)
     baseline = heatmap["baseline"]
     return {

@@ -1,100 +1,45 @@
-import { useEffect, useRef, useState } from 'react';
-import {
-  METHOD_LABELS, disagreementText, explanationText, getExplanation, heatmapPeaks, startExplanation,
-} from '../api/research.js';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { disagreementText, explanationText, heatmapPeaks, startExplanation } from '../api/research.js';
+import { drawHeat, pdfWriter, pollJob, progressText, readImageFile, sameOrientation } from './researchShared.js';
 
 // Research Phase 5 (XAI). Runs only when the user presses "Explain": the server repeats the chosen production
 // detector on this image (occlusion) or takes one gradient pass (UnivFD). Every heatmap is drawn from the numbers
 // the server measured; nothing is generated on the client. Heatmaps show model sensitivity, not edited regions.
 
-const POLL_MS = 1500;
-const MAX_WAIT_MS = 10 * 60 * 1000;
 const UP = [213, 94, 0]; // towards AI-generated (vermillion)
 const DOWN = [0, 114, 178]; // towards authentic (blue)
 
-/** Draws the image with the measured heatmap on top. Occlusion cells stay blocky (that is the measured resolution). */
-function drawOverlay(canvas, img, result, opacity) {
-  if (!canvas || !img) return;
-  const maxW = 640;
-  const scale = Math.min(1, maxW / img.naturalWidth);
-  canvas.width = Math.round(img.naturalWidth * scale);
-  canvas.height = Math.round(img.naturalHeight * scale);
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  if (!result) return;
+function heatColor(maxAbs) {
+  return (v) => [...(v >= 0 ? UP : DOWN), maxAbs > 0 ? Math.abs(v) / maxAbs : 0];
+}
+
+function draw(canvas, img, result, opacity) {
   const h = result.heatmap;
-  const { maxAbs } = heatmapPeaks(h);
-  const cells = document.createElement('canvas');
-  cells.width = h.cols;
-  cells.height = h.rows;
-  const cctx = cells.getContext('2d');
-  const data = cctx.createImageData(h.cols, h.rows);
-  h.values.forEach((row, r) => row.forEach((v, c) => {
-    const i = (r * h.cols + c) * 4;
-    const [cr, cg, cb] = v >= 0 ? UP : DOWN;
-    data.data[i] = cr; data.data[i + 1] = cg; data.data[i + 2] = cb;
-    data.data[i + 3] = maxAbs > 0 ? Math.round((Math.abs(v) / maxAbs) * 255) : 0;
-  }));
-  cctx.putImageData(data, 0, 0);
-  const [l, t, rr, b] = h.box;
-  const x = l * canvas.width;
-  const y = t * canvas.height;
-  const w = (rr - l) * canvas.width;
-  const hh = (b - t) * canvas.height;
-  ctx.save();
-  ctx.globalAlpha = opacity;
-  ctx.imageSmoothingEnabled = result.method !== 'occlusion';
-  ctx.drawImage(cells, x, y, w, hh);
-  ctx.restore();
-  if (result.method === 'gradient') {
-    ctx.save();
-    ctx.setLineDash([6, 4]);
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x + 1, y + 1, w - 2, hh - 2);
-    ctx.restore();
-  }
+  drawHeat(canvas, img, h, opacity, {
+    color: heatColor(heatmapPeaks(h).maxAbs),
+    smooth: result.method !== 'occlusion', // occlusion stays blocky: that is the measured resolution
+    outline: result.method === 'gradient',
+  });
 }
 
 async function exportPdf(file, img, results, canvases) {
-  const { jsPDF } = await import('jspdf');
-  const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-  let y = 56;
-  const text = (t, size = 9, gap = 13) => {
-    doc.setFontSize(size);
-    doc.splitTextToSize(String(t), 500).forEach((part) => {
-      if (y > 790) { doc.addPage(); y = 56; }
-      doc.text(part, 48, y);
-      y += gap;
-    });
-  };
-  text('TrustWeave Research Lab - Explainability report (experimental)', 14, 22);
-  text(`Image: ${file.name} · generated ${new Date().toLocaleString()}`);
-  text('Heatmaps show where each detector was sensitive; they are not confirmed manipulated regions.', 9, 18);
+  const pdf = await pdfWriter();
+  pdf.text('TrustWeave Research Lab - Explainability report (experimental)', 14, 22);
+  pdf.text(`Image: ${file.name} · generated ${new Date().toLocaleString()}`);
+  pdf.text('Heatmaps show where each detector was sensitive; they are not confirmed manipulated regions.', 9, 18);
   const dis = disagreementText(results);
-  if (dis) text(dis, 9, 18);
+  if (dis) pdf.text(dis, 9, 18);
   for (const result of Object.values(results)) {
-    const canvas = canvases[result.detector];
-    if (y > 560) { doc.addPage(); y = 56; }
-    text(`${result.detector_name} · ${result.method === 'occlusion' ? `occlusion ${result.heatmap.rows}×${result.heatmap.cols}` : 'gradient × input'} · ${result.seconds}s`, 11, 16);
-    if (canvas) {
-      const w = 240;
-      const h = (canvas.height / canvas.width) * w;
-      const original = document.createElement('canvas');
-      original.width = canvas.width;
-      original.height = canvas.height;
-      original.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      doc.addImage(original.toDataURL('image/jpeg', 0.85), 'JPEG', 48, y, w, h);
-      doc.addImage(canvas.toDataURL('image/jpeg', 0.85), 'JPEG', 300, y, w, h);
-      y += h + 14;
-    }
-    explanationText(result).forEach((line) => text(line));
-    text(result.method_description, 8, 12);
-    y += 8;
+    pdf.gap(6);
+    pdf.text(`${result.detector_name} · ${result.method === 'occlusion' ? `occlusion ${result.heatmap.rows}×${result.heatmap.cols}` : 'gradient × input'} · ${result.seconds}s`, 11, 16);
+    if (canvases[result.detector]) pdf.imagePair(img, canvases[result.detector]);
+    explanationText(result).forEach((line) => pdf.text(line));
+    pdf.text(result.method_description, 8, 12);
   }
-  text('Limitations', 10, 14);
-  (Object.values(results)[0]?.limitations || []).forEach((line) => text(`- ${line}`, 8, 12));
-  doc.save(`trustweave-explanation-${Date.now()}.pdf`);
+  pdf.gap(8);
+  pdf.text('Limitations', 10, 14);
+  (Object.values(results)[0]?.limitations || []).forEach((line) => pdf.text(`- ${line}`, 8, 12));
+  pdf.save(`trustweave-explanation-${Date.now()}.pdf`);
 }
 
 function SupportTable({ caps }) {
@@ -108,7 +53,7 @@ function SupportTable({ caps }) {
             <tr key={key}>
               <th scope="row">{d.name}</th>
               <td>{d.methods.occlusion ? 'Supported' : 'Not supported'}</td>
-              <td>{d.methods.gradient ? 'Supported (gradient × input)' : <span title={d.unsupported_reason}>Not supported: {d.unsupported_reason}</span>}</td>
+              <td>{d.methods.gradient ? 'Supported (gradient × input)' : `Not supported: ${d.unsupported_reason}`}</td>
             </tr>
           ))}
         </tbody>
@@ -119,23 +64,27 @@ function SupportTable({ caps }) {
 
 function ResultView({ result, img, opacity, register }) {
   const ref = useRef(null);
+  const aligned = sameOrientation(img, result.image_size);
   useEffect(() => {
-    drawOverlay(ref.current, img, result, opacity);
-    register(result.detector, ref.current);
-  }, [img, result, opacity, register]);
+    if (aligned) draw(ref.current, img, result, opacity);
+    register(result.detector, aligned ? ref.current : null);
+  }, [img, result, opacity, register, aligned]);
   const peaks = heatmapPeaks(result.heatmap);
-  const unit = result.method === 'occlusion' ? 'points' : 'logit units';
-  const scale = result.method === 'occlusion' ? peaks.maxAbs * 100 : peaks.maxAbs;
+  const occlusion = result.method === 'occlusion';
   return (
     <article className="xai-result">
-      <h3>{result.detector_name} · {result.method === 'occlusion' ? 'occlusion sensitivity' : 'gradient × input'}</h3>
+      <h3>{result.detector_name} · {occlusion ? 'occlusion sensitivity' : 'gradient × input'}</h3>
       <div className="xai-pair">
         <figure><img src={img.src} alt="Original uploaded image" /><figcaption>Original</figcaption></figure>
         <figure>
-          <canvas ref={ref} role="img" aria-label={`Heatmap for ${result.detector_name}: ${explanationText(result).join(' ')}`} />
+          {aligned ? (
+            <canvas ref={ref} role="img" aria-label={`Heatmap for ${result.detector_name}: ${explanationText(result).join(' ')}`} />
+          ) : (
+            <p role="alert" className="xai-error">The server analysed this image in a different orientation than your browser shows, so the heatmap is not drawn (it would be misaligned).</p>
+          )}
           <figcaption>
             <span className="xai-swatch xai-swatch--up" /> towards AI-generated · <span className="xai-swatch xai-swatch--down" /> towards authentic
-            {' '}· strongest cell = {scale.toFixed(result.method === 'occlusion' ? 1 : 3)} {unit}
+            {' '}· strongest cell = {occlusion ? `${(peaks.maxAbs * 100).toFixed(1)} points` : `${peaks.maxAbs.toFixed(3)} logit units`} (colours are relative to it)
           </figcaption>
         </figure>
       </div>
@@ -157,42 +106,41 @@ export default function ExplainPanel({ caps }) {
   const [error, setError] = useState('');
   const [pdfBusy, setPdfBusy] = useState(false);
   const canvases = useRef({});
-  const register = useRef((key, canvas) => { canvases.current[key] = canvas; }).current;
+  const generation = useRef(0); // bumps on every image change: results of older jobs are dropped
+  const register = useCallback((key, canvas) => { canvases.current[key] = canvas; }, []);
 
   useEffect(() => {
     if (!file) return undefined;
     let alive = true;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const image = new Image();
-      image.onload = () => alive && setImg(image);
-      image.onerror = () => alive && setError('This image cannot be displayed in the browser.');
-      image.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
+    readImageFile(file).then((image) => alive && setImg(image)).catch((e) => alive && setError(e.message));
     return () => { alive = false; };
   }, [file]);
+  useEffect(() => () => { generation.current += 1; }, []); // unmount: ignore a running job
 
   if (!caps) return null;
   const support = caps.detectors[detector];
   const methodOk = support?.methods[method];
 
+  function pickFile(next) {
+    generation.current += 1;
+    canvases.current = {};
+    setFile(next);
+    setImg(null);
+    setResults({});
+    setError('');
+  }
+
   async function run() {
+    const mine = generation.current;
+    const isCurrent = () => generation.current === mine;
     setError('');
     setBusy('Starting…');
     try {
       const { job } = await startExplanation({ file, detector, method, grid });
-      const until = Date.now() + MAX_WAIT_MS;
-      for (;;) {
-        await new Promise((r) => setTimeout(r, POLL_MS));
-        const status = await getExplanation(job);
-        if (status.status === 'done') { setResults((prev) => ({ ...prev, [detector]: status.result })); break; }
-        if (status.status === 'error') throw new Error(status.error);
-        if (Date.now() > until) throw new Error('The explanation is taking too long; please try a smaller grid.');
-        setBusy(`Computing… ${method === 'occlusion' ? `${grid * grid + 1} detector runs` : 'one gradient pass'}`);
-      }
+      const result = await pollJob(job, { isCurrent, onProgress: (p) => setBusy(progressText(p)) });
+      if (result && isCurrent()) setResults((prev) => ({ ...prev, [detector]: result }));
     } catch (e) {
-      setError(e.message);
+      if (isCurrent()) setError(e.message);
     } finally {
       setBusy('');
     }
@@ -200,6 +148,7 @@ export default function ExplainPanel({ caps }) {
 
   const done = Object.values(results);
   const disagreement = disagreementText(results);
+  const locked = Boolean(busy);
 
   return (
     <section className="rl-card xai" aria-labelledby="xai-title">
@@ -209,9 +158,9 @@ export default function ExplainPanel({ caps }) {
         slows down normal verification. A heatmap is not proof of manipulation and does not mark edited areas.
       </p>
       <SupportTable caps={caps} />
-      <div className="xai-controls">
+      <fieldset className="xai-controls" disabled={locked}>
         <label>Image
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/bmp" onChange={(e) => { setFile(e.target.files?.[0] || null); setImg(null); setResults({}); setError(''); }} />
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/bmp" onChange={(e) => pickFile(e.target.files?.[0] || null)} />
         </label>
         <label>Detector
           <select value={detector} onChange={(e) => { setDetector(e.target.value); if (!caps.detectors[e.target.value].methods[method]) setMethod('occlusion'); }}>
@@ -231,11 +180,14 @@ export default function ExplainPanel({ caps }) {
             </select>
           </label>
         )}
-        <button type="button" className="sc-btn" disabled={!file || !methodOk || Boolean(busy)} onClick={run}>
-          {busy || `Explain ${METHOD_LABELS[detector] || support.name}`}
+        <button type="button" className="sc-btn" disabled={!file || !img || !methodOk || locked} onClick={run}>
+          {busy || `Explain ${support.name}`}
         </button>
-      </div>
-      {method === 'occlusion' && <p className="rl-chart__note">Occlusion repeats the detector once per grid cell; on this server a larger grid can take a few minutes.</p>}
+      </fieldset>
+      <p className="rl-chart__note">
+        {locked ? 'The image and settings are locked until this explanation finishes. ' : ''}
+        Occlusion repeats the detector once per grid cell; on this server a larger grid can take a few minutes (limit {caps.max_job_minutes || 10} min).
+      </p>
       {error && <p role="alert" className="xai-error">{error}</p>}
       {done.length > 0 && img && (
         <>

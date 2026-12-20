@@ -58,7 +58,7 @@ def test_gradient_map_reflects_the_model_weights():
     heat = explain.gradient_map(Image.new("RGB", (300, 200)), Tiny(), transform, threading.Lock(), pool=4)
     assert heat["rows"] == heat["cols"] == 4
     assert all(v > 0 for v in heat["values"][0][:2]) and all(v == 0 for v in heat["values"][0][2:])
-    assert heat["box"] == pytest.approx([38 / 300, 0.0, 262 / 300, 200 / 200])  # UnivFD's 224 px centre crop
+    assert heat["box"] == pytest.approx([38 / 300, -12 / 200, 262 / 300, 212 / 200])  # 224 px crop, height zero-padded
 
 
 def test_unsupported_models_are_refused_with_a_reason():
@@ -79,6 +79,7 @@ def test_explain_reports_score_prediction_and_limitations():
 @pytest.fixture
 def api(monkeypatch):
     monkeypatch.setattr(explain, "production_scorer", lambda detector: _bright_corner_score)
+    monkeypatch.setattr(research, "available_commit_gb", lambda: 8.0)  # tests must not depend on host memory
     app = FastAPI()
     app.include_router(research.router)
     user = type("U", (), {"id": "u1"})()
@@ -88,7 +89,7 @@ def api(monkeypatch):
 
 def _png():
     buffer = io.BytesIO()
-    _image().save(buffer, format="PNG")
+    _image(100, 80).save(buffer, format="PNG")
     return buffer.getvalue()
 
 
@@ -125,3 +126,71 @@ def test_explain_api_requires_sign_in():
     app = FastAPI()
     app.include_router(research.router)
     assert TestClient(app).post("/api/research/explain", data={"detector": "univfd"}).status_code == 401
+
+
+def test_centre_crop_box_matches_torchvision_padding():
+    import torchvision.transforms.functional as F
+
+    for w, h in ((300, 201), (150, 400), (224, 224), (225, 500)):
+        box = explain.centre_crop_box(w, h)
+        marker = torch.zeros(1, h, w)
+        marker[0, 0, 0] = 1  # top-left pixel of the image
+        crop = F.center_crop(marker, [224, 224])[0]
+        found = (crop == 1).nonzero().tolist()
+        if found:  # where the image's first pixel lands inside the crop
+            y, x = found[0]
+            assert box[0] * w == pytest.approx(-x) and box[1] * h == pytest.approx(-y)
+        assert (box[2] - box[0]) * w == pytest.approx(224) and (box[3] - box[1]) * h == pytest.approx(224)
+
+
+def test_orientation_is_applied_like_production(api):
+    """A phone photo stored sideways with an EXIF rotation is analysed upright, as production verification does."""
+    http, _, _ = api
+    buffer = io.BytesIO()
+    exif = Image.Exif()
+    exif[0x0112] = 6  # rotate 90 degrees clockwise when displayed
+    Image.new("RGB", (120, 80), (90, 90, 90)).save(buffer, format="JPEG", exif=exif)
+    job = http.post("/api/research/explain", files={"file": ("p.jpg", buffer.getvalue(), "image/jpeg")},
+                    data={"detector": "detectra", "method": "occlusion", "grid": "3"}).json()["job"]
+    body = _wait(http, job)
+    assert body["result"]["image_size"] == [80, 120]
+
+
+def _wait(http, job):
+    for _ in range(200):
+        body = http.get(f"/api/research/jobs/{job}").json()
+        if body["status"] != "running":
+            return body
+        time.sleep(0.02)
+    raise AssertionError("job did not finish")
+
+
+def test_jobs_refuse_low_memory_and_concurrent_runs_and_stop_at_the_time_limit(monkeypatch):
+    from app.research import jobs
+
+    with pytest.raises(jobs.LowMemory):
+        jobs.submit("o", "x", lambda check: {}, memory=lambda: 0.5)
+    gate = threading.Event()
+    first = jobs.submit("o", "x", lambda check: gate.wait(5) and {"ok": True})
+    with pytest.raises(jobs.JobBusy):
+        jobs.submit("o", "x", lambda check: {})
+    gate.set()
+    for _ in range(200):
+        if jobs.get("o", first)["status"] != "running":
+            break
+        time.sleep(0.01)
+    assert jobs.get("o", first)["result"] == {"ok": True}
+    assert jobs.get("someone-else", first) is None
+
+    monkeypatch.setattr(jobs, "MAX_SECONDS", 0)
+    def slow(check):
+        for i in range(100):
+            check(i, 100)
+            time.sleep(0.001)
+        return {}
+    job = jobs.submit("o", "x", slow)
+    for _ in range(200):
+        if jobs.get("o", job)["status"] != "running":
+            break
+        time.sleep(0.01)
+    assert jobs.get("o", job)["status"] == "error" and "limit" in jobs.get("o", job)["error"]

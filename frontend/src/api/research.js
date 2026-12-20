@@ -16,16 +16,13 @@ async function get(path) {
 export const listExperiments = () => get('/api/research/experiments');
 export const getExperiment = (id) => get(`/api/research/experiments/${encodeURIComponent(id)}`);
 
-// Phase 5 (XAI): explanations run only when asked for, as a short background job on the server.
-export async function startExplanation({ file, detector, method, grid }) {
+// Phases 5-6: explanations and region scans run only when asked for, as a short background job on the server.
+async function startJob(path, fields) {
   const body = new FormData();
-  body.append('file', file);
-  body.append('detector', detector);
-  body.append('method', method);
-  body.append('grid', String(grid));
+  Object.entries(fields).forEach(([key, value]) => body.append(key, value instanceof Blob ? value : String(value)));
   let response;
   try {
-    response = await fetch(`${API_BASE_URL}/api/research/explain`, { method: 'POST', credentials: 'include', body, headers: { Accept: 'application/json' } });
+    response = await fetch(`${API_BASE_URL}${path}`, { method: 'POST', credentials: 'include', body, headers: { Accept: 'application/json' } });
   } catch {
     throw new Error('Could not reach the TrustWeave server. Check your connection and try again.');
   }
@@ -34,6 +31,8 @@ export async function startExplanation({ file, detector, method, grid }) {
   return data;
 }
 
-export const getExplanation = (job) => get(`/api/research/explain/${encodeURIComponent(job)}`);
+export const startExplanation = ({ file, detector, method, grid }) => startJob('/api/research/explain', { file, detector, method, grid });
+export const startRegionScan = ({ file, detectors, density }) => startJob('/api/research/regions', { file, detectors: detectors.join(','), density });
+export const getJob = (job) => get(`/api/research/jobs/${encodeURIComponent(job)}`);
 
 export * from './researchFormat.js';

@@ -9,6 +9,7 @@ import {
 } from '../api/research.js';
 import { InferenceTimeChart, MetricComparisonChart, StabilityChart } from './ResearchCharts.jsx';
 import ExplainPanel from './ResearchExplain.jsx';
+import RegionPanel from './ResearchRegions.jsx';
 import './Security.css';
 import './ResearchLab.css';
 
@@ -347,7 +348,7 @@ export default function ResearchLab() {
     <AppFrame current="research" className="tw-page--security">
       <main className="sc rl">
         <div className="sc-hero">
-          <p className="tw-eyebrow"><FeatureIcon name="ai-image" size={15} /> Research Lab · benchmarking, fusion, robustness and explainability</p>
+          <p className="tw-eyebrow"><FeatureIcon name="ai-image" size={15} /> Research Lab · benchmarking, fusion, robustness, explainability and regional signals</p>
           <h1 className="sc-hero__title">Detector evaluation</h1>
           <p className="sc-hero__lede">
             Benchmarks Detectra-OpenFake, Smaug and UnivFD individually against the majority vote used in production and
@@ -407,7 +408,12 @@ export default function ResearchLab() {
           </>
         )}
 
-        {state.status === 'ready' && authStatus !== 'anonymous' && <ExplainPanel caps={state.data?.explainability} />}
+        {state.status === 'ready' && authStatus !== 'anonymous' && (
+          <>
+            <ExplainPanel caps={state.data?.explainability} />
+            <RegionPanel caps={state.data?.explainability} />
+          </>
+        )}
 
         <section className="rl-card">
           <h2>How to read the metrics</h2>
@@ -434,6 +440,7 @@ export default function ResearchLab() {
               { key: 'adaptive_fusion', title: 'Adaptive model fusion', status: 'experimental' },
               { key: 'robustness', title: 'Robustness testing (compression, resizing, noise)', status: 'experimental' },
               { key: 'explainability', title: 'Explainable AI (occlusion / gradient attribution maps)', status: 'experimental' },
+              { key: 'regions', title: 'Partial manipulation screening (regional AI signals)', status: 'experimental' },
             ]).map((p) => (
               <li key={p.key}>{p.title} <span className="rl-badge">{p.status === 'experimental' ? 'Experimental · offline' : 'Planned'}</span></li>
             ))}

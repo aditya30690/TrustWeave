@@ -103,3 +103,9 @@
 .rl-support { min-width: 30rem; }
 .rl-support td, .rl-support th { text-align: left; }
 @media (max-width: 560px) { .xai-toolbar label { grid-template-columns: 1fr; } }
+
+/* Phase 5 fixes + Phase 6: controls are a fieldset (locked while a job runs), detector checkboxes */
+fieldset.xai-controls { border: 0; padding: 0; margin-inline: 0; min-width: 0; }
+fieldset.xai-controls:disabled { opacity: 0.65; }
+.rg-dets { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; align-items: center; font-size: 0.85rem; }
+.rg-check { display: inline-flex !important; align-items: center; gap: 0.35rem; color: inherit !important; }

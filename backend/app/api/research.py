@@ -1,20 +1,17 @@
-"""Research Lab API: read-only access to saved offline experiments. Never runs a model."""
+"""Research Lab API: read-only access to saved offline experiments, plus on-demand explanation and region-scan jobs
+(the only research endpoints that run a model, one job at a time; see app/research/jobs.py)."""
 
 from __future__ import annotations
 
-import io
 import json
-import threading
-import time
-import asyncio
-import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from PIL import Image, UnidentifiedImageError
 
 from app.api.auth import current_user
 from app.models.user import User
-from app.research import evaluate, explain
+from app.api.ai_image_analysis import InvalidImage, load_rgb_image
+from app.research import evaluate, explain, jobs, regions
+from app.services.model_memory import available_commit_gb
 
 router = APIRouter(prefix="/api/research", tags=["research"])
 
@@ -22,6 +19,7 @@ PLANNED = [
     {"key": "adaptive_fusion", "title": "Adaptive model fusion", "status": "experimental"},
     {"key": "robustness", "title": "Robustness testing (compression, resizing, noise)", "status": "experimental"},
     {"key": "explainability", "title": "Explainable AI (occlusion / gradient attribution maps)", "status": "experimental"},
+    {"key": "regions", "title": "Partial manipulation screening (regional AI signals)", "status": "experimental"},
 ]
 
 
@@ -55,49 +53,47 @@ async def get_experiment(experiment_id: str, user: User = Depends(current_user))
     return data
 
 
-# ---------- Phase 5: explainability, on demand ----------
-# One explanation runs at a time (it repeats a detector many times); the image stays in memory only and the result
-# is kept for a short time for its owner to collect. Normal verification never calls this.
+# ---------- Phases 5-6: explanations and region scans, on demand ----------
+# One analysis runs at a time (app/research/jobs.py: time limit, free-memory check, results expire). Images are
+# decoded exactly like production verification (orientation, transparency, size limits) and kept in memory only.
+# Normal verification never calls these endpoints.
 
-MAX_EXPLAIN_BYTES = 12 * 1024 * 1024
-MAX_EXPLAIN_PIXELS = 40_000_000
-JOB_TTL_SECONDS = 15 * 60
-_jobs: dict[str, dict] = {}
-_jobs_lock = threading.Lock()
-_running = threading.Lock()
+MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 
 
 def capabilities() -> dict:
     return {"detectors": explain.SUPPORT, "methods": explain.METHODS, "grids": list(explain.GRID_CHOICES),
-            "default_grid": explain.DEFAULT_GRID, "limitations": explain.LIMITATIONS}
+            "default_grid": explain.DEFAULT_GRID, "limitations": explain.LIMITATIONS,
+            "regions": {"densities": {k: v["label"] for k, v in regions.DENSITIES.items()},
+                        "limitations": regions.LIMITATIONS},
+            "max_job_minutes": jobs.MAX_SECONDS // 60}
 
 
 def _owner(user) -> str:
     return str(getattr(user, "id", id(user)))
 
 
-def _prune() -> None:
-    cutoff = time.time() - JOB_TTL_SECONDS
-    with _jobs_lock:
-        for key in [k for k, j in _jobs.items() if j["created"] < cutoff and j["status"] != "running"]:
-            _jobs.pop(key, None)
-
-
-def _run_job(job_id: str, image, detector: str, method: str, grid: int) -> None:
+async def _read_image(file: UploadFile):
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Image is larger than 12 MB.")
     try:
-        result = explain.explain(image, detector, method, grid)
-        update = {"status": "done", "result": result}
-    except explain.Unsupported as error:
-        update = {"status": "error", "error": str(error)}
-    except MemoryError:
-        update = {"status": "error", "error": "Not enough free memory to load this detector right now. Try again later."}
-    except Exception:  # never leak internals
-        update = {"status": "error", "error": "The explanation could not be computed."}
-    finally:
-        _running.release()
-    with _jobs_lock:
-        if job_id in _jobs:
-            _jobs[job_id].update(update)
+        image, _info = load_rgb_image(data)
+        return image
+    except InvalidImage as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    except Exception as error:
+        raise HTTPException(status_code=400, detail="Unsupported or damaged image.") from error
+
+
+def _submit(user, kind, work, meta) -> dict:
+    try:
+        job_id = jobs.submit(_owner(user), kind, work, memory=available_commit_gb, meta=meta)
+    except jobs.JobBusy as error:
+        raise HTTPException(status_code=429, detail=str(error)) from error
+    except jobs.LowMemory as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    return {"job": job_id, "status": "running"}
 
 
 @router.post("/explain", status_code=202)
@@ -114,33 +110,33 @@ async def start_explanation(
         raise HTTPException(status_code=400, detail=str(error)) from error
     if grid not in explain.GRID_CHOICES:
         raise HTTPException(status_code=400, detail=f"Grid must be one of {list(explain.GRID_CHOICES)}.")
-    data = await file.read(MAX_EXPLAIN_BYTES + 1)
-    if len(data) > MAX_EXPLAIN_BYTES:
-        raise HTTPException(status_code=413, detail="Image is larger than 12 MB.")
-    try:
-        with Image.open(io.BytesIO(data)) as opened:
-            if opened.width * opened.height > MAX_EXPLAIN_PIXELS:
-                raise HTTPException(status_code=413, detail="Image has too many pixels.")
-            image = opened.convert("RGB")
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
-        raise HTTPException(status_code=400, detail="Unsupported or damaged image.") from error
-
-    _prune()
-    if not _running.acquire(blocking=False):
-        raise HTTPException(status_code=429, detail="Another explanation is running. Please try again shortly.")
-    job_id = uuid.uuid4().hex
-    with _jobs_lock:
-        _jobs[job_id] = {"owner": _owner(user), "status": "running", "created": time.time(),
-                         "detector": detector, "method": method, "grid": grid}
-
-    asyncio.get_running_loop().run_in_executor(None, _run_job, job_id, image, detector, method, grid)
-    return {"job": job_id, "status": "running"}
+    image = await _read_image(file)
+    return _submit(user, "explain", lambda check: explain.explain(image, detector, method, grid, check=check),
+                   {"detector": detector, "method": method, "grid": grid})
 
 
+@router.post("/regions", status_code=202)
+async def start_region_scan(
+    file: UploadFile = File(...),
+    detectors: str = Form(...),
+    density: str = Form("coarse"),
+    user: User = Depends(current_user),
+):
+    chosen = list(dict.fromkeys(d.strip() for d in detectors.split(",") if d.strip()))
+    if not chosen or len(chosen) > regions.MAX_DETECTORS or any(d not in explain.SUPPORT for d in chosen):
+        raise HTTPException(status_code=400, detail="Choose 1 to 3 of: detectra, smaug, univfd.")
+    if density not in regions.DENSITIES:
+        raise HTTPException(status_code=400, detail=f"Density must be one of {list(regions.DENSITIES)}.")
+    image = await _read_image(file)
+    scorers = {d: explain.production_scorer(d) for d in chosen}
+    return _submit(user, "regions", lambda check: regions.scan(image, scorers, density, check),
+                   {"detectors": chosen, "density": density})
+
+
+@router.get("/jobs/{job_id}")
 @router.get("/explain/{job_id}")
-async def explanation_status(job_id: str, user: User = Depends(current_user)):
-    with _jobs_lock:
-        job = _jobs.get(job_id)
-        if not job or job["owner"] != _owner(user):
-            raise HTTPException(status_code=404, detail="Explanation not found.")
-        return {k: v for k, v in job.items() if k not in ("owner", "created")}
+async def job_status(job_id: str, user: User = Depends(current_user)):
+    job = jobs.get(_owner(user), job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Analysis not found or expired.")
+    return job

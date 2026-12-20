@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  CHART_METRICS, METHOD_COLORS, METHOD_LABELS, confidenceText, disagreementText, experimentCsv, explanationText, heatmapPeaks, metricRows, robustnessCsv, robustnessRows, stabilitySummary,
+  CHART_METRICS, METHOD_COLORS, METHOD_LABELS, boxPosition, disagreementText, rankedPatches, regionFindings, scoreText, experimentCsv, explanationText, heatmapPeaks, metricRows, robustnessCsv, robustnessRows, stabilitySummary,
 } from '../src/api/researchFormat.js';
 
 const cm = { tp: 2, fp: 1, tn: 1, fn: 1 };
@@ -102,10 +102,10 @@ const occl = (name, key, score, values) => ({ detector: key, detector_name: name
   prediction: score >= 0.5 ? 'ai' : 'real', heatmap: { rows: 3, cols: 3, values, box: [0, 0, 1, 1] } });
 const flat = [[0, 0, 0], [0, 0.01, 0], [0, 0, 0]];
 
-test('confidence wording follows the distance from the 50% threshold', () => {
-  assert.match(confidenceText(0.55), /slightly.*AI-generated/);
-  assert.match(confidenceText(0.25), /moderately.*authentic/);
-  assert.match(confidenceText(0.97), /strongly.*AI-generated/);
+test('score wording is relative to the threshold and never claims calibrated confidence', () => {
+  assert.match(scoreText(0.55), /55\.0%, 5\.0 points above the 50% threshold.*AI-generated \(near the threshold/);
+  assert.match(scoreText(0.25), /25\.0%, 25\.0 points below.*authentic$/);
+  for (const v of [0.02, 0.5, 0.97]) assert.doesNotMatch(scoreText(v), /confiden|probab|reliab|certain/i);
 });
 
 test('explanations name the strongest region and never claim manipulation', () => {
@@ -126,4 +126,33 @@ test('disagreement text reports the split and the production vote only with all 
   assert.doesNotMatch(disagreementText({ a, b }), /majority/);
   assert.match(disagreementText({ a, b, c }), /disagree.*majority vote \(2 of 3\) would report AI-generated/);
   assert.match(disagreementText({ a, c }), /agree: AI-generated/);
+});
+
+// MOCK region scan (invented numbers).
+const SCAN = {
+  threshold: 0.5,
+  whole: { detectra: 0.3, smaug: 0.2 },
+  patches: [
+    { box: [0, 0, 0.5, 0.5], scores: { detectra: 0.2, smaug: 0.1 }, flagged_by: [] },
+    { box: [0.5, 0, 1, 0.5], scores: { detectra: 0.8, smaug: 0.3 }, flagged_by: ['detectra'] },
+    { box: [0.25, 0.5, 0.75, 1], scores: { detectra: 0.25, smaug: 0.22 }, flagged_by: [] },
+  ],
+  findings: {
+    patches: 3, patches_all_detectors_above: 0, patches_detectors_disagree: 1, any_regional_signal: true,
+    detectors: {
+      detectra: { whole: 0.3, max: 0.8, max_patch: 1, min: 0.2, spread: 0.6, patches_above: 1, regional_signal: true },
+      smaug: { whole: 0.2, max: 0.3, max_patch: 1, min: 0.1, spread: 0.2, patches_above: 0, regional_signal: false },
+    },
+  },
+};
+
+test('region findings report the regional signal and disagreement without claiming manipulation', () => {
+  assert.equal(boxPosition([0.5, 0, 1, 0.5]), 'top right');
+  assert.equal(boxPosition([0.3, 0.3, 0.7, 0.7]), 'centre');
+  const lines = regionFindings(SCAN, { detectra: 'D', smaug: 'S' });
+  assert.match(lines[0], /^D: whole image 30\.0%.*highest in the top right.*1 of 3 patches.*Regional AI signal/);
+  assert.doesNotMatch(lines[1], /Regional AI signal/);
+  assert.match(lines[2], /disagree on 1 of 3 patches/);
+  assert.match(lines.at(-1), /not a confirmed manipulated region/);
+  assert.deepEqual(rankedPatches(SCAN).map((p) => p.index), [1, 2, 0]); // by each patch's highest score
 });

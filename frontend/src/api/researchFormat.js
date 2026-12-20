@@ -161,13 +161,18 @@ export function robustnessCsv(experiment) {
 
 // ---------- Phase 5: explainability (plain-language text; pure, unit-tested) ----------
 
-export function confidenceText(score) {
-  if (score === null || score === undefined) return 'no score';
-  const side = score >= 0.5 ? 'AI-generated' : 'authentic';
-  const distance = Math.abs(score - 0.5);
-  const strength = distance < 0.1 ? 'only slightly (close to the 50% threshold, low confidence)'
-    : distance < 0.3 ? 'moderately' : 'strongly';
-  return `leans ${strength} towards ${side} (AI probability ${(score * 100).toFixed(1)}%)`;
+/**
+ * Honest wording for a detector score: the raw 0-1 output against the 0.5 decision threshold. These scores are not
+ * calibrated probabilities, so the text never calls the distance from 0.5 "confidence" or reliability.
+ */
+export function scoreText(score) {
+  if (score === null || score === undefined) return 'returned no score';
+  const pct = (score * 100).toFixed(1);
+  const gap = Math.abs(score - 0.5) * 100;
+  const side = score >= 0.5 ? 'above' : 'below';
+  const verdict = score >= 0.5 ? 'AI-generated' : 'authentic';
+  const near = gap < 10 ? ' (near the threshold, so small changes to the image could flip it)' : '';
+  return `scored ${pct}%, ${gap.toFixed(1)} points ${side} the 50% threshold, so it answers ${verdict}${near}`;
 }
 
 const position = (r, c, rows, cols) => {
@@ -190,7 +195,7 @@ export function heatmapPeaks(heatmap) {
 /** Plain-language summary of one explanation result. */
 export function explanationText(result) {
   const h = result.heatmap;
-  const lines = [`${result.detector_name} ${confidenceText(result.ai_score)}.`];
+  const lines = [`${result.detector_name} ${scoreText(result.ai_score)}.`];
   const { up, down, maxAbs } = heatmapPeaks(h);
   if (result.method === 'occlusion') {
     if (maxAbs < 0.02) {
@@ -220,4 +225,46 @@ export function disagreementText(results) {
   let text = `The detectors disagree: ${ai.join(' and ')} lean${ai.length === 1 ? 's' : ''} AI-generated, ${real.join(' and ')} lean${real.length === 1 ? 's' : ''} authentic.`;
   if (byDetector.length === 3) text += ` The production majority vote (2 of 3) would report ${ai.length >= 2 ? 'AI-generated' : 'authentic'}.`;
   return `${text} Comparing their heatmaps shows which parts of the image each model relied on.`;
+}
+
+// ---------- Phase 6: region scan findings (plain language; pure, unit-tested) ----------
+
+export function boxPosition([l, t, r, b]) {
+  const cx = (l + r) / 2;
+  const cy = (t + b) / 2;
+  const v = cy < 0.4 ? 'top' : cy > 0.6 ? 'bottom' : '';
+  const h = cx < 0.4 ? 'left' : cx > 0.6 ? 'right' : '';
+  return `${v} ${h}`.trim() || 'centre';
+}
+
+/** Overall findings of a region scan, as sentences. Never states that a region was manipulated. */
+export function regionFindings(scan, names = METHOD_LABELS) {
+  const f = scan.findings;
+  const lines = [];
+  Object.entries(f.detectors).forEach(([det, d]) => {
+    const name = names[det] || det;
+    const where = boxPosition(scan.patches[d.max_patch].box);
+    let line = `${name}: whole image ${(d.whole * 100).toFixed(1)}%; patches from ${(d.min * 100).toFixed(1)}% to ${(d.max * 100).toFixed(1)}% `
+      + `(highest in the ${where}); ${d.patches_above} of ${f.patches} patches at or above the 50% threshold.`;
+    if (d.regional_signal) line += ' Regional AI signal: some patches score above the threshold although the whole image does not.';
+    else if (d.spread < 0.15) line += ' Scores are similar across the image (no region stands out).';
+    lines.push(line);
+  });
+  if (f.patches_detectors_disagree !== null && f.patches_detectors_disagree !== undefined) {
+    lines.push(f.patches_detectors_disagree === 0
+      ? `The detectors agree on every patch (${f.patches_all_detectors_above} flagged by all).`
+      : `The detectors disagree on ${f.patches_detectors_disagree} of ${f.patches} patches; ${f.patches_all_detectors_above} are flagged by all of them.`);
+  }
+  lines.push(f.any_regional_signal
+    ? 'Overall: a regional AI signal worth inspecting. This is not a confirmed manipulated region; localisation accuracy has not been validated.'
+    : 'Overall: no regional AI signal beyond the whole-image result. This does not prove the image is unedited.');
+  return lines;
+}
+
+/** Patches ordered by their highest detector score (for the regional score table). */
+export function rankedPatches(scan, limit = 8) {
+  return scan.patches
+    .map((p, index) => ({ index, ...p, top: Math.max(...Object.values(p.scores)) }))
+    .sort((a, b) => b.top - a.top)
+    .slice(0, limit);
 }
