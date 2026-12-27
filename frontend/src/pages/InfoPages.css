@@ -157,3 +157,4 @@
     grid-template-columns: 1fr;
   }
 }
+.info-notfound { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 0.5rem 0 2rem; }

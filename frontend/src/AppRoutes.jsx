@@ -10,6 +10,7 @@ import LegacyRedirect from './features/LegacyRedirect.jsx';
 // The landing page loads eagerly (it is the first thing most visitors see). Every other page is loaded on demand, so
 // the 3D landing page and the heavy verification tools do not slow each other down.
 const Login = lazyPage(() => import('./pages/Login.jsx'));
+const NotFound = lazyPage(() => import('./pages/NotFound.jsx'));
 const Register = lazyPage(() => import('./pages/Register.jsx'));
 const VerifyEmail = lazyPage(() => import('./pages/VerifyEmail.jsx'));
 const ForgotPassword = lazyPage(() => import('./pages/ForgotPassword.jsx'));
@@ -93,6 +94,7 @@ export default function AppRoutes() {
         <Route path="/digital-signature" element={<LegacyRedirect to="/verify/signature" />} />
         <Route path="/digital-signature/:recordId" element={<LegacyRedirect to="/verify/signature" />} />
         <Route path="/email" element={<LegacyRedirect to="/verify/email" />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
     </ErrorBoundary>
