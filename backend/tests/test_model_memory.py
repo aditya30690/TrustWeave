@@ -106,3 +106,24 @@ def test_low_memory_reports_the_model_unavailable_instead_of_crashing(monkeypatc
 def test_the_real_commit_reading_works_here():
     free = model_memory.available_commit_gb()
     assert free is None or free >= 0
+
+
+def test_an_idle_server_does_not_import_pytorch():
+    """PyTorch (~1 GB) is imported only when Smaug or UnivFD is first used, never by importing the app."""
+    import subprocess
+    import sys
+
+    code = "import sys, app.main; print('torch' in sys.modules, 'torchvision' in sys.modules)"
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=180, check=True)
+    assert out.stdout.strip().splitlines()[-1] == "False False"
+
+
+def test_univfd_preprocessing_is_unchanged_with_the_lazy_import():
+    from torchvision import transforms
+
+    from app.services.univfd_image_detector import UnivFDImageDetector
+
+    steps = UnivFDImageDetector().transform.transforms  # no weights are loaded
+    assert [type(s) for s in steps] == [transforms.CenterCrop, transforms.ToTensor, transforms.Normalize]
+    assert steps[0].size == (224, 224)
+    assert steps[2].mean == [0.48145466, 0.4578275, 0.40821073] and steps[2].std == [0.26862954, 0.26130258, 0.27577711]

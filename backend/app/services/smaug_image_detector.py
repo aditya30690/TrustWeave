@@ -6,8 +6,6 @@ import logging
 import threading
 from pathlib import Path
 
-import torch
-
 from app.services import model_memory
 from PIL import Image
 from huggingface_hub import snapshot_download
@@ -44,6 +42,8 @@ class SmaugImageDetector:
             import sys
             if model_path not in sys.path:
                 sys.path.insert(0, model_path)
+
+            import torch  # loaded only when Smaug is first used (keeps an idle server ~1 GB smaller)
 
             self.device = (
                 "cuda" if torch.cuda.is_available()

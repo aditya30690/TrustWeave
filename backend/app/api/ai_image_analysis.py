@@ -1,10 +1,10 @@
+import sys
 import hashlib
 import io
 import logging
 from pathlib import Path, PurePosixPath
 from typing import Annotated
 
-import torch
 from fastapi import APIRouter, File, HTTPException, UploadFile, Request, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from PIL import Image, ImageOps
@@ -35,6 +35,24 @@ from app.api.image_analysis import _save_report
 
 
 logger = logging.getLogger(__name__)
+
+
+# PyTorch is imported only when a PyTorch model (Smaug, UnivFD) is first used, so an idle server does not pay ~1 GB
+# for it. These two helpers keep the GPU out-of-memory handling exactly as before: whenever such an error can occur,
+# torch is already loaded; before that the placeholder never matches.
+class _TorchNotLoaded(Exception):
+    pass
+
+
+def _cuda_oom() -> type[BaseException]:
+    torch = sys.modules.get("torch")
+    return torch.cuda.OutOfMemoryError if torch is not None else _TorchNotLoaded
+
+
+def _empty_cuda_cache() -> None:
+    torch = sys.modules.get("torch")
+    if torch is not None:
+        torch.cuda.empty_cache()
 
 router = APIRouter(
     prefix="/api/ai-image",
@@ -209,8 +227,8 @@ def run_smaug(image):
             **result
         }
 
-    except torch.cuda.OutOfMemoryError:
-        torch.cuda.empty_cache()
+    except _cuda_oom():
+        _empty_cuda_cache()
 
         logger.exception(
             "Smaug ran out of GPU memory."
@@ -466,9 +484,9 @@ async def analyze_ai_image(
                 )
             ) from error
 
-        except torch.cuda.OutOfMemoryError as error:
+        except _cuda_oom() as error:
 
-            torch.cuda.empty_cache()
+            _empty_cuda_cache()
 
             logger.exception(
                 "Detectra ran out of GPU memory."

@@ -6,11 +6,9 @@ import sys
 import threading
 from pathlib import Path
 
-import torch
 
 from app.services import model_memory
 from PIL import Image
-from torchvision import transforms
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +28,8 @@ class UnivFDImageDetector:
         self.model = None
         self.device = "cpu"
         self.inference_lock = threading.Lock()
+
+        from torchvision import transforms  # PyTorch loads only when UnivFD is first used
 
         self.transform = transforms.Compose([
             transforms.CenterCrop(224),
@@ -61,6 +61,8 @@ class UnivFDImageDetector:
             from models import get_model
 
             self.model = get_model(BACKBONE)
+
+            import torch
 
             state_dict = torch.load(
                 CHECKPOINT_PATH,
@@ -95,6 +97,8 @@ class UnivFDImageDetector:
 
         image = image.convert("RGB")
         tensor = self.transform(image).unsqueeze(0).to(self.device)
+
+        import torch  # already loaded by load(); this only binds the name
 
         with self.inference_lock, torch.no_grad():
             logit = self.model(tensor)
