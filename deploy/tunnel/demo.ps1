@@ -258,6 +258,11 @@ function Test-TunnelHealth {
     return (Get-HttpStatus "https://$tunnelHost/health").Code -eq 200
 }
 
+function Test-Internet {
+    # True when Cloudflare's tunnel service name resolves (cheap; no request is sent to the service itself).
+    try { return [bool](Resolve-DnsName -Name 'api.trycloudflare.com' -DnsOnly -QuickTimeout -ErrorAction Stop) } catch { return $false }
+}
+
 function Watch-Demo {
     # Automatic recovery for the demo hosting. Checks every minute:
     #  - backend: process alive and local /health = 200; after 3 failed checks in a row it restarts the backend only
@@ -300,6 +305,10 @@ function Watch-Demo {
                         Write-WatchLog "Tunnel problem ($reason); waiting: the last new tunnel is less than 15 minutes old."
                     } elseif ($tunnelRestarts.Count -ge 4) {
                         Write-WatchLog "Tunnel problem ($reason); 4 new tunnels in 6 hours already, not opening another. Check the internet connection, then run restart-tunnel."
+                    } elseif (-not (Test-Internet)) {
+                        # Typical right after signing in: Wi-Fi is not connected yet. Not counted as an attempt, so the
+                        # tunnel opens as soon as the connection is up instead of after the 15-minute pause.
+                        Write-WatchLog "Tunnel problem ($reason); no internet connection yet, waiting."
                     } else {
                         Write-WatchLog "Opening a new tunnel: $reason."
                         $tunnelRestarts.Add($now)
