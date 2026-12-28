@@ -27,7 +27,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "https://sperm-extends-equations-mustang.trycloudflare.com/api/$1",
+      "dest": "https://collecting-moments-myself-rochester.trycloudflare.com/api/$1",
       "transforms": [
         {
           "type": "request.headers",
@@ -40,7 +40,7 @@
     },
     {
       "src": "/health(/.*)?",
-      "dest": "https://sperm-extends-equations-mustang.trycloudflare.com/health$1",
+      "dest": "https://collecting-moments-myself-rochester.trycloudflare.com/health$1",
       "transforms": [
         {
           "type": "request.headers",
