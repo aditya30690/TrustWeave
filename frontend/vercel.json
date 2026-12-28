@@ -27,7 +27,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "https://burlington-abstracts-violation-fitted.trycloudflare.com/api/$1",
+      "dest": "https://varied-hanging-men-calcium.trycloudflare.com/api/$1",
       "transforms": [
         {
           "type": "request.headers",
@@ -40,7 +40,7 @@
     },
     {
       "src": "/health(/.*)?",
-      "dest": "https://burlington-abstracts-violation-fitted.trycloudflare.com/health$1",
+      "dest": "https://varied-hanging-men-calcium.trycloudflare.com/health$1",
       "transforms": [
         {
           "type": "request.headers",
