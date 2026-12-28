@@ -127,3 +127,71 @@ def test_univfd_preprocessing_is_unchanged_with_the_lazy_import():
     assert [type(s) for s in steps] == [transforms.CenterCrop, transforms.ToTensor, transforms.Normalize]
     assert steps[0].size == (224, 224)
     assert steps[2].mean == [0.48145466, 0.4578275, 0.40821073] and steps[2].std == [0.26862954, 0.26130258, 0.27577711]
+
+
+def test_openblas_uses_one_thread_by_default_but_an_explicit_value_wins():
+    """numpy's OpenBLAS commits ~30 MB per thread at import (0.47 GB on 16 threads); the app needs no big BLAS work."""
+    import os
+    import subprocess
+    import sys
+
+    code = "import os, app, numpy; print(os.environ['OPENBLAS_NUM_THREADS'])"
+    env = {k: v for k, v in os.environ.items() if k != "OPENBLAS_NUM_THREADS"}
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120, check=True, env=env)
+    assert out.stdout.strip().splitlines()[-1] == "1"
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120, check=True,
+                         env={**env, "OPENBLAS_NUM_THREADS": "4"})
+    assert out.stdout.strip().splitlines()[-1] == "4"
+
+
+def test_releasing_the_clip_text_encoder_leaves_image_features_bit_identical():
+    import sys
+
+    import torch
+
+    from app.services.univfd_image_detector import UNIVFD_ROOT, drop_text_encoder
+
+    if str(UNIVFD_ROOT) not in sys.path:
+        sys.path.insert(0, str(UNIVFD_ROOT))
+    from models.clip.model import CLIP
+
+    torch.manual_seed(0)
+    clip = CLIP(embed_dim=16, image_resolution=32, vision_layers=2, vision_width=64, vision_patch_size=8,
+                context_length=8, vocab_size=50, transformer_width=32, transformer_heads=4, transformer_layers=2).eval()
+    clip.float()
+    image = torch.rand(2, 3, 32, 32)
+    with torch.no_grad():
+        before = clip.encode_image(image)
+    total = sum(p.numel() for p in clip.parameters())
+    text = (sum(p.numel() for m in (clip.transformer, clip.token_embedding, clip.ln_final) for p in m.parameters())
+            + clip.positional_embedding.numel() + clip.text_projection.numel())
+    assert drop_text_encoder(clip) == text
+    assert sum(p.numel() for p in clip.parameters()) == total - text
+    with torch.no_grad():
+        assert torch.equal(clip.encode_image(image), before)
+
+
+@pytest.mark.real_models  # needs the real load(); it never reaches the weights (see the guard stub)
+@pytest.mark.parametrize("module, model", [("smaug_image_detector", "Smaug"), ("univfd_image_detector", "UnivFD")])
+def test_the_memory_guard_is_checked_again_after_pytorch_is_imported(monkeypatch, tmp_path, module, model):
+    """Importing PyTorch commits ~1.2 GB, so the model-load headroom must also hold after that import."""
+    import importlib
+    import sys
+
+    detector = importlib.import_module(f"app.services.{module}")
+    seen = []
+
+    def guard(name, *args, **kwargs):
+        seen.append((name, "torch" in sys.modules))
+        if len(seen) == 2:
+            raise model_memory.InsufficientMemoryError("stop before loading weights")
+
+    monkeypatch.setattr(model_memory, "require_headroom", guard)
+    monkeypatch.setattr(detector, "snapshot_download", lambda **kw: str(tmp_path), raising=False)
+    if hasattr(detector, "CHECKPOINT_PATH"):
+        (tmp_path / "fc.pth").write_bytes(b"")
+        monkeypatch.setattr(detector, "CHECKPOINT_PATH", tmp_path / "fc.pth")
+    cls = next(v for k, v in vars(detector).items() if k.endswith("ImageDetector") and isinstance(v, type))
+    with pytest.raises(model_memory.InsufficientMemoryError):
+        cls().load()  # real load code; the stub guard stops it at the second check, before any weights are read
+    assert [name for name, _ in seen] == [model, model] and seen[1][1] is True

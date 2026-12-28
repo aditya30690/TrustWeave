@@ -69,9 +69,25 @@ prediction changes), which independently confirms the earlier Detectra-only resu
 
 | Item | Blocker | Need |
 |---|---|---|
-| Smaug pass (600 answers) | free commit memory | ≥ 4.8 GB free (guard 3.0 GB + ≈1.8 GB PyTorch start-up). Measured 4.4–4.5 GB → short ≈0.3–0.4 GB |
-| UnivFD pass (600 answers) | free commit memory | ≥ 5.8 GB free (guard 4.0 GB + ≈1.8 GB). Short ≈1.3–1.4 GB |
+| Smaug pass (600 answers) | free commit memory | ≥ 4.8 GB free. Measured 3.6 GB at the last check (28 Dec, 19:00) → **short 1.2 GB** |
+| UnivFD pass (600 answers) | free commit memory | ≥ 5.6 GB free → **short 2.0 GB** |
 | 3-detector comparison, majority vote, mean / confidence-weighted / adaptive logistic fusion, multi-detector robustness | needs both passes | produced automatically by the runner's final step (no model load) |
+
+**How the requirement is derived (measured 2026-12-28, no model loaded):** evaluator process 0.09 GB + PyTorch
+start-up (import 1.20 GB, torchvision 0.08 GB, CUDA context 0.22 GB for Smaug) + the production load headroom
+(Smaug 3.0 GB, UnivFD 4.0 GB; now re-checked after PyTorch is imported) + 0.2 GB margin.
+
+**Memory optimisations (outputs unchanged):**
+- numpy's OpenBLAS reserved ~30 MB per CPU thread at import (0.47 GB on 16 threads) in every Python process. The
+  default is now one thread (`app/__init__.py`; an explicit `OPENBLAS_NUM_THREADS` still wins). The app's BLAS
+  calls (32×32 DCT, `np.corrcoef`) gave bit-identical results with 1 and 16 threads, and a Detectra re-run matched
+  the cache exactly. Idle backend 0.66 → 0.18 GB; evaluator 0.56 → 0.09 GB.
+- UnivFD releases CLIP's text encoder after loading (~123 M parameters, ~0.49 GB in float32). It only uses
+  `encode_image`, so its scores are bit-identical (tested on a small CLIP).
+- The headroom guard now runs again after `import torch` (~1.2 GB), so it reflects the memory left for the model.
+- What limits the laptop: 15.4 GB RAM, a 29.6 GB commit limit (system-managed pagefile, not changed). The largest
+  users at the last check were Chrome 5.4 GB, Lavender Studio (pythonw) 3.6 GB, VS Code 3.5 GB, Brave 1.4 GB and
+  WebView2 1.3 GB. None were stopped.
 
 To finish: close memory-heavy programs (e.g. browser windows, other Python apps) until the runner's check passes,
 then run `powershell -ExecutionPolicy Bypass -File E:\TrustWave\backend\scripts\run_phase8.ps1`. It resumes and

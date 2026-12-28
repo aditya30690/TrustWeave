@@ -11,8 +11,12 @@ $Backend = Split-Path $PSScriptRoot -Parent
 $Python = Join-Path $Backend '.venv\Scripts\python.exe'
 $Manifest = 'E:/TrustWave/datasets/commfor_pilot/manifest.csv'
 $Cache = 'E:/TrustWave/temp/eval_cache'
-# Model need (production guard) + about 1.8 GB for PyTorch/CUDA start-up in a fresh process.
-$Need = @{ detectra = 1.5; smaug = 4.8; univfd = 5.8 }  # Detectra (ONNX) has no PyTorch start-up
+# Free commit memory needed before a pass starts, measured 2026-12-28 on this laptop (no model loaded):
+#   evaluator process 0.09 GB (numpy's OpenBLAS limited to one thread; was 0.56 GB)
+#   + PyTorch start-up: import 1.20 GB, + torchvision 0.08, + CUDA context 0.22 (Smaug runs on the GPU)
+#   + the production load headroom (model_memory: Smaug 3.0 GB, UnivFD 4.0 GB), re-checked after PyTorch loads
+#   + 0.2 GB margin.  Smaug 0.09+1.50+3.0+0.2 = 4.8;  UnivFD 0.09+1.28+4.0+0.2 = 5.6;  Detectra (ONNX) 1.5.
+$Need = @{ detectra = 1.5; smaug = 4.8; univfd = 5.6 }
 
 function Get-FreeCommitGB { [math]::Round((Get-CimInstance Win32_OperatingSystem).FreeVirtualMemory / 1MB, 1) }
 

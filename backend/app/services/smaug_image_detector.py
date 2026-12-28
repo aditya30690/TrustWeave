@@ -45,6 +45,10 @@ class SmaugImageDetector:
 
             import torch  # loaded only when Smaug is first used (keeps an idle server ~1 GB smaller)
 
+            # Importing PyTorch itself commits ~1.2 GB (CUDA build), so check again: the headroom figure is for the
+            # model load, which comes after this.
+            model_memory.require_headroom("Smaug")
+
             self.device = (
                 "cuda" if torch.cuda.is_available()
                 else "mps" if torch.backends.mps.is_available()

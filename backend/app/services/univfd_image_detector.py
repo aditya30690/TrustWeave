@@ -23,6 +23,24 @@ _detector = None
 _detector_lock = threading.Lock()
 
 
+def drop_text_encoder(clip_model) -> int:
+    """UnivFD classifies CLIP *image* features only (encode_image -> linear layer), so CLIP's text transformer
+    (~123 M parameters, ~0.49 GB in float32 for ViT-L/14) is never used. Releasing it after loading leaves the
+    image path, and therefore every score, bit-identical. Returns the number of parameters released."""
+    released = 0
+    for name in ("transformer", "token_embedding", "ln_final"):
+        module = getattr(clip_model, name, None)
+        if module is not None:
+            released += sum(p.numel() for p in module.parameters())
+            setattr(clip_model, name, None)
+    for name in ("positional_embedding", "text_projection"):
+        param = getattr(clip_model, name, None)
+        if param is not None:
+            released += param.numel()
+            setattr(clip_model, name, None)
+    return released
+
+
 class UnivFDImageDetector:
     def __init__(self):
         self.model = None
@@ -58,11 +76,14 @@ class UnivFDImageDetector:
             if str(UNIVFD_ROOT) not in sys.path:
                 sys.path.insert(0, str(UNIVFD_ROOT))
 
+            import torch  # ~1.2 GB of commit on first import, so the headroom is checked again after it
+
+            model_memory.require_headroom("UnivFD")
+
             from models import get_model
 
             self.model = get_model(BACKBONE)
-
-            import torch
+            drop_text_encoder(self.model.model)
 
             state_dict = torch.load(
                 CHECKPOINT_PATH,
