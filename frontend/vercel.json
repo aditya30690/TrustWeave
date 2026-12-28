@@ -27,7 +27,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "https://collecting-moments-myself-rochester.trycloudflare.com/api/$1",
+      "dest": "https://burlington-abstracts-violation-fitted.trycloudflare.com/api/$1",
       "transforms": [
         {
           "type": "request.headers",
@@ -40,7 +40,7 @@
     },
     {
       "src": "/health(/.*)?",
-      "dest": "https://collecting-moments-myself-rochester.trycloudflare.com/health$1",
+      "dest": "https://burlington-abstracts-violation-fitted.trycloudflare.com/health$1",
       "transforms": [
         {
           "type": "request.headers",
