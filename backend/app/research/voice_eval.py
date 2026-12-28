@@ -31,6 +31,7 @@ from pathlib import Path
 
 from app.research.evaluate import RESULTS_DIR, dataset_fingerprint, environment, save
 from app.research.metrics import binary_metrics
+from app.research.statistical import experiment_statistics
 
 URL = "https://huggingface.co/datasets/mueller91/In-The-Wild/resolve/main/release_in_the_wild.zip"
 SEED = 20261221
@@ -141,6 +142,7 @@ def run(rows: list[dict], analyse, name: str, dataset: dict, models: dict) -> di
         "models": models, "environment": environment(),
         "metrics": {"voiceguard": binary_metrics(truths, [s["voiceguard"]["prediction"] for s in samples],
                                                  [s["voiceguard"]["ms"] for s in samples])},
+        "statistics": experiment_statistics(samples, ["voiceguard"]),
         "samples": samples,
     }
 

@@ -35,7 +35,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
-from app.research import fusion, robustness
+from app.research import fusion, robustness, statistical
 from app.research.metrics import LABELS, binary_metrics
 
 RESULTS_DIR = Path(__file__).resolve().parents[2] / "research_results"
@@ -269,9 +269,11 @@ def analyse(image, detectors: dict[str, Callable]) -> dict:
 
 
 def _add_fusion(entries: list[dict], adaptive: fusion.AdaptiveFusion) -> None:
-    for entry, fused in zip(entries, fusion.fuse(entries, adaptive)):
+    for entry, fused, probabilities in zip(entries, fusion.fuse(entries, adaptive), fusion.fused_scores(entries, adaptive)):
         for method, prediction in fused.items():
             entry[method] = {"prediction": prediction, "ms": entry["majority_vote"]["ms"]}
+            if method in probabilities:  # fused AI probability, for ROC/PR and calibration
+                entry[method]["score"] = probabilities[method]
 
 
 def _metrics(entries: list[dict]) -> dict:
@@ -344,6 +346,7 @@ def run_experiment(
         "positive_class": "ai",
         "metrics": _metrics(samples),
         "fusion": fusion.describe(adaptive),
+        "statistics": statistical.experiment_statistics(samples, list(METHODS), seed=seed),
         "samples": samples,
     }
     if transforms:
@@ -363,6 +366,10 @@ def _mark_incomplete(result: dict) -> None:
     result["metrics"] = keep(result["metrics"])
     result.pop("fusion", None)
     result["samples"] = [keep(s) | {"file": s["file"], "label": s["label"]} for s in result["samples"]]
+    if result.get("statistics"):  # recomputed for the methods that ran (McNemar pairs and Holm adjustment change)
+        result["statistics"] = statistical.experiment_statistics(
+            result["samples"], list(result["metrics"]), seed=result["statistics"]["seed"],
+            resamples=result["statistics"]["resamples"])
     for entry in (result.get("robustness") or {}).get("results", {}).values():
         for field in ("metrics", "degradation", "prediction_change_rate", "mean_abs_score_shift"):
             entry[field] = keep(entry[field])

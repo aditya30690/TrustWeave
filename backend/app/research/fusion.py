@@ -47,6 +47,12 @@ def mean_probability(scores: list[float | None]) -> str:
     return "ai" if sum(present) / len(present) >= THRESHOLD else "real"
 
 
+def mean_score(scores: list[float | None]) -> float | None:
+    """The mean_probability method's fused AI probability (None if no detector answered)."""
+    present = [s for s in scores if s is not None]
+    return sum(present) / len(present) if present else None
+
+
 def confidence_weighted(scores: list[float | None]) -> str:
     total = sum((1 if s >= THRESHOLD else -1) * abs(s - THRESHOLD) for s in scores if s is not None)
     if not any(s is not None for s in scores) or total == 0:
@@ -130,6 +136,12 @@ class AdaptiveFusion:
             return "abstain"
         return predict_logistic(self.fold_weights[self.folds[index]], scores)[0]
 
+    def probability(self, index: int, scores: list[float | None]) -> float | None:
+        """Out-of-fold AI probability for sample `index` (the same model and value `predict` thresholds)."""
+        if not self.available:
+            return None
+        return predict_logistic(self.fold_weights[self.folds[index]], scores)[1]
+
     def summary(self) -> dict:
         if not self.available:
             return {"available": False, "reason": "needs at least 2 images of each class for cross-validation"}
@@ -156,6 +168,13 @@ def fuse(samples: list[dict], adaptive: AdaptiveFusion | None = None) -> list[di
             "adaptive_logistic": adaptive.predict(index, scores),
         })
     return out
+
+
+def fused_scores(samples: list[dict], adaptive: AdaptiveFusion) -> list[dict[str, float | None]]:
+    """The fused AI probabilities behind the predictions of `fuse` (confidence_weighted is a weighted vote and has
+    no probability). Used only for the statistical evaluation (ROC/PR, calibration)."""
+    return [{"mean_probability": mean_score(_scores(s)), "adaptive_logistic": adaptive.probability(i, _scores(s))}
+            for i, s in enumerate(samples)]
 
 
 def describe(adaptive: AdaptiveFusion) -> dict:

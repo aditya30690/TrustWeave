@@ -28,6 +28,31 @@ k-fold cross-validation, so no image is scored by a model fitted on it.
 ### VoiceGuard (AASIST), voice pilot (40 clips) — `research_results/20261220T205714Z-ea99af62.json`
 - Accuracy 62.5%, precision 60%, recall 75%, F1 66.7%, specificity 50% (TP 15, FP 10, TN 10, FN 5). Median 133 ms.
 
+### Statistical evaluation of the existing pilot results (P8.3, computed 2026-12-28)
+Computed read-only from the per-sample scores recorded in the two result files (no model run; the files are
+unchanged). 95 % percentile-bootstrap intervals, 2000 resamples, seed 20261220. Definitions:
+`docs/research/STATISTICS.md`.
+
+| Metric | Detectra (60 images) | VoiceGuard (40 clips) |
+|---|---|---|
+| ROC-AUC | 0.899 [0.806, 0.963] | 0.633 [0.453, 0.795] |
+| PR-AUC (average precision) | 0.924 [0.848, 0.974] | 0.621 [0.430, 0.826] |
+| Brier score | 0.146 [0.081, 0.225] | 0.318 [0.197, 0.438] |
+| ECE (10 bins) / MCE | 0.128 [0.081, 0.239] / 0.656 | 0.283 [0.182, 0.461] / 0.518 |
+| Accuracy | 78.3 % [66.7, 88.3] | 62.5 % [47.5, 77.5] |
+| Precision | 79.3 % [63.2, 92.9] | 60.0 % [40.0, 79.2] |
+| Recall | 76.7 % [60.7, 91.3] | 75.0 % [53.3, 93.3] |
+| F1 | 78.0 % [64.3, 88.5] | 66.7 % [48.8, 80.0] |
+| Specificity | 80.0 % [65.4, 93.6] | 50.0 % [28.6, 72.2] |
+
+Reading: Detectra ranks AI above real images well (AUC ≈ 0.90), better than its 78 % accuracy at the fixed 0.5
+threshold suggests, but its probabilities are over-confident: most scores sit near 0 or 1 (19 images below 0.1, 22 above 0.9). Of the 19 scored below 0.1, 3 (16 %) were AI images. The largest gap (MCE 0.66) is a bin of only 4 images with a mean probability of 0.66, none of which were AI. VoiceGuard's AUC
+interval includes 0.5 at its lower end (0.45), so on this pilot it is not clearly better than chance at ranking.
+The intervals are wide because the pilots are small. The point estimates match the previously reported metrics
+exactly, and both AUCs were cross-checked by brute-force pair counting.
+**McNemar tests need at least two methods on the same samples, so none exist yet.** The image pilot has only
+Detectra (Smaug/UnivFD pending), and the voice pilot has a single model.
+
 ### Validation studies — `research_results/validation/`
 - **Lip-sync (GRID, 36 videos):** shifted audio flagged 21/24 (direction correct 18/24); swapped audio 6/6 not
   read as consistent; aligned videos falsely flagged 3/6.
@@ -71,7 +96,7 @@ prediction changes), which independently confirms the earlier Detectra-only resu
 |---|---|---|
 | Smaug pass (600 answers) | free commit memory | ≥ 4.8 GB free. Measured 3.6 GB at the last check (28 Dec, 19:00) → **short 1.2 GB** |
 | UnivFD pass (600 answers) | free commit memory | ≥ 5.6 GB free → **short 2.0 GB** |
-| 3-detector comparison, majority vote, mean / confidence-weighted / adaptive logistic fusion, multi-detector robustness | needs both passes | produced automatically by the runner's final step (no model load) |
+| 3-detector comparison, majority vote, mean / confidence-weighted / adaptive logistic fusion, multi-detector robustness; their AUC/PR-AUC/Brier/ECE with CIs and McNemar tests between all methods | needs both passes | produced automatically by the runner's final step (no model load) |
 
 **How the requirement is derived (measured 2026-12-28, no model loaded):** evaluator process 0.09 GB + PyTorch
 start-up (import 1.20 GB, torchvision 0.08 GB, CUDA context 0.22 GB for Smaug) + the production load headroom
