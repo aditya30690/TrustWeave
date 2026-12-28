@@ -1,0 +1,82 @@
+# Phase 8 — Scientific evaluation and validation (status 2026-12-28)
+
+**Status: INCOMPLETE.** Detectra and VoiceGuard have genuine pilot results. Smaug and UnivFD have not been
+evaluated yet because the laptop does not have enough free memory, so the three-detector comparison, majority
+voting, fusion and multi-detector robustness results do not exist yet. The numbers below are the only measured
+results; none of them are estimates.
+
+## 1. Datasets (small, balanced pilots; legally accessible)
+
+| Pilot | Source and licence | Size | Sampling |
+|---|---|---|---|
+| Image | OwensLab/CommunityForensics-Eval (CompEval), CC BY-NC-SA 4.0, fetched through the Hugging Face rows API | 30 real + 30 AI (199 MB, `datasets/commfor_pilot`) | seed 20261221; at most 3 AI images per generator, 10 per real source; provenance in `sources.csv` |
+| Voice | In-the-Wild audio deepfake dataset (HTTP range reads of single clips) | 20 bona fide + 20 spoof (`datasets/itw_pilot`) | seeded, balanced |
+| Lip-sync | GRID audio-visual corpus, speakers s1–s6 | 36 videos (`datasets/grid_pilot`) | aligned, shifted and swapped-audio variants made in memory |
+
+Leakage control: detectors are pretrained and never fitted on the pilots. Adaptive logistic fusion uses stratified
+k-fold cross-validation, so no image is scored by a model fitted on it.
+
+## 2. Results
+
+### Detectra-OpenFake, image pilot (60 images) — `research_results/20261220T212327Z-df46ce0d.json`
+- Accuracy 78.3%, precision 79.3%, recall 76.7%, F1 78.0%, specificity 80.0% (TP 23, FP 6, TN 24, FN 7).
+  Mean time 244 ms per image.
+- Robustness (quick set, 9 transforms): noise σ=15 → recall 40%; JPEG 30 → recall 56.7%; blur r=2 → specificity
+  60%; resize 50% → unchanged.
+- The file is marked *incomplete* (Smaug/UnivFD not run), so its vote and fusion rows are not valid comparisons.
+
+### VoiceGuard (AASIST), voice pilot (40 clips) — `research_results/20261220T205714Z-ea99af62.json`
+- Accuracy 62.5%, precision 60%, recall 75%, F1 66.7%, specificity 50% (TP 15, FP 10, TN 10, FN 5). Median 133 ms.
+
+### Validation studies — `research_results/validation/`
+- **Lip-sync (GRID, 36 videos):** shifted audio flagged 21/24 (direction correct 18/24); swapped audio 6/6 not
+  read as consistent; aligned videos falsely flagged 3/6.
+- **Manipulation regions (15 spliced + 15 unedited):** top patch covered the splice 13/15 (≈7 expected by
+  chance); regional signal in 9/15 spliced vs 3/15 unedited.
+- **Explainability deletion test (10 images):** removing the top cells beat random cells 7/10; blurring as the
+  deletion method confounded the test (scores sometimes rose), so this is weak evidence.
+
+## 3. Model versions and answer-cache integrity
+
+Each detector runs in its own process; answers are cached on disk (`temp/eval_cache/<detector>/<key>.json`). The
+key is the SHA-256 of the exact decoded pixels, so every transformed copy has its own key.
+
+- Every new answer records `_model` = `model_id@revision` (Hugging Face revision for Detectra and Smaug; SHA-256 of
+  the checkpoint for UnivFD).
+- An answer is reused **only** if its `_model` equals the current version. Unversioned or other-version answers are
+  never relabelled; they are recomputed.
+- `python -m app.research.evaluate --manifest … --robustness quick --cache … --verify-cache <detectors|none>`
+  recomputes all expected keys (60 images × (1 + 9 transforms) = 600) and reports per detector: present, missing,
+  unexpected, current, untrusted (unversioned / other version), and an optional spot check that re-runs the
+  detector on 5 cached inputs. Exit code 0 only when every detector is complete and the spot checks pass; 2 when
+  work remains.
+- `backend/scripts/run_phase8.ps1` runs this check first, recomputes missing/untrusted answers one detector at a
+  time (each behind a free-memory gate, plus the production memory guard inside the process), re-checks after each
+  pass, and builds the experiment only when all three detectors are complete.
+
+**Detectra cache history.** The original 600 answers had no version field. They were not relabelled: all 600 were
+recomputed with `s-gehring/detectra-openfake@c84565e5bf89…` on 2026-12-28 (originals kept in
+`temp/eval_cache_detectra_unversioned/`). Old and new answers are identical (max score difference 0.0, 0
+prediction changes), which independently confirms the earlier Detectra-only results.
+
+| Detector | Current-version answers | Missing | Untrusted | Unexpected |
+|---|---|---|---|---|
+| Detectra (`@c84565e5…`) | 600 / 600 | 0 | 0 | 0 |
+| Smaug (`@c7c95951…`) | 0 / 600 | 600 | 0 | 0 |
+| UnivFD (weights `4771007457…`) | 0 / 600 | 600 | 0 | 0 |
+
+## 4. Blocked and remaining work
+
+| Item | Blocker | Need |
+|---|---|---|
+| Smaug pass (600 answers) | free commit memory | ≥ 4.8 GB free (guard 3.0 GB + ≈1.8 GB PyTorch start-up). Measured 4.4–4.5 GB → short ≈0.3–0.4 GB |
+| UnivFD pass (600 answers) | free commit memory | ≥ 5.8 GB free (guard 4.0 GB + ≈1.8 GB). Short ≈1.3–1.4 GB |
+| 3-detector comparison, majority vote, mean / confidence-weighted / adaptive logistic fusion, multi-detector robustness | needs both passes | produced automatically by the runner's final step (no model load) |
+
+To finish: close memory-heavy programs (e.g. browser windows, other Python apps) until the runner's check passes,
+then run `powershell -ExecutionPolicy Bypass -File E:\TrustWave\backend\scripts\run_phase8.ps1`. It resumes and
+never skips the memory guards.
+
+## 5. Limitations
+Pilots are small (60 images, 40 clips, 36 videos), so confidence intervals are wide. Results are for these
+datasets only. They do not prove general accuracy, and no thresholds were tuned on them.

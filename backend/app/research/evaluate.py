@@ -24,6 +24,7 @@ import argparse
 import csv
 import hashlib
 import json
+import sys
 import platform
 import re
 import time
@@ -157,7 +158,19 @@ def production_detectors() -> dict[str, Callable]:
     return {"detectra": detectra, "smaug": prod.run_smaug, "univfd": prod.run_univfd, "vote": prod.get_consensus_prediction}
 
 
-def cached_detectors(detectors: dict[str, Callable], cache_dir: Path, only: set[str] | None = None) -> dict[str, Callable]:
+def cache_key(image) -> str:
+    """Identifies an image by its exact pixels (so each transformed copy has its own key)."""
+    return hashlib.sha256(f"{image.size}{image.mode}".encode() + image.tobytes()).hexdigest()
+
+
+def model_versions(models: dict) -> dict[str, str]:
+    """'model_id@revision-or-weights-hash' per detector, stored with every cached answer."""
+    return {k: f"{m.get('model_id')}@{m.get('revision') or m.get('weights_sha256')}" for k, m in models.items()
+            if k in fusion.DETECTORS}
+
+
+def cached_detectors(detectors: dict[str, Callable], cache_dir: Path, only: set[str] | None = None,
+                     versions: dict[str, str] | None = None) -> dict[str, Callable]:
     """Wraps each detector with an on-disk answer cache keyed by the image pixels (so transformed images get their
     own entries). With `only`, the other detectors are not called and report "not run in this pass"; running one
     detector per process and then all from the cache lets a low-memory machine evaluate every model. Only the
@@ -166,16 +179,20 @@ def cached_detectors(detectors: dict[str, Callable], cache_dir: Path, only: set[
 
     def wrap(name, fn):
         def call(image):
-            key = hashlib.sha256(f"{image.size}{image.mode}".encode() + image.tobytes()).hexdigest()
-            path = cache_dir / name / f"{key}.json"
+            path = cache_dir / name / f"{cache_key(image)}.json"
             if path.exists():
-                return json.loads(path.read_text(encoding="utf-8"))
+                answer = json.loads(path.read_text(encoding="utf-8"))
+                # An answer from another model version, or with no recorded version, is never reused: recomputed.
+                if not (versions and versions.get(name)) or answer.get("_model") == versions[name]:
+                    return answer
             if only is not None and name not in only:
                 return {"status": "error", "error": "not run in this pass"}
             started = time.perf_counter()
             raw = fn(image)
             answer = {k: raw.get(k) for k in ("status", "prediction", "ai_score", "error") if k in raw}
             answer["_ms"] = round((time.perf_counter() - started) * 1000, 2)
+            if versions and versions.get(name):
+                answer["_model"] = versions[name]
             if answer.get("status", "success") == "success":  # failures (e.g. low memory) are retried next pass
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(json.dumps(answer), encoding="utf-8")
@@ -183,6 +200,48 @@ def cached_detectors(detectors: dict[str, Callable], cache_dir: Path, only: set[
         return call
 
     return {**{k: wrap(k, v) for k, v in detectors.items() if k != "vote"}, "vote": detectors["vote"]}
+
+
+def verify_cache(rows, cache_dir: Path, transforms, seed: int, load_image, versions: dict[str, str],
+                 spot: dict[str, Callable] | None = None, spot_count: int = 5) -> dict:
+    """Checks the cache against the exact expected inputs: every image and every transformed copy (recomputed
+    pixel keys), per detector: present, missing, unexpected extra files, and the model versions recorded.
+    `spot` re-runs the given (loadable) detectors on a few cached inputs and compares the scores."""
+    expected, inputs = [], {}
+    for index, row in enumerate(rows):
+        image = load_image(row["path"])
+        for variant in [image] + [robustness.apply(t, image, seed=seed, index=index) for t in transforms or []]:
+            key = cache_key(variant)
+            expected.append(key)
+            if len(inputs) < spot_count:
+                inputs[key] = variant
+    want = set(expected)
+    report = {"expected": len(expected), "unique_expected": len(want), "detectors": {}}
+    for name in fusion.DETECTORS:
+        folder = cache_dir / name
+        have = {p.stem for p in folder.glob("*.json")} if folder.is_dir() else set()
+        models: dict[str, int] = {}
+        for key in have & want:
+            tag = json.loads((folder / f"{key}.json").read_text(encoding="utf-8")).get("_model") or "unrecorded"
+            models[tag] = models.get(tag, 0) + 1
+        current = models.get(versions.get(name), 0) if versions.get(name) else 0
+        report["detectors"][name] = {"present": len(have & want), "missing": len(want - have),
+                                     "current": current, "untrusted": len(have & want) - current,
+                                     "complete": current == len(want),
+                                     "unexpected": len(have - want), "models": models,
+                                     "current_model": versions.get(name)}
+    for name, fn in (spot or {}).items():
+        diffs = []
+        for key, image in inputs.items():
+            path = cache_dir / name / f"{key}.json"
+            if path.exists():
+                cached = json.loads(path.read_text(encoding="utf-8"))
+                fresh = fn(image)
+                diffs.append(abs(float(cached["ai_score"]) - float(fresh["ai_score"])))
+        worst = max(diffs) if diffs else None
+        report["detectors"][name]["spot_check"] = {"compared": len(diffs), "max_abs_score_diff": worst,
+                                                   "passed": bool(diffs) and worst <= 1e-6}
+    return report
 
 
 def _score(raw: dict) -> float | None:
@@ -336,6 +395,9 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=fusion.DEFAULT_SEED, help="seed for noise and cross-validation folds")
     parser.add_argument("--cache", type=Path, default=None, help="answer cache folder (lets each model run separately)")
     parser.add_argument("--only", default=None, help="with --cache: run only these detectors (comma list) and save nothing")
+    parser.add_argument("--verify-cache", default=None, metavar="SPOT",
+                        help="with --cache: check the cache against the expected inputs and model versions; SPOT is a "
+                             "comma list of detectors to re-run on a few cached inputs ('none' for no re-run)")
     args = parser.parse_args()
 
 
@@ -353,9 +415,17 @@ def main() -> None:
         "limit": args.limit, "fingerprint_sha256": dataset_fingerprint(rows, root),
     }
     transforms = robustness.select(args.robustness) if args.robustness else None
+    models = production_model_details()
+    versions = model_versions(models)
+    if args.verify_cache:
+        spot = {d: production_detectors()[d] for d in args.verify_cache.split(",") if d in fusion.DETECTORS}
+        report = verify_cache(rows, args.cache, transforms, args.seed, load_image, versions, spot)
+        report["ok"] = all(d["complete"] and d.get("spot_check", {}).get("passed", True) for d in report["detectors"].values())
+        print(json.dumps(report, indent=1))
+        sys.exit(0 if report["ok"] else 2)  # 2: answers missing, unversioned, from another version, or spot check failed
     detectors = production_detectors()
     if args.cache:
-        detectors = cached_detectors(detectors, args.cache, set(args.only.split(",")) if args.only else None)
+        detectors = cached_detectors(detectors, args.cache, set(args.only.split(",")) if args.only else None, versions)
     if args.only:  # a caching pass: fill the cache for these detectors, save no experiment
         for row in rows:
             image = load_image(row["path"])
@@ -365,7 +435,7 @@ def main() -> None:
         print(f"Cached {args.only} answers for {len(rows)} images in {args.cache}")
         return
     result = run_experiment(rows, detectors, load_image, args.name, dataset=dataset,
-                            models=production_model_details(), env=environment(), transforms=transforms, seed=args.seed)
+                            models=models, env=environment(), transforms=transforms, seed=args.seed)
     print(f"Saved {save(result)}")
 
 

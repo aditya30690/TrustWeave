@@ -372,29 +372,45 @@ Frontend (`frontend/.env.local` locally, Vercel project settings in production):
 
 ## Testing
 
-Results of the automated checks on the current code base (Windows 11, Python 3.13.5, Node 23.9):
+Automated checks on 2026-12-28 (Windows 11, Python 3.13, Node 23). Full details: [`docs/TESTING_REPORT.md`](docs/TESTING_REPORT.md).
 
 | Check | Command | Result |
 |---|---|---|
-| Backend unit and API tests | `cd backend && pytest tests -q` | **512 passed** |
-| Frontend logic tests (photo comparison, findings, PDF) | `node --test frontend/scripts/test-photo-compare.mjs` | **14 passed** |
-| 3D character geometry and morph validation | `node frontend/scripts/check-head-geometry.mjs <stripped.glb>` | **all checks passed** |
+| Backend unit and API tests | `cd backend && pytest tests -q` | **633 passed** |
+| Frontend tests | `cd frontend && npm test` | **55 passed** |
 | Linting | `cd frontend && npx eslint .` | **0 problems** |
-| Production build | `cd frontend && npm run build` | **succeeded** |
+| Production build + deployment guard | `cd frontend && npm run build` | **succeeded** |
 
-The backend tests use mocked databases and detectors, so they need no `.env`, network or model weights. These are
-software tests; they do not measure detection accuracy.
+Run pytest on `tests/` only: the backend root also holds manual model scripts that are not part of the suite. The
+backend tests use mocked databases and detectors, so they need no `.env`, network or model weights. These are
+software tests; they do not measure detection accuracy (see the research status below).
 
----
+## Research status
+
+Details: [`docs/research/RESEARCH_PROGRESS.md`](docs/research/RESEARCH_PROGRESS.md) and
+[`docs/research/PHASE8_REPORT.md`](docs/research/PHASE8_REPORT.md). Measured on small, balanced, legally accessible
+pilots:
+
+| Evaluation | Data | Result |
+|---|---|---|
+| Detectra-OpenFake | 30 real + 30 AI images (Community Forensics CompEval) | accuracy 78.3%, F1 78.0%, specificity 80.0% |
+| VoiceGuard (AASIST) | 20 bona fide + 20 spoof clips (In-the-Wild) | accuracy 62.5%, F1 66.7%, specificity 50% |
+| Lip-sync check | 36 GRID videos | shifted audio flagged 21/24; aligned falsely flagged 3/6 |
+| Manipulation regions | 15 spliced + 15 unedited | top patch on the splice 13/15 |
+
+**Incomplete:** Smaug and UnivFD have not been evaluated yet (not enough free memory on the development laptop),
+so the three-detector comparison, majority-vote, fusion and multi-detector robustness results do not exist yet.
+Cached answers carry the exact model version and are reused only for that version.
 
 ## Deployment
 
-The frontend deploys to **Vercel** with root directory `frontend` (configuration in
-[`frontend/vercel.json`](frontend/vercel.json)). The FastAPI backend, its AI models and the VoiceGuard service
-need a separate host with several GB of RAM. Step-by-step instructions, including the cookie and CORS settings a
-split deployment needs, are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
-
----
+The frontend is deployed on **Vercel** (root directory `frontend`, configuration in
+[`frontend/vercel.json`](frontend/vercel.json)). For the current **temporary demo**, the FastAPI backend, its models
+and VoiceGuard run on the developer's laptop. Vercel forwards `/api/*` through a free Cloudflare Quick Tunnel,
+and requests without the origin secret are rejected. A watchdog started at Windows sign-in restarts the backend and
+opens a new tunnel when needed (`deploy/tunnel/demo.ps1`; `disable-autostart.cmd` turns it off). **The live site's
+sign-in and analysis work only while the laptop is on and online.** This is not 24/7 hosting. Permanent hosting
+needs a server with roughly 8–16 GB RAM. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ## Research contributions
 
@@ -411,23 +427,25 @@ split deployment needs, are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ## Limitations
 
-- No scientific accuracy evaluation of the combined decisions has been completed yet; detector outputs can be wrong,
-  especially for generators, compressions or edits not represented in their training data.
-- Video analysis samples frames; it cannot reliably detect lip-sync, voice cloning or edits between sampled frames.
+- Evaluation so far uses small pilots (60 images, 40 clips, 36 videos). Smaug, UnivFD and the fused decisions are
+  not yet evaluated. Detector outputs can be wrong, especially for generators, compressions or edits that were not
+  in their training data. Measured weaknesses: heavy noise and strong JPEG compression lower Detectra's recall.
+- The lip-sync check is a heuristic (mouth motion vs speech energy). In the pilot it falsely flagged 3 of 6
+  aligned videos.
 - C2PA results depend on the file carrying Content Credentials; most files today carry none.
 - The payment check cannot confirm that a payment happened; OCR quality limits what can be read.
-- The models need substantial memory, which limits low-cost hosting.
-- Prototype security: not penetration-tested.
+- The models need substantial memory, so the demo backend runs on a laptop that must stay on.
+- Prototype security: not penetration-tested. Responsive layouts were reviewed in code; real-device testing is
+  pending.
 
 ## Future scope
 
-- Benchmark the ensemble on public datasets (e.g. GenImage, FaceForensics++, Celeb-DF, ASVspoof) with calibrated thresholds.
+- Complete the Smaug/UnivFD evaluation, then the fusion and robustness comparison; larger pilots with confidence
+  intervals, ROC/AUC and calibration.
 - Calibrated fusion of detector scores and per-detector reliability estimates.
 - Signing and embedding C2PA manifests for verified content, not only reading them.
-- Model quantisation or a managed inference service for cheaper deployment.
+- Model quantisation or a managed inference service for cheaper, permanent hosting.
 - Browser extension and mobile capture flow for verification at the point of sharing.
-
----
 
 ## Academic project details
 

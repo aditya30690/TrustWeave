@@ -117,3 +117,38 @@ def test_an_experiment_with_a_detector_that_never_answered_is_marked_incomplete(
     assert set(result["metrics"]) == {"detectra", "univfd"} and "fusion" not in result
     assert set(result["robustness"]["results"]["jpeg_70"]["metrics"]) == {"detectra", "univfd"}
     assert set(result["samples"][0]) == {"file", "label", "detectra", "univfd"}
+
+
+def test_cache_answers_are_tied_to_the_model_version_and_verified_by_exact_inputs(tmp_path):
+    calls = []
+
+    def det(image):
+        calls.append(1)
+        return {"status": "success", "prediction": "LIKELY_AUTHENTIC", "ai_score": 0.2}
+
+    base = {"detectra": det, "smaug": det, "univfd": det, "vote": lambda *a: "LIKELY_AUTHENTIC"}
+    image = Image.new("RGB", (64, 64), (1, 2, 3))
+    v1 = {"detectra": "m@1", "smaug": "s@1", "univfd": "u@1"}
+    evaluate.analyse(image, evaluate.cached_detectors(base, tmp_path, None, v1))
+    assert len(calls) == 3
+    evaluate.analyse(image, evaluate.cached_detectors(base, tmp_path, None, v1))
+    assert len(calls) == 3  # same versions: answers reused
+    evaluate.analyse(image, evaluate.cached_detectors(base, tmp_path, None, {**v1, "smaug": "s@2"}))
+    assert len(calls) == 4  # a new Smaug version is never served an old answer
+
+    (tmp_path / "img.png").write_bytes(b"")
+    rows = [{"path": "x", "label": "ai"}]
+    report = evaluate.verify_cache(rows, tmp_path, [], 1, lambda p: image, {**v1, "smaug": "s@2"}, {"detectra": det})
+    d = report["detectors"]
+    assert report["unique_expected"] == 1 and d["detectra"]["present"] == 1 and d["detectra"]["models"] == {"m@1": 1}
+    assert d["smaug"]["models"] == {"s@2": 1} and d["detectra"]["spot_check"]["passed"] and d["detectra"]["complete"]
+    # an answer with no recorded version is untrusted and recomputed, not relabelled
+    path = next((tmp_path / "univfd").glob("*.json"))
+    path.write_text(json.dumps({"status": "success", "prediction": "LIKELY_AUTHENTIC", "ai_score": 0.2}))
+    report = evaluate.verify_cache(rows, tmp_path, [], 1, lambda p: image, v1)
+    assert report["detectors"]["univfd"]["untrusted"] == 1 and not report["detectors"]["univfd"]["complete"]
+    evaluate.analyse(image, evaluate.cached_detectors(base, tmp_path, None, v1))
+    # +1 spot re-run, +1 UnivFD recompute, +1 Smaug back to s@1
+    assert len(calls) == 7 and json.loads(path.read_text())["_model"] == "u@1"
+    other = Image.new("RGB", (64, 64), (9, 9, 9))
+    assert evaluate.verify_cache(rows, tmp_path, [], 1, lambda p: other, v1)["detectors"]["univfd"]["missing"] == 1
