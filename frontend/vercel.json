@@ -27,7 +27,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "https://pamela-mechanism-fusion-instrument.trycloudflare.com/api/$1",
+      "dest": "https://rendered-recommendations-overview-miles.trycloudflare.com/api/$1",
       "transforms": [
         {
           "type": "request.headers",
@@ -40,7 +40,7 @@
     },
     {
       "src": "/health(/.*)?",
-      "dest": "https://pamela-mechanism-fusion-instrument.trycloudflare.com/health$1",
+      "dest": "https://rendered-recommendations-overview-miles.trycloudflare.com/health$1",
       "transforms": [
         {
           "type": "request.headers",
