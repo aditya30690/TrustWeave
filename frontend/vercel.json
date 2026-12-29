@@ -27,7 +27,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "https://varied-hanging-men-calcium.trycloudflare.com/api/$1",
+      "dest": "https://talented-committees-sic-offering.trycloudflare.com/api/$1",
       "transforms": [
         {
           "type": "request.headers",
@@ -40,7 +40,7 @@
     },
     {
       "src": "/health(/.*)?",
-      "dest": "https://varied-hanging-men-calcium.trycloudflare.com/health$1",
+      "dest": "https://talented-committees-sic-offering.trycloudflare.com/health$1",
       "transforms": [
         {
           "type": "request.headers",
