@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import poster640 from '../assets/hero/avatar-poster-640.webp';
 import poster400 from '../assets/hero/avatar-poster-400.webp';
-import { AVATAR_URL } from './avatarAsset.js';
+import { AVATAR_ENV_URL, AVATAR_URL } from './avatarAsset.js';
 import './AvatarHero.css';
 
 // Landing visual: a real textured 3D human (Microsoft Rocketbox avatar, MIT) rendered with three.js; half natural,
@@ -38,6 +38,7 @@ export default function AvatarHero() {
         if (cancelled || !stage.current) return;
         dispose = mountAvatar(stage.current, {
           modelUrl: AVATAR_URL,
+          envUrl: AVATAR_ENV_URL,
           reducedMotion,
           onReady: () => !cancelled && setMode('ready'),
           onFail: () => {

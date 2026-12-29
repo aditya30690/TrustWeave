@@ -27,3 +27,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+studio.f6a989f894.hdr - studio lighting for the landing avatar (image-based lighting only, never shown as a background)
+
+Source: Poly Haven, "Studio Small 08" by Sergej Majboroda, 1k Radiance HDR (MD5 de3ba64222895aca876b1d1c2e0cf81a)
+        https://polyhaven.com/a/studio_small_08 - released under CC0 1.0 (public domain dedication)
+Changes for TrustWeave: none (file renamed with a content hash for cache busting).

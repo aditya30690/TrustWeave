@@ -80,7 +80,7 @@ function manipulate(material, fx, skin) {
  * Mounts the avatar into `host`. Calls onReady() after the first rendered frame and onFail(reason) if WebGL or the
  * model is unavailable. Returns a dispose function.
  */
-export function mountAvatar(host, { modelUrl, reducedMotion = false, onReady, onFail }) {
+export function mountAvatar(host, { modelUrl, envUrl, reducedMotion = false, onReady, onFail }) {
   let disposed = false;
   let failed = false;
   const fail = (reason) => {
@@ -114,6 +114,33 @@ export function mountAvatar(host, { modelUrl, reducedMotion = false, onReady, on
   room.dispose?.();
   scene.environment = envMap;
   scene.environmentIntensity = 0.5;
+
+  // Real studio HDRI (CC0 Poly Haven "Studio Small 08": front softboxes near eye level, neutral 6000 K) replaces the
+  // procedural room once loaded, for more natural skin reflections. Its intensity was measured offline (three's
+  // HDRLoader + ray-cast RoomEnvironment) so the camera-facing side of the face gets the same diffuse light as before:
+  // 0.5 x 1.550 / 1.242 = 0.62. The room stays as the instant default and the fallback; low-power phones and
+  // data-saver / 2G-3G connections keep it and never download the 1.5 MB file. Never shown as a background.
+  const HDRI_ENV_INTENSITY = 0.62;
+  let hdriTarget = null;
+  const connection = navigator.connection || {};
+  const saveData = connection.saveData || ['slow-2g', '2g', '3g'].includes(connection.effectiveType);
+  if (envUrl && !lowPower && !saveData) {
+    import('three/examples/jsm/loaders/HDRLoader.js')
+      .then(({ HDRLoader }) => new HDRLoader().loadAsync(envUrl))
+      .then((equirect) => {
+        if (disposed || failed) {
+          equirect.dispose();
+          return;
+        }
+        equirect.mapping = THREE.EquirectangularReflectionMapping;
+        hdriTarget = pmrem.fromEquirectangular(equirect);
+        equirect.dispose();
+        scene.environment = hdriTarget.texture;
+        scene.environmentIntensity = HDRI_ENV_INTENSITY;
+        envMap.dispose();
+      })
+      .catch(() => {}); // keep the procedural studio
+  }
 
   // Studio lighting: warm soft key from the upper left, cool fill, cyan rim from behind.
   const key = new THREE.DirectionalLight('#fff1e6', 2.6);
@@ -459,6 +486,7 @@ export function mountAvatar(host, { modelUrl, reducedMotion = false, onReady, on
     owned.geometries.forEach((g) => g.dispose());
     owned.materials.forEach((m) => m.dispose());
     owned.textures.forEach((t) => t.dispose());
+    hdriTarget?.dispose();
     pmrem.dispose();
     renderer.dispose();
     canvas.remove();

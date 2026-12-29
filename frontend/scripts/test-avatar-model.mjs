@@ -91,3 +91,23 @@ test('avatar GLB loads with the skeleton, eyelid bones and blink data the page u
   const drop = open - meanY();
   assert.ok(drop > 0.005 && drop < 0.012, `eyelid moves down ${drop} m when closed`);
 });
+
+test('studio HDRI: hashed name matches its content, decodes with three, small enough, CC0 attribution present', async () => {
+  const { createHash } = await import('node:crypto');
+  const { readFileSync, statSync } = await import('node:fs');
+  const THREE = await import('three');
+  const { HDRLoader } = await import('three/examples/jsm/loaders/HDRLoader.js');
+  const { AVATAR_ENV_URL } = await import('../src/components/avatarAsset.js');
+  const file = new URL(`../public${AVATAR_ENV_URL}`, import.meta.url);
+  const bytes = readFileSync(file);
+  const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 10);
+  assert.match(AVATAR_ENV_URL, new RegExp(`studio\\.${hash}\\.hdr$`)); // cache busting stays honest
+  assert.ok(statSync(file).size < 2 * 1024 * 1024, 'keep the HDRI small (1k)');
+  const loader = new HDRLoader();
+  loader.setDataType(THREE.FloatType);
+  const { width, height, data } = loader.parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+  assert.equal(width, 2 * height);
+  assert.ok(data.every((v) => Number.isFinite(v) && v >= 0));
+  const licence = readFileSync(new URL('../public/models/trustweave-avatar/LICENSE.txt', import.meta.url), 'utf8');
+  assert.match(licence, /studio\.[0-9a-f]{10}\.hdr[\s\S]*Poly Haven[\s\S]*CC0/);
+});
