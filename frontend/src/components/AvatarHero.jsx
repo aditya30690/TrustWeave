@@ -9,18 +9,12 @@ import './AvatarHero.css';
 // while the 3D scene loads and stays as the fallback when WebGL is unavailable, Save-Data is on, or loading fails.
 // It is an illustration, never a detection result.
 
+// A cheap check only: creating a throw-away WebGL context here would block the very first render. If WebGL turns
+// out to be unusable, mountAvatar reports it and the poster stays (onFail -> fallback).
 function canRender3D() {
   if (typeof window === 'undefined') return false;
   if (navigator.connection?.saveData) return false;
-  try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    if (!gl) return false;
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return true;
-  } catch {
-    return false;
-  }
+  return typeof window.WebGLRenderingContext !== 'undefined';
 }
 
 export default function AvatarHero() {
@@ -33,8 +27,20 @@ export default function AvatarHero() {
     let dispose = () => {};
     let cancelled = false;
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    import('./avatarScene.js')
-      .then(({ mountAvatar }) => {
+    // The poster is already on screen, so the 3D scene (three.js parsing, model decoding, shader compilation) waits
+    // until the page has finished loading and the main thread is idle: opening the page stays smooth.
+    const afterLoad = new Promise((resolve) => {
+      if (document.readyState === 'complete') resolve();
+      else window.addEventListener('load', resolve, { once: true });
+    }).then(() => new Promise((resolve) => {
+      if (window.requestIdleCallback) window.requestIdleCallback(resolve, { timeout: 1500 });
+      else setTimeout(resolve, 200);
+    }));
+    afterLoad
+      .then(() => (cancelled ? null : import('./avatarScene.js')))
+      .then((module) => {
+        if (!module) return;
+        const { mountAvatar } = module;
         if (cancelled || !stage.current) return;
         dispose = mountAvatar(stage.current, {
           modelUrl: AVATAR_URL,

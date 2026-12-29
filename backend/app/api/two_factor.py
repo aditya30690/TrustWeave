@@ -336,8 +336,7 @@ async def verify_totp_login(
 
     # The code was correct and everything is saved: give this attempt back and forget the earlier failures.
     totp_login_limiter.finish_success(reservation)
-    await sec.note_session(session, auth_session.id, request)
-    await sec.record_event(session, user.id, "login_2fa_success", request)
+    await sec.note_login(session, auth_session.id, user.id, "login_2fa_success", request)
     await session.commit()
 
     # Set the login cookie after the transaction succeeds.
@@ -402,8 +401,7 @@ async def verify_recovery_login(
     token = create_session_token()
     auth_session = AuthSession(id=uuid.uuid4(), user_id=user.id, token_hash=hash_session_token(token), expires_at=session_expiry())
     session.add(auth_session)
-    await sec.note_session(session, auth_session.id, request)
-    await sec.record_event(session, user.id, "login_recovery_code", request)
+    await sec.note_login(session, auth_session.id, user.id, "login_recovery_code", request)
     await session.commit()
     totp_login_limiter.finish_success(reservation)
     set_session_cookie(response, token)

@@ -4,7 +4,9 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import BrandMark from '../components/BrandMark.jsx';
 import EyeIcon from '../components/EyeIcon.jsx';
 import { loginUser, verifyRecoveryLogin, verifyTwoFactorLogin } from '../api/auth';
-import { authenticatePasskey } from '../api/passkeys';
+import { authenticatePasskey, preloadPasskeySupport } from '../api/passkeys';
+
+const warmPasskey = () => { preloadPasskeySupport().catch(() => {}); };
 import { useAuth } from '../auth/authContextValue.js';
 import './Login.css';
 
@@ -575,6 +577,9 @@ export default function Login() {
                   type="button"
                   className="gw__cta gw__cta--secondary"
                   onClick={handlePasskeyLogin}
+                  onPointerEnter={warmPasskey}
+                  onFocus={warmPasskey}
+                  onTouchStart={warmPasskey}
                   disabled={submitting}
                 >
                   Sign in with Passkey

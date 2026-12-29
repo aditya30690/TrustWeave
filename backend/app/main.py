@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -8,7 +9,7 @@ from fastapi.responses import JSONResponse
 from app.core.config import get_settings
 from app.core.production_check import enforce_production_settings
 from app.core.origin_gate import OriginGateMiddleware
-from app.core.database import PUBLIC_MESSAGE, DatabaseUnavailableError, close_engine, wait_for_database
+from app.core.database import PUBLIC_MESSAGE, DatabaseUnavailableError, close_engine, keep_connection_warm, wait_for_database
 from app.core.logging import setup_logging
 from app.core.temp_storage import configure_temp_dir
 from app.api import auth, email_analysis, health, image_analysis, signatures, verification, ai_image_analysis, payment_analysis, passkeys, weave_ai, two_factor
@@ -51,9 +52,14 @@ async def lifespan(app: FastAPI):
 
     start_idle_release(settings.model_idle_unload_minutes)
 
+    # Keeps one database connection warm (SELECT 1 every 2 minutes) so a sign-in after a quiet spell does not wait
+    # ~2.5 s for a new connection to Supabase.
+    keepalive = asyncio.create_task(keep_connection_warm())
+
     try:
         yield
     finally:
+        keepalive.cancel()
         app.state.voiceguard.close()
         await close_engine()
 

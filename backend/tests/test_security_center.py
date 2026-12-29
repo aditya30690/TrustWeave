@@ -470,3 +470,30 @@ def test_status_reports_real_settings_without_secrets(client_with):
     assert states["two_factor"] == "disabled" and states["rate_limiting"] == "implemented"
     assert states["secure_cookie"] in ("enabled", "requires_https")
     assert "hash" not in json.dumps(body["account"])
+
+
+# ------------------------------------------------------------------------------------------- faster sign-in writes
+def test_login_note_is_one_statement_in_one_savepoint_and_skips_the_next_touch():
+    session = ScriptedSession()
+    sid = uuid.uuid4()
+    request = types.SimpleNamespace(headers={"user-agent": "Browser/1"})
+    assert _run(sec.note_login(session, sid, USER_ID, "login_passkey", request)) is True
+    [(sql, params)] = session.executed
+    assert "UPDATE public.auth_sessions" in sql and "INSERT INTO public.security_events" in sql
+    assert params["event_type"] == "login_passkey" and params["ua"] == "Browser/1" and params["details"] == "{}"
+    _run(sec.touch_session(session, sid))  # 'last active' was just written: no second write
+    assert len(session.executed) == 1 and session.committed == 0
+
+
+def test_login_note_falls_back_to_the_separate_writes():
+    calls = []
+
+    def on_execute(sql, params):
+        calls.append(sql)
+        if "WITH noted" in sql:
+            raise RuntimeError("combined statement unsupported")
+        return _Result()
+
+    session = ScriptedSession(on_execute=on_execute)
+    assert _run(sec.note_login(session, uuid.uuid4(), USER_ID, "login_success", None)) is True
+    assert len(calls) == 3 and "UPDATE public.auth_sessions" in calls[1] and "INSERT INTO public.security_events" in calls[2]

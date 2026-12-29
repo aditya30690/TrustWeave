@@ -82,7 +82,7 @@ export async function registerPasskey(where) {
   );
 
   // 2. Open the browser's native Passkey registration prompt.
-  const { startRegistration, browserSupportsWebAuthn } = await import('@simplewebauthn/browser');
+  const { startRegistration, browserSupportsWebAuthn } = await preloadPasskeySupport();
   if (!browserSupportsWebAuthn()) throw unsupportedPasskeyError('registration');
 
   let credential;
@@ -109,15 +109,22 @@ export async function registerPasskey(where) {
   return result;
 }
 
-export async function authenticatePasskey() {
-  const authentication = await apiRequest(
-    '/api/auth/passkeys/authenticate/options',
-    { method: 'POST' }
-  );
+// The WebAuthn helper is a separate chunk. Loading it while the server prepares the challenge (instead of after)
+// removes one sequential download from the sign-in; preloadPasskeySupport() lets the login page fetch it early.
+let webauthnModule;
+export function preloadPasskeySupport() {
+  webauthnModule ||= import('@simplewebauthn/browser').catch((error) => {
+    webauthnModule = undefined; // a failed download is retried on the next attempt
+    throw error;
+  });
+  return webauthnModule;
+}
 
-  const { startAuthentication, browserSupportsWebAuthn } = await import(
-    '@simplewebauthn/browser'
-  );
+export async function authenticatePasskey() {
+  const [authentication, { startAuthentication, browserSupportsWebAuthn }] = await Promise.all([
+    apiRequest('/api/auth/passkeys/authenticate/options', { method: 'POST' }),
+    preloadPasskeySupport(),
+  ]);
   if (!browserSupportsWebAuthn()) throw unsupportedPasskeyError('authentication');
 
   let credential;

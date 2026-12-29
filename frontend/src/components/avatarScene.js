@@ -92,13 +92,16 @@ export function mountAvatar(host, { modelUrl, envUrl, reducedMotion = false, onR
   const coarse = window.matchMedia?.('(pointer: coarse)').matches;
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    // 'default' lets the browser keep the GPU it already uses: asking for 'high-performance' can wake a laptop's
+    // discrete GPU just for a decorative hero, which costs a start-up stall and battery.
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'default' });
   } catch {
     fail('webgl');
     return () => {};
   }
   const lowPower = coarse && (navigator.hardwareConcurrency || 4) <= 4;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1.25 : coarse ? 1.5 : 2));
+  let pixelRatio = Math.min(window.devicePixelRatio || 1, lowPower ? 1.25 : coarse ? 1.5 : 2);
+  renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -124,7 +127,8 @@ export function mountAvatar(host, { modelUrl, envUrl, reducedMotion = false, onR
   let hdriTarget = null;
   const connection = navigator.connection || {};
   const saveData = connection.saveData || ['slow-2g', '2g', '3g'].includes(connection.effectiveType);
-  if (envUrl && !lowPower && !saveData) {
+  const loadStudio = () => {
+    if (!envUrl || lowPower || saveData) return;
     import('three/examples/jsm/loaders/HDRLoader.js')
       .then(({ HDRLoader }) => new HDRLoader().loadAsync(envUrl))
       .then((equirect) => {
@@ -140,7 +144,7 @@ export function mountAvatar(host, { modelUrl, envUrl, reducedMotion = false, onR
         envMap.dispose();
       })
       .catch(() => {}); // keep the procedural studio
-  }
+  }; // called after the first frame, so the HDRI never competes with the model download
 
   // Studio lighting: warm soft key from the upper left, cool fill, cyan rim from behind.
   const key = new THREE.DirectionalLight('#fff1e6', 2.6);
@@ -244,6 +248,26 @@ export function mountAvatar(host, { modelUrl, envUrl, reducedMotion = false, onR
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onUp);
 
+  // ---- adaptive resolution ----
+  // Slow GPUs (integrated laptop graphics at 2x pixel density, older phones) get a lower render resolution instead
+  // of a stuttering page: after a warm-up, if the average frame interval over 90 frames is above 24 ms (below
+  // ~42 fps), the pixel ratio drops by 0.25, down to 1. It never goes back up during the visit.
+  let sampleStart = 0;
+  let samples = -30; // skip the first frames (shader compilation, texture upload)
+  const resetSampling = () => { samples = -30; };
+  const adapt = () => {
+    if (pixelRatio <= 1) return;
+    samples += 1;
+    if (samples === 0) sampleStart = performance.now();
+    if (samples < 90) return;
+    const mean = (performance.now() - sampleStart) / samples;
+    if (mean > 24) {
+      pixelRatio = Math.max(1, pixelRatio - 0.25);
+      renderer.setPixelRatio(pixelRatio);
+    }
+    resetSampling();
+  };
+
   // ---- animation ----
   let nextBlink = 1.5 + Math.random() * 2;
   let blinkStart = -1;
@@ -298,7 +322,9 @@ export function mountAvatar(host, { modelUrl, envUrl, reducedMotion = false, onR
     if (first) {
       first = false;
       onReady?.();
+      loadStudio();
     }
+    adapt();
   };
 
   // Run only while visible.
@@ -308,6 +334,7 @@ export function mountAvatar(host, { modelUrl, envUrl, reducedMotion = false, onR
     const should = !disposed && !failed && inView && document.visibilityState !== 'hidden' && pivot.children.length > 0;
     if (should && !running) {
       clock.getDelta();
+      resetSampling(); // a pause (scrolled away, hidden tab) must not count as slow frames
       renderer.setAnimationLoop(frame);
       running = true;
     } else if (!should && running) {

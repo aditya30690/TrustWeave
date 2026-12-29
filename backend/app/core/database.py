@@ -40,17 +40,43 @@ if ":6543/" in _db_url:
 # create_async_engine does NOT open a connection immediately — SQLAlchemy connects lazily, on first use.
 #   pool_pre_ping   tests a pooled connection before handing it out and silently replaces it if it went stale
 #                   (for example after the laptop slept or the pooler dropped an idle connection)
-#   pool_recycle    never reuse a connection older than 5 minutes; Supabase's pooler closes idle client connections
+#   pool_recycle    replace a connection after 30 minutes. A new connection to Supabase costs about 2.5 s (TLS and
+#                   authentication across ~150 ms round trips), so recycling every 5 minutes made the first sign-in
+#                   after a quiet spell slow. Stale connections are still caught by pool_pre_ping, and the keep-alive
+#                   below stops the pooler from closing the connection that is in use as idle.
+#   pool_use_lifo   hand out the most recently used (warm) connection first, so light traffic keeps reusing one
+#                   live connection instead of rotating through colder ones
 #   pool_timeout    a request waits at most 10 s for a free connection instead of the 30 s default
 engine = create_async_engine(
     _db_url,
     pool_pre_ping=True,
-    pool_recycle=300,
+    pool_recycle=1800,
+    pool_use_lifo=True,
     pool_size=5,
     max_overflow=5,
     pool_timeout=10,
     connect_args=_connect_args,
 )
+
+KEEPALIVE_SECONDS = 120
+
+
+async def keep_connection_warm(interval: float = KEEPALIVE_SECONDS) -> None:
+    """Every `interval` seconds, run SELECT 1 on the warm pooled connection (one cheap query, no data touched), so
+    the next real request does not pay for a new connection. Never raises; stops when cancelled at shutdown."""
+    import asyncio
+
+    from sqlalchemy import text
+
+    while True:
+        await asyncio.sleep(interval)
+        try:
+            async with engine.connect() as connection:
+                await connection.execute(text("SELECT 1"))
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:  # noqa: BLE001 - availability is reported by the normal request path
+            logger.debug("Database keep-alive failed (%s)", type(error).__name__)
 
 # expire_on_commit=False: without this, SQLAlchemy would invalidate all
 # loaded object attributes after every commit, forcing a fresh query to

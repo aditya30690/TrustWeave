@@ -242,3 +242,11 @@ html[data-theme='light'] .tw-crash {
   .navbar.navbar { background: rgba(5, 5, 5, 0.82); }
 }
 .tw-lite .navbar { background: rgba(5, 5, 5, 0.82); }
+
+/* Landing page: sections below the hero are not laid out or painted until they come near the viewport, so the
+   first screen opens faster and their looping decorations cost nothing while off screen. "auto" remembers each
+   section's real height once it has been shown, so scrolling and in-page links stay accurate after that. */
+#app > main > section:not(.hero) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}

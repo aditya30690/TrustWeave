@@ -141,9 +141,45 @@ async def note_session(session: AsyncSession, session_id, request: Request | Non
             )
     except Exception as error:  # noqa: BLE001
         logger.debug("Session details not stored (%s)", type(error).__name__)
+        return
+    _mark_touched(session_id)
 
 
 _last_touch: dict[str, float] = {}
+
+
+def _mark_touched(session_id) -> None:
+    """'last active' was just written for this session: the next request does not need to write it again."""
+    if len(_last_touch) > 10000:
+        _last_touch.clear()
+    _last_touch[str(session_id)] = time.monotonic()
+
+
+async def note_login(session: AsyncSession, session_id, user_id, event_type: str, request: Request | None = None) -> bool:
+    """note_session + record_event for a new login in ONE statement inside ONE savepoint.
+
+    The database is far from the server (about 150 ms per round trip), and the two separate savepoints cost seven
+    round trips; this costs three. Same rows, same values, still best-effort (never breaks the login). If the
+    combined statement fails, the two separate writes are tried exactly as before."""
+    ua = _user_agent(request)
+    try:
+        async with session.begin_nested():
+            await session.execute(
+                text(
+                    "WITH noted AS (UPDATE public.auth_sessions SET user_agent = :ua, last_used_at = now() "
+                    "WHERE id = CAST(:session_id AS uuid)) "
+                    "INSERT INTO public.security_events (user_id, event_type, user_agent, details) "
+                    "VALUES (CAST(:user_id AS uuid), :event_type, :ua, CAST(:details AS jsonb))"
+                ),
+                {"ua": ua, "session_id": str(session_id), "user_id": str(user_id), "event_type": event_type[:64],
+                 "details": "{}"},
+            )
+    except Exception as error:  # noqa: BLE001 - fall back to the separate best-effort writes
+        logger.debug("Combined login note failed (%s); writing separately", type(error).__name__)
+        await note_session(session, session_id, request)
+        return await record_event(session, user_id, event_type, request)
+    _mark_touched(session_id)
+    return True
 
 
 async def touch_session(session: AsyncSession, session_id) -> None:

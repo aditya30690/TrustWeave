@@ -720,8 +720,7 @@ async def login(
         expires_at=session_expiry(),
     )
     session.add(auth_session)
-    await sec.note_session(session, auth_session.id, request)
-    await sec.record_event(session, user.id, "login_success", request)
+    await sec.note_login(session, auth_session.id, user.id, "login_success", request)
     await session.commit()
 
     set_session_cookie(response, token)

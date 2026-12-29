@@ -3,8 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 export function useInView(options = {}) {
   const ref = useRef(null);
   const [isInView, setIsInView] = useState(false);
+  // Callers pass a new object literal on every render; keying the effect on its contents keeps one observer per
+  // element instead of disconnecting and recreating it after every render.
+  const optionsKey = JSON.stringify(options);
 
   useEffect(() => {
+    const parsed = JSON.parse(optionsKey);
     const element = ref.current;
 
     if (!element) {
@@ -20,7 +24,7 @@ export function useInView(options = {}) {
       },
       {
         threshold: 0.15,
-        ...options,
+        ...parsed,
       }
     );
 
@@ -29,7 +33,7 @@ export function useInView(options = {}) {
     return () => {
       observer.disconnect();
     };
-  }, [options]);
+  }, [optionsKey]);
 
   return [ref, isInView];
 }
