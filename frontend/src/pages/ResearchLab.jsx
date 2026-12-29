@@ -5,11 +5,12 @@ import { FeatureIcon } from '../features/FeatureIcon.jsx';
 import { useAuth } from '../auth/authContextValue.js';
 import {
   FUSION_METHODS, METHOD_COLORS, METHOD_LABELS, ROBUSTNESS_VIEWS, experimentCsv, getExperiment, listExperiments,
-  datasetText, metricRows, robustnessCsv, robustnessMethods, robustnessRows, stabilitySummary,
+  datasetText, metricRows, robustnessCsv, robustnessMethods, robustnessRows, stabilitySummary, mcnemarRows, statisticsCsv, statisticsRows,
 } from '../api/research.js';
 import { InferenceTimeChart, MetricComparisonChart, StabilityChart } from './ResearchCharts.jsx';
 import ExplainPanel from './ResearchExplain.jsx';
 import RegionPanel from './ResearchRegions.jsx';
+import StatisticsView from './ResearchStatistics.jsx';
 import AvSyncPanel from './ResearchAvSync.jsx';
 import ValidationStudies from './ResearchValidation.jsx';
 import './Security.css';
@@ -83,6 +84,24 @@ async function downloadPdf(experiment) {
       });
     });
   }
+  if (experiment.statistics) {
+    const st = experiment.statistics;
+    y += 8;
+    line(`Statistical evaluation (95% percentile bootstrap, ${st.resamples} resamples, seed ${st.seed}; see docs/research/STATISTICS.md)`, 10);
+    line('Method | ROC-AUC [CI] | PR-AUC [CI] | Brier [CI] | ECE [CI] | Accuracy % [CI] | F1 % [CI]', 7, 12);
+    statisticsRows(experiment).forEach((r) => {
+      const v = (value, ci) => (value ? `${value} ${ci}` : 'n/a');
+      line(r.labelOnly
+        ? `${r.label} | label only (no probability) | Accuracy ${v(r.accuracy, r.accuracyCi)} | F1 ${v(r.f1, r.f1Ci)}`
+        : `${r.label} | ${v(r.auc, r.aucCi)} | ${v(r.prAuc, r.prAucCi)} | ${v(r.brier, r.brierCi)} | ${v(r.ece, r.eceCi)} | `
+          + `${v(r.accuracy, r.accuracyCi)} | ${v(r.f1, r.f1Ci)}`, 7, 11);
+    });
+    const pairs = mcnemarRows(experiment);
+    if (pairs.length) {
+      line('McNemar (exact, two-sided; Holm-adjusted): A vs B | paired | only A right | only B right | p | p Holm', 7, 12);
+      pairs.forEach((p) => line(`${p.a} vs ${p.b} | ${p.paired} | ${p.aOnly} | ${p.bOnly} | ${p.p} | ${p.pHolm}`, 7, 11));
+    } else line('McNemar: needs at least two methods on the same samples.', 7, 11);
+  }
   y += 10;
   line('Measured results on this dataset only; they are not a general accuracy claim.', 9);
   doc.save(`trustweave-research-${experiment.id}.pdf`);
@@ -133,6 +152,11 @@ function ExperimentView({ experiment }) {
               Robustness CSV
             </button>
           )}
+          {experiment.statistics && (
+            <button type="button" className="sc-btn" onClick={() => download(`trustweave-statistics-${experiment.id}.csv`, new Blob([statisticsCsv(experiment)], { type: 'text/csv' }))}>
+              Statistics CSV
+            </button>
+          )}
           <button
             type="button"
             className="sc-btn"
@@ -178,6 +202,7 @@ function ExperimentView({ experiment }) {
           </div>
         ))}
       </div>
+      <StatisticsView experiment={experiment} />
       {experiment.fusion && <FusionNotes fusion={experiment.fusion} />}
       {experiment.robustness && <RobustnessView experiment={experiment} />}
       <Reproducibility experiment={experiment} />

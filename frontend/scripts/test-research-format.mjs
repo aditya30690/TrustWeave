@@ -5,6 +5,7 @@ import test from 'node:test';
 import {
   CHART_METRICS, METHOD_COLORS, METHOD_LABELS, boxPosition, disagreementText, rankedPatches, regionFindings, scoreText, experimentCsv, explanationText, heatmapPeaks, metricRows, robustnessCsv, robustnessRows, stabilitySummary,
   avInsufficient, avMeasured, avRangeText, avSeries, clock, datasetText, validationCsv, validationSummary,
+  ciText, mcnemarRows, pText, reliabilityBins, rocSeries, statisticsCsv, statisticsRows,
 } from '../src/api/researchFormat.js';
 
 const cm = { tp: 2, fp: 1, tn: 1, fn: 1 };
@@ -202,4 +203,66 @@ test('validation summaries use only the recorded counts; dataset text names voic
   assert.equal(validationCsv({ rows: [{ a: 'x,y', b: null, c: [1, 2] }] }), 'a,b,c\n"x,y",,1 2');
   assert.equal(datasetText({ samples: 40, ai: 20, real: 20 }, 'voice'), '40 clips (20 spoofed, 20 bona fide)');
   assert.equal(datasetText({ samples: 60, ai: 30, real: 30 }), '60 images (30 AI-generated, 30 real)');
+});
+
+
+// ---------- P8.3 statistics (MOCK values, flagged mock: true) ----------
+const STATS = {
+  id: '20261228T000000Z-deadbeef', mock: true,
+  statistics: {
+    seed: 1, resamples: 2000,
+    methods: {
+      detectra: {
+        threshold_metrics: { accuracy: { value: 0.75, ci: { low: 0.5, high: 1 } }, f1: { value: 2 / 3, ci: null },
+          recall: { value: 0.5, ci: { low: 0, high: 1 } }, specificity: { value: 1, ci: { low: 1, high: 1 } } },
+        score_metrics: {
+          scored: 4, unscored: 0,
+          roc_auc: { value: 0.75, ci: { low: 0.4, high: 1 } }, pr_auc: { value: 5 / 6, ci: null },
+          brier: { value: 0.1234, ci: { low: 0.05, high: 0.2 } }, ece: { value: null, ci: null },
+          reliability: { mce: 0.45, bins: [{ lower: 0, upper: 0.1, count: 1, mean_predicted: 0.05, observed_ai_rate: 0 }] },
+          roc_curve: [{ threshold: null, fpr: 0, tpr: 0 }, { threshold: 0.8, fpr: 0, tpr: 0.5 }],
+        },
+      },
+      majority_vote: { threshold_metrics: { accuracy: { value: 0.5, ci: null } }, score_metrics: null },
+    },
+    mcnemar: { 'detectra|majority_vote': { a: 'detectra', b: 'majority_vote', paired_samples: 4, a_only_correct: 1, b_only_correct: 0, p_value: 1, p_value_holm: 1 } },
+  },
+};
+
+test('statistics rows show measured values with intervals and mark label-only methods', () => {
+  const rows = statisticsRows(STATS);
+  assert.deepEqual(rows.map((r) => r.key), ['detectra', 'majority_vote']);
+  assert.equal(rows[0].auc, '0.750');
+  assert.equal(rows[0].aucCi, '[0.400–1.000]');
+  assert.equal(rows[0].accuracyCi, '[50.0–100.0]');
+  assert.equal(rows[0].ece, '');  // not computable stays blank, never filled in
+  assert.equal(rows[0].prAuc, '0.833');
+  assert.equal(rows[0].prAucCi, '');
+  assert.equal(rows[1].labelOnly, true);
+  assert.equal(rows[1].auc, '');
+});
+
+test('chart data comes only from recorded curves and bins', () => {
+  assert.deepEqual(rocSeries(STATS).map((s) => [s.key, s.auc, s.points.length]), [['detectra', 0.75, 2]]);
+  assert.equal(reliabilityBins(STATS, 'detectra').length, 1);
+  assert.equal(reliabilityBins(STATS, 'majority_vote'), null);
+  assert.deepEqual(rocSeries({}), []);
+  assert.deepEqual(statisticsRows({}), []);
+});
+
+test('McNemar rows, p-value text and interval text', () => {
+  assert.deepEqual(mcnemarRows(STATS)[0], { key: 'detectra|majority_vote', a: 'Detectra-OpenFake', b: 'Majority vote (production)', paired: 4, aOnly: 1, bOnly: 0, p: '1.000', pHolm: '1.000' });
+  assert.equal(pText(0.0004), '< 0.001');
+  assert.equal(pText(null), '');
+  assert.equal(ciText(null), '');
+  assert.equal(ciText({ low: 0.1234, high: 0.5 }, true), '[12.3–50.0]');
+});
+
+test('statistics CSV has one row per method, the McNemar table and the mock flag', () => {
+  const lines = statisticsCsv(STATS).trim().split('\n');
+  assert.ok(lines[0].startsWith('method,scored,roc_auc'));
+  assert.ok(lines[1].startsWith('Detectra-OpenFake,4,0.750,[0.400–1.000]'));
+  assert.ok(lines[1].endsWith('2000,1,20261228T000000Z-deadbeef,yes'));
+  assert.ok(lines.some((l) => l.startsWith('method_a,method_b')));
+  assert.ok(lines.at(-1).startsWith('Detectra-OpenFake,Majority vote (production),4,1,0,1.000,1.000'));
 });

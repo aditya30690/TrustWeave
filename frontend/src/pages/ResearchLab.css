@@ -149,3 +149,13 @@ fieldset.xai-controls:disabled { opacity: 0.65; }
 .rl-val__table { min-width: 40rem; font-size: 0.78rem; }
 .rl-val__table td { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rl-incomplete { margin: 0.6rem 0 0; padding: 0.55rem 0.8rem; border-radius: 0.7rem; border: 1px dashed var(--v-line-strong); font-size: 0.85rem; line-height: 1.5; }
+
+/* P8.3 statistics */
+.rl-ci { display: block; font-size: 0.72rem; color: var(--v-muted); white-space: nowrap; }
+.rl-muted { color: var(--v-muted); font-style: italic; }
+.rl-stat__diag { stroke: var(--v-muted); stroke-width: 1; stroke-dasharray: 4 4; }
+.rl-stat__line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.rl-stat__hit { fill: transparent; cursor: help; }
+.rl-stat__hit:hover { fill: var(--v-line); }
+.rl-stat__dot { stroke: var(--v-surface, #fff); stroke-width: 2; opacity: 0.9; }
+.rl-stat__dot:hover { opacity: 1; }

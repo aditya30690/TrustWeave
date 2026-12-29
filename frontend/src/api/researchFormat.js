@@ -388,3 +388,99 @@ export function validationCsv(study) {
   };
   return [keys.join(','), ...rows.map((r) => keys.map((k) => cell(r[k])).join(','))].join('\n');
 }
+
+// ---------- P8.3: statistics (ranking, calibration, uncertainty, paired tests) ----------
+// Values come from the experiment's "statistics" block (computed from the recorded answers only; see
+// docs/research/STATISTICS.md). Nothing is filled in: a value that could not be computed stays blank.
+
+const dec = (value, digits = 3) => (value === null || value === undefined ? '' : value.toFixed(digits));
+
+/** "[0.806–0.963]" (or "[66.7–88.3]" for percentages); blank without an interval. */
+export function ciText(ci, percent = false) {
+  if (!ci || ci.low === null || ci.low === undefined) return '';
+  const f = (v) => (percent ? (v * 100).toFixed(1) : v.toFixed(3));
+  return `[${f(ci.low)}–${f(ci.high)}]`;
+}
+
+/** P-values: three decimals, or "< 0.001". */
+export function pText(p) {
+  if (p === null || p === undefined) return '';
+  return p < 0.001 ? '< 0.001' : p.toFixed(3);
+}
+
+/** One row per method that has statistics, in the usual method order. */
+export function statisticsRows(experiment) {
+  const methods = experiment.statistics?.methods || {};
+  return Object.entries(METHOD_LABELS)
+    .filter(([key]) => methods[key])
+    .map(([key, label]) => {
+      const s = methods[key];
+      const score = s.score_metrics;
+      const t = s.threshold_metrics || {};
+      const v = (name) => score?.[name] || {};
+      return {
+        key, label,
+        labelOnly: !score,
+        scored: score?.scored ?? null,
+        unscored: score?.unscored ?? null,
+        auc: dec(v('roc_auc').value), aucCi: ciText(v('roc_auc').ci),
+        prAuc: dec(v('pr_auc').value), prAucCi: ciText(v('pr_auc').ci),
+        brier: dec(v('brier').value), brierCi: ciText(v('brier').ci),
+        ece: dec(v('ece').value), eceCi: ciText(v('ece').ci),
+        mce: dec(score?.reliability?.mce),
+        accuracy: pct(t.accuracy?.value), accuracyCi: ciText(t.accuracy?.ci, true),
+        f1: pct(t.f1?.value), f1Ci: ciText(t.f1?.ci, true),
+        recall: pct(t.recall?.value), recallCi: ciText(t.recall?.ci, true),
+        specificity: pct(t.specificity?.value), specificityCi: ciText(t.specificity?.ci, true),
+      };
+    });
+}
+
+/** ROC curves for the methods that recorded probabilities: [{key, label, auc, points: [{fpr, tpr, threshold}]}]. */
+export function rocSeries(experiment) {
+  const methods = experiment.statistics?.methods || {};
+  return Object.entries(METHOD_LABELS)
+    .filter(([key]) => methods[key]?.score_metrics?.roc_curve)
+    .map(([key, label]) => ({
+      key, label,
+      auc: methods[key].score_metrics.roc_auc?.value ?? null,
+      points: methods[key].score_metrics.roc_curve,
+    }));
+}
+
+/** Reliability-diagram bins of one method (all bins, empty ones with count 0), or null without probabilities. */
+export function reliabilityBins(experiment, method) {
+  const r = experiment.statistics?.methods?.[method]?.score_metrics?.reliability;
+  return r?.bins ? r.bins : null;
+}
+
+/** McNemar comparisons, one row per pair of methods. */
+export function mcnemarRows(experiment) {
+  return Object.values(experiment.statistics?.mcnemar || {}).map((m) => ({
+    key: `${m.a}|${m.b}`,
+    a: METHOD_LABELS[m.a] || m.a,
+    b: METHOD_LABELS[m.b] || m.b,
+    paired: m.paired_samples, aOnly: m.a_only_correct, bOnly: m.b_only_correct,
+    p: pText(m.p_value), pHolm: pText(m.p_value_holm),
+  }));
+}
+
+export function statisticsCsv(experiment) {
+  const s = experiment.statistics || {};
+  const header = [
+    'method', 'scored', 'roc_auc', 'roc_auc_ci', 'pr_auc', 'pr_auc_ci', 'brier', 'brier_ci', 'ece', 'ece_ci', 'mce',
+    'accuracy_pct', 'accuracy_ci_pct', 'f1_pct', 'f1_ci_pct', 'recall_pct', 'recall_ci_pct', 'specificity_pct',
+    'specificity_ci_pct', 'bootstrap_resamples', 'seed', 'experiment_id', 'mock_data',
+  ];
+  const lines = statisticsRows(experiment).map((r) => [
+    r.label, r.scored ?? '', r.auc, r.aucCi, r.prAuc, r.prAucCi, r.brier, r.brierCi, r.ece, r.eceCi, r.mce,
+    r.accuracy, r.accuracyCi, r.f1, r.f1Ci, r.recall, r.recallCi, r.specificity, r.specificityCi,
+    s.resamples ?? '', s.seed ?? '', experiment.id, experiment.mock ? 'yes' : 'no',
+  ].map(csvCell).join(','));
+  const pairs = mcnemarRows(experiment);
+  const tail = pairs.length
+    ? ['', 'method_a,method_b,paired_samples,a_only_correct,b_only_correct,p_value_exact,p_value_holm',
+      ...pairs.map((p) => [p.a, p.b, p.paired, p.aOnly, p.bOnly, p.p, p.pHolm].map(csvCell).join(','))]
+    : [];
+  return [header.join(','), ...lines, ...tail].join('\n') + '\n';
+}

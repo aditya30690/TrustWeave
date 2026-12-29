@@ -14,7 +14,7 @@ from starlette.concurrency import run_in_threadpool
 from app.api.auth import current_user
 from app.models.user import User
 from app.api.ai_image_analysis import InvalidImage, load_rgb_image
-from app.research import avsync, evaluate, explain, jobs, regions
+from app.research import avsync, evaluate, explain, jobs, regions, statistical
 from app.services.video_frame_extractor import VideoError, inspect_video
 from app.services.model_memory import available_commit_gb
 
@@ -57,14 +57,38 @@ async def list_validations(user: User = Depends(current_user)):
     return {"studies": studies}
 
 
+# Statistics for results saved before P8.3 (no "statistics" block): computed from the samples recorded in the file,
+# cached until the file changes, never written back (result files stay exactly as produced).
+_STATS_CACHE: dict[tuple[str, int], dict] = {}
+MAX_ON_REQUEST_SAMPLES = 5000
+
+
+def _with_statistics(data: dict, path: Path) -> dict:
+    if data.get("statistics"):
+        data["statistics_origin"] = "stored with the experiment"
+        return data
+    samples = data.get("samples") or []
+    if not samples or len(samples) > MAX_ON_REQUEST_SAMPLES:
+        return data
+    key = (str(path), path.stat().st_mtime_ns)
+    if key not in _STATS_CACHE:
+        for stale in [k for k in _STATS_CACHE if k[0] == key[0]] + list(_STATS_CACHE)[:max(0, len(_STATS_CACHE) - 7)]:
+            _STATS_CACHE.pop(stale, None)  # an older version of this file, and anything beyond the 8 most recent
+        _STATS_CACHE[key] = statistical.statistics_for_result(data)
+    data["statistics"] = _STATS_CACHE[key]
+    data["statistics_origin"] = "computed on request from the samples recorded in the result file (file unchanged)"
+    return data
+
+
 @router.get("/experiments/{experiment_id}")
 async def get_experiment(experiment_id: str, user: User = Depends(current_user)):
     if not evaluate.RESULT_ID.match(experiment_id):
         raise HTTPException(status_code=404, detail="Experiment not found.")
-    data = _load(evaluate.RESULTS_DIR / f"{experiment_id}.json")
+    path = evaluate.RESULTS_DIR / f"{experiment_id}.json"
+    data = _load(path)
     if not data:
         raise HTTPException(status_code=404, detail="Experiment not found.")
-    return data
+    return await run_in_threadpool(_with_statistics, data, path)  # pure Python, a second or two at most
 
 
 # ---------- Phases 5-6: explanations and region scans, on demand ----------

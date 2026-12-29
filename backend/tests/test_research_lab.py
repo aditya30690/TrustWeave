@@ -157,3 +157,28 @@ def test_api_requires_sign_in(tmp_path, monkeypatch):
     app = FastAPI()
     app.include_router(research.router)
     assert TestClient(app).get("/api/research/experiments").status_code == 401
+
+
+def test_api_adds_statistics_to_older_results_without_changing_the_file(client):
+    http, folder = client
+    samples = [{"file": f"{i}.png", "label": l, "detectra": {"prediction": p, "score": s, "ms": 1.0}}
+               for i, (l, p, s) in enumerate([("ai", "ai", 0.9), ("real", "real", 0.2), ("ai", "real", 0.4), ("real", "ai", 0.6)])]
+    result = {"id": "20261219T120000Z-abcdef13", "name": "old", "metrics": {"detectra": {}}, "dataset": {}, "samples": samples}
+    path = folder / f"{result['id']}.json"
+    path.write_text(json.dumps(result), encoding="utf-8")
+    before = path.read_bytes()
+    body = http.get(f"/api/research/experiments/{result['id']}").json()
+    assert body["statistics"]["methods"]["detectra"]["score_metrics"]["roc_auc"]["value"] == 0.75
+    assert body["statistics_origin"].startswith("computed on request")
+    assert path.read_bytes() == before
+    again = http.get(f"/api/research/experiments/{result['id']}").json()
+    assert again["statistics"] == body["statistics"]  # deterministic (and served from the cache)
+
+
+def test_api_keeps_statistics_stored_with_new_results(client):
+    http, folder = client
+    stored = {"seed": 1, "methods": {}, "mcnemar": {}}
+    result = {"id": "20261219T120000Z-abcdef14", "name": "new", "metrics": {}, "dataset": {}, "samples": [], "statistics": stored}
+    (folder / f"{result['id']}.json").write_text(json.dumps(result), encoding="utf-8")
+    body = http.get(f"/api/research/experiments/{result['id']}").json()
+    assert body["statistics"] == stored and body["statistics_origin"] == "stored with the experiment"
