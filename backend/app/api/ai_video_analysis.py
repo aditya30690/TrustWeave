@@ -19,7 +19,8 @@ import time
 from pathlib import Path, PurePosixPath
 from typing import Annotated
 
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from app.api.ai_image_analysis import (
@@ -29,6 +30,8 @@ from app.api.ai_image_analysis import (
     run_smaug,
     run_univfd,
 )
+from app.api.image_analysis import _save_report
+from app.core.database import get_session
 from app.services import ai_image_detector as detector_service
 from app.services.ai_image_detector import (
     INCONCLUSIVE,
@@ -266,6 +269,26 @@ def _assess(frames: list[dict]) -> dict:
     }
 
 
+def video_history_details(assessment: dict, info, requested: int, decoded: int, analysed: int,
+                          deepguard_result: dict | None) -> dict:
+    """The summary saved to history: the overall reading, frame counts and video properties (no frames)."""
+    details = {
+        "code": assessment.get("code"),
+        "label": assessment.get("label"),
+        "message": assessment.get("message"),
+        "counts": assessment.get("counts"),
+        "frames_requested": requested,
+        "frames_decoded": decoded,
+        "frames_analysed": analysed,
+        "video": {"container": info.container, "width": info.width, "height": info.height,
+                  "duration_seconds": info.duration_seconds, "fps": info.fps},
+    }
+    if deepguard_result:
+        details["deepguard"] = {k: deepguard_result.get(k) for k in ("status", "label", "fake_score", "faces_analyzed",
+                                                                     "frames_flagged") if k in deepguard_result}
+    return details
+
+
 def _clean_filename(raw: str | None) -> str:
     name = PurePosixPath((raw or "video").replace("\\", "/")).name
     name = "".join(ch for ch in name if ch.isprintable()).strip()
@@ -323,7 +346,9 @@ async def ai_video_health():
 
 @router.post("/analyze")
 async def analyze_ai_video(
+    request: Request,
     file: Annotated[UploadFile, File()],
+    session: Annotated[AsyncSession, Depends(get_session)],
     frames: Annotated[int, Query(ge=1, le=MAX_FRAME_COUNT)] = DEFAULT_FRAME_COUNT,
     deepguard: bool = Query(default=False),
 ):
@@ -430,6 +455,19 @@ async def analyze_ai_video(
                         "message": "Not enough time remaining for face analysis.",
                     }
 
+            # W.5: a logged-in user's result summary goes to their history (verdict and counts only; the video
+            # and its frames are never stored). Saving never changes or blocks the analysis result.
+            saved = await _save_report(request, session, {
+                "report_type": "ai_video_detection",
+                "filename": filename,
+                "content_type": file.content_type or f"video/{extension.lstrip('.')}",
+                "file_size_bytes": size,
+                "sha256": sha256,
+                "other_filename": None,
+                "other_sha256": None,
+                "details": video_history_details(assessment, info, requested, len(results), analysed, deepguard_result),
+            })
+
             return {
 
                 "filename": filename,
@@ -456,9 +494,7 @@ async def analyze_ai_video(
                 "assessment": assessment,
                 "limitations": LIMITATIONS,
                 "elapsed_seconds": round(time.monotonic() - started, 1),
-                "saved_to_history": False,
-                "save_status": "not_saved",
-                "save_message": "Video results are not saved to history in this version.",
+                **{k: saved[k] for k in ("saved_to_history", "save_status", "save_message") if k in saved},
             }
 
         except HTTPException:

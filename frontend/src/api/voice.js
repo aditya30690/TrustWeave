@@ -70,7 +70,8 @@ async function request(path, init, signal, timeoutMs) {
     else signal.addEventListener('abort', onAbort, { once: true });
   }
   try {
-    return await fetch(`${VOICE_API_URL}${path}`, { ...init, signal: controller.signal });
+    // The session cookie goes along so a logged-in user's result can be saved to their history (W.5).
+    return await fetch(`${VOICE_API_URL}${path}`, { ...init, credentials: 'include', signal: controller.signal });
   } catch {
     if (timedOut) throw new VoiceApiError('timeout', 'The analysis took too long and was stopped. Try a shorter file.');
     if (signal && signal.aborted) throw new VoiceApiError('aborted', 'Cancelled.');

@@ -1,3 +1,4 @@
+import hashlib
 import logging
 import re
 import subprocess
@@ -6,8 +7,12 @@ import wave
 from pathlib import Path
 
 import imageio_ffmpeg
-from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
+
+from app.api.image_analysis import _save_report
+from app.core.database import get_session
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +96,7 @@ async def voice_health():
 async def analyze_voice(
     request: Request,
     file: UploadFile = File(...),
+    session: AsyncSession = Depends(get_session),
 ):
     filename = file.filename or "audio"
     extension = Path(filename).suffix.lower()
@@ -175,9 +181,31 @@ async def analyze_voice(
                     "A bona fide result does not confirm who is speaking. A spoof result does not identify who created the audio.",
                 ]
 
+            # W.5: a logged-in user's result summary goes to their history (scores only; the audio is never
+            # stored). Saving never changes or blocks the analysis result.
+            saved = await _save_report(request, session, {
+                "report_type": "voice_detection",
+                "filename": filename,
+                "content_type": file.content_type or f"audio/{extension.lstrip('.')}",
+                "file_size_bytes": len(audio_data),
+                "sha256": hashlib.sha256(audio_data).hexdigest(),
+                "other_filename": None,
+                "other_sha256": None,
+                "details": {
+                    "prediction": result["prediction"],
+                    "bonafide_score": float(result["bonafide_score"]),
+                    "spoof_score": float(result["spoof_score"]),
+                    "model": "AASIST",
+                    "duration_seconds": duration,
+                    "analysed_seconds": analysed_seconds,
+                    "clip_was_repeated": repeated,
+                },
+            })
+
             return {
                 "status": "success",
                 "filename": filename,
+                **{k: saved[k] for k in ("saved_to_history", "save_status", "save_message") if k in saved},
                 "prediction": result["prediction"],
                 "bonafide_score": float(result["bonafide_score"]),
                 "spoof_score": float(result["spoof_score"]),

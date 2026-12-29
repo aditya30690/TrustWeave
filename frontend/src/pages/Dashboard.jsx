@@ -32,16 +32,20 @@ const QUICK_ACTIONS = [
 
 const REPORT_PREVIEW = 3;
 
+// Report types that are not plain image-metadata reports (everything else in image_analysis_reports is).
+const NON_METADATA_REPORTS = new Set(['ai_image_detection', 'visual_comparison', 'ai_video_detection', 'voice_detection']);
+
 // Which tools the saved records came from (only tools that save records can be counted).
 const USAGE_GROUPS = [
   { label: 'Fingerprint', match: (item) => item.kind === 'fingerprint' },
   { label: 'File comparison', match: (item) => item.kind === 'comparison' },
   { label: 'AI image detection', match: (item) => item.kind === 'image_report' && item.report_type === 'ai_image_detection' },
   { label: 'Photo comparison', match: (item) => item.kind === 'image_report' && item.report_type === 'visual_comparison' },
+  { label: 'AI video detection', match: (item) => item.kind === 'image_report' && item.report_type === 'ai_video_detection' },
+  { label: 'Voice detection', match: (item) => item.kind === 'image_report' && item.report_type === 'voice_detection' },
   {
     label: 'Image analysis',
-    match: (item) =>
-      item.kind === 'image_report' && item.report_type !== 'ai_image_detection' && item.report_type !== 'visual_comparison',
+    match: (item) => item.kind === 'image_report' && !NON_METADATA_REPORTS.has(item.report_type),
   },
 ];
 
@@ -159,7 +163,56 @@ function ImageReportItem({ item }) {
   );
 }
 
+// W.5: saved video and voice results (summary only; the media itself is never stored).
+const VOICE_LABEL = { SPOOF: 'Predicted spoofed speech', BONAFIDE: 'Predicted genuine speech' };
+
+function MediaReportItem({ item }) {
+  const details = item.details || {};
+  const isVoice = item.report_type === 'voice_detection';
+  const size = formatBytes(item.file_size_bytes);
+  let reading;
+  let tone;
+  let meta;
+  if (isVoice) {
+    reading = VOICE_LABEL[details.prediction] || 'Result saved';
+    tone = details.prediction === 'SPOOF' ? 'ai' : details.prediction === 'BONAFIDE' ? 'match' : 'warn';
+    const spoof = percent(details.spoof_score);
+    meta = [item.content_type, size, spoof && `spoof score ${spoof}`].filter(Boolean).join(' · ');
+  } else {
+    reading = details.label || 'Result saved';
+    tone = details.code === 'MOSTLY_FLAGGED_AI' || details.code === 'SOME_FLAGGED_AI' ? 'ai'
+      : details.code === 'NONE_FLAGGED' ? 'match' : 'warn';
+    const frames = Number.isFinite(details.frames_analysed) ? `${details.frames_analysed} frames analysed` : null;
+    const duration = Number.isFinite(details.video?.duration_seconds) ? `${details.video.duration_seconds.toFixed(1)} s` : null;
+    meta = [item.content_type, size, duration, frames].filter(Boolean).join(' · ');
+  }
+  return (
+    <li className="tw-hist__item tw-accent--violet">
+      <div className="tw-hist__top">
+        <span className="tw-hist__icon" aria-hidden="true">
+          <FeatureIcon name={isVoice ? 'voice' : 'video'} size={18} />
+        </span>
+        <span className="tw-hist__name" title={item.filename}>{item.filename}</span>
+        <time className="tw-hist__date" dateTime={item.created_at}>{formatSavedDate(item.created_at)}</time>
+      </div>
+      <p className="tw-hist__badges">
+        <span className="tw-badge">{isVoice ? 'Voice detection' : 'AI video detection'}</span>
+        <span className={`tw-badge tw-badge--${tone}`}>{reading}</span>
+      </p>
+      <p className="tw-hist__meta">{meta} · model prediction, not proof</p>
+      <details>
+        <summary>Fingerprint</summary>
+        <p className="tw-hist__label">SHA-256</p>
+        <code className="tw-hist__hash">{item.sha256 || 'Not available'}</code>
+      </details>
+    </li>
+  );
+}
+
 function HistoryItem({ item }) {
+  if (item.kind === 'image_report' && (item.report_type === 'ai_video_detection' || item.report_type === 'voice_detection')) {
+    return <MediaReportItem item={item} />;
+  }
   if (item.kind === 'image_report') return <ImageReportItem item={item} />;
 
   const size = formatBytes(item.file_size_bytes);

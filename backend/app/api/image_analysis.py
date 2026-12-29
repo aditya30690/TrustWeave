@@ -68,6 +68,9 @@ def _declared_type(file: UploadFile) -> str | None:
     return (file.content_type or "").lower() or None
 
 
+MIGRATION_014_TYPES = {"ai_video_detection", "voice_detection"}
+
+
 async def _save_report(
     request: Request, session: AsyncSession, params: dict
 ) -> dict:
@@ -87,10 +90,11 @@ async def _save_report(
         }
 
     if user_id is None:
+        what = {"ai_video_detection": "video", "voice_detection": "voice"}.get(params.get("report_type"), "image")
         return {
             "saved_to_history": False,
             "save_status": "not_logged_in",
-            "save_message": "Not saved: you are not logged in. Log in to keep image reports in your history.",
+            "save_message": f"Not saved: you are not logged in. Log in to keep {what} reports in your history.",
         }
 
     try:
@@ -103,17 +107,27 @@ async def _save_report(
         await session.commit()
     except SQLAlchemyError as error:
         await session.rollback()
-        logger.exception("Could not save image analysis report")
-        missing_table = "does not exist" in str(getattr(error, "orig", error))
+        logger.exception("Could not save %s report", params.get("report_type"))
+        text_of_error = str(getattr(error, "orig", error))
+        missing_table = "does not exist" in text_of_error
+        # Video and voice reports need migration 014 (it widens the report_type CHECK constraint).
+        type_not_allowed = params.get("report_type") in MIGRATION_014_TYPES and "check constraint" in text_of_error
+        if missing_table or type_not_allowed:
+            return {
+                "saved_to_history": False,
+                "save_status": "storage_not_ready",
+                "save_message": (
+                    "Not saved: history storage for video and voice reports is not set up yet (migration 014 has "
+                    "not been applied). The analysis above is still valid."
+                    if type_not_allowed
+                    else "Not saved: history storage for image reports is not set up yet (migration 004 has not "
+                    "been applied). The analysis above is still valid."
+                ),
+            }
         return {
             "saved_to_history": False,
-            "save_status": "storage_not_ready" if missing_table else "save_failed",
-            "save_message": (
-                "Not saved: history storage for image reports is not set up yet (migration 004 has not "
-                "been applied). The analysis above is still valid."
-                if missing_table
-                else "Not saved: the database could not store this report. The analysis above is still valid."
-            ),
+            "save_status": "save_failed",
+            "save_message": "Not saved: the database could not store this report. The analysis above is still valid.",
         }
 
     return {

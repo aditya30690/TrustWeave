@@ -23,8 +23,11 @@ function buildGroups(items) {
   const comparisons = items.filter((item) => item.kind === 'comparison');
   const visual = items.filter((item) => item.kind === 'image_report' && item.report_type === 'visual_comparison');
   const ai = items.filter((item) => item.kind === 'image_report' && item.report_type === 'ai_image_detection');
+  const video = items.filter((item) => item.kind === 'image_report' && item.report_type === 'ai_video_detection');
+  const voice = items.filter((item) => item.kind === 'image_report' && item.report_type === 'voice_detection');
   const analysis = items.filter(
-    (item) => item.kind === 'image_report' && item.report_type !== 'visual_comparison' && item.report_type !== 'ai_image_detection',
+    (item) => item.kind === 'image_report'
+      && !['visual_comparison', 'ai_image_detection', 'ai_video_detection', 'voice_detection'].includes(item.report_type),
   );
   const fingerprints = items.filter((item) => item.kind === 'fingerprint');
   const count = (list, test) => list.filter(test).length;
@@ -49,6 +52,27 @@ function buildGroups(items) {
         { label: 'Predicted AI-generated', value: count(ai, (i) => aiPrediction(i) === 'ai'), tone: 'risk' },
         { label: 'Predicted authentic', value: count(ai, (i) => aiPrediction(i) === 'authentic'), tone: 'ok' },
         { label: 'Inconclusive', value: count(ai, (i) => aiPrediction(i) === 'inconclusive'), tone: 'warn' },
+      ],
+    },
+    {
+      key: 'video',
+      title: 'AI video detection',
+      note: 'Sampled-frame model readings — useful signals, not proof.',
+      total: video.length,
+      rows: [
+        { label: 'Frames flagged as AI', value: count(video, (i) => ['MOSTLY_FLAGGED_AI', 'SOME_FLAGGED_AI'].includes(i.details?.code)), tone: 'risk' },
+        { label: 'No frame flagged', value: count(video, (i) => i.details?.code === 'NONE_FLAGGED'), tone: 'ok' },
+        { label: 'Inconclusive', value: count(video, (i) => !['MOSTLY_FLAGGED_AI', 'SOME_FLAGGED_AI', 'NONE_FLAGGED'].includes(i.details?.code)), tone: 'warn' },
+      ],
+    },
+    {
+      key: 'voice',
+      title: 'Voice detection',
+      note: 'VoiceGuard model predictions — useful signals, not proof.',
+      total: voice.length,
+      rows: [
+        { label: 'Predicted spoofed speech', value: count(voice, (i) => i.details?.prediction === 'SPOOF'), tone: 'risk' },
+        { label: 'Predicted genuine speech', value: count(voice, (i) => i.details?.prediction === 'BONAFIDE'), tone: 'ok' },
       ],
     },
     {
@@ -92,7 +116,7 @@ export function ResultBreakdown({ items, ready, unavailableText }) {
       {!ready ? (
         <p className="tw-db__note">{unavailableText}</p>
       ) : groups.length === 0 ? (
-        <p className="tw-db__note">Results appear here after your first saved comparison or AI image check.</p>
+        <p className="tw-db__note">Results appear here after your first saved comparison, AI image, video or voice check.</p>
       ) : (
         <div className="tw-break">
           {groups.map((group) => (

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useId, useRef, useState } from 'react';
 
 
@@ -439,7 +440,16 @@ function Result({ data, fileName }) {
           </div>
         )}
       </dl>
-      {typeof data.save_message === 'string' && data.save_message && <p className="aiimg__hint">{data.save_message}</p>}
+      {typeof data.save_message === 'string' && data.save_message && (
+        <p className="aiimg__hint" role="status">
+          {data.save_message}{' '}
+          {data.saved_to_history ? (
+            <Link to="/dashboard#recent-verifications">View history</Link>
+          ) : (
+            data.save_status === 'not_logged_in' && <Link to="/login">Log in</Link>
+          )}
+        </p>
+      )}
 
       {limits.length > 0 && (
         <>

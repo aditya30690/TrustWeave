@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   VoiceApiError,
@@ -90,6 +91,16 @@ function Result({ data, fileName }) {
         <p className="voice__sentence">This is a model prediction, not absolute proof. It can be wrong.</p>
         <p className="voice__message">{data.message || FALLBACK_MESSAGES[data.prediction]}</p>
       </div>
+      {typeof data.save_message === 'string' && data.save_message && (
+        <p className={`verify__message ${data.saved_to_history ? 'verify__message--info' : 'imgan__notsaved'}`} role="status">
+          {data.save_message}{' '}
+          {data.saved_to_history ? (
+            <Link to="/dashboard#recent-verifications">View history</Link>
+          ) : (
+            data.save_status === 'not_logged_in' && <Link to="/login">Log in</Link>
+          )}
+        </p>
+      )}
 
       <div className="voice__scores">
         <div className="voice__score">
