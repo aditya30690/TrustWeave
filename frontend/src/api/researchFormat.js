@@ -484,3 +484,30 @@ export function statisticsCsv(experiment) {
     : [];
   return [header.join(','), ...lines, ...tail].join('\n') + '\n';
 }
+
+// ---------- W.3 model cards ----------
+export const VERSION_STATUS = {
+  current: 'Installed version: current',
+  other_version: 'Measured with another model version: not current',
+  not_recorded: 'Model version not recorded in the result file: cannot be confirmed as current',
+};
+
+/** "c84565e5bf…" for a revision or weights hash; "not found" when the file is missing. */
+export function versionText(installed = {}) {
+  const v = installed.revision || installed.weights_sha256;
+  if (!v) return 'not found on this server';
+  return `${installed.revision ? 'revision' : 'weights sha256'} ${v.slice(0, 12)}`;
+}
+
+/** One line of measured values for a model card, only from the result file (blank parts are dropped). */
+export function measuredText(m) {
+  const parts = [];
+  const add = (label, value) => value && parts.push(`${label} ${value}`);
+  add('accuracy', m.metrics?.accuracy == null ? '' : `${pct(m.metrics.accuracy)} % ${ciText(m.accuracy_ci, true)}`.trim());
+  add('ROC-AUC', m.roc_auc?.value == null ? '' : `${dec(m.roc_auc.value)} ${ciText(m.roc_auc.ci)}`.trim());
+  add('ECE', m.ece?.value == null ? '' : dec(m.ece.value));
+  add('false-positive rate', m.metrics?.false_positive_rate == null ? '' : `${pct(m.metrics.false_positive_rate)} %`);
+  add('false-negative rate', m.metrics?.false_negative_rate == null ? '' : `${pct(m.metrics.false_negative_rate)} %`);
+  add('mean time', m.mean_ms == null ? '' : `${Math.round(m.mean_ms)} ms`);
+  return parts.length ? `${m.samples} samples: ${parts.join(', ')}` : `${m.samples} samples`;
+}

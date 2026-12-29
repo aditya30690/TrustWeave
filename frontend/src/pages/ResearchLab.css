@@ -159,3 +159,10 @@ fieldset.xai-controls:disabled { opacity: 0.65; }
 .rl-stat__hit:hover { fill: var(--v-line); }
 .rl-stat__dot { stroke: var(--v-surface, #fff); stroke-width: 2; opacity: 0.9; }
 .rl-stat__dot:hover { opacity: 1; }
+
+/* W.3 model cards */
+.rl-model { margin-top: 0.6rem; }
+.rl-model__facts { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: 0.3rem 0.9rem; margin: 0.6rem 0; }
+.rl-model__facts dt { font-weight: 600; }
+.rl-model__facts dd { margin: 0; line-height: 1.5; }
+@media (max-width: 560px) { .rl-model__facts { grid-template-columns: 1fr; } .rl-model__facts dd { margin-bottom: 0.4rem; } }

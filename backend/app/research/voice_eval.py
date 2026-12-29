@@ -31,6 +31,7 @@ from pathlib import Path
 
 from app.research.evaluate import RESULTS_DIR, dataset_fingerprint, environment, save
 from app.research.metrics import binary_metrics
+from app.research.model_cards import installed_versions
 from app.research.statistical import experiment_statistics
 
 URL = "https://huggingface.co/datasets/mueller91/In-The-Wild/resolve/main/release_in_the_wild.zip"
@@ -173,6 +174,7 @@ def main() -> None:
                      {"source": str(args.dataset_dir), "description": args.description,
                       "format": "folder", "fingerprint_sha256": dataset_fingerprint(rows, args.dataset_dir)},
                      {"voiceguard": {"name": "VoiceGuard (AASIST)", "model_id": "AASIST (ASVspoof 2019 LA)",
+                                     "weights_sha256": installed_versions()["voiceguard"]["weights_sha256"],
                                      "threshold": "production worker decision rule (unchanged)"}})
     finally:
         client.close()

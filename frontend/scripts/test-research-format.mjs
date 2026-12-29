@@ -266,3 +266,16 @@ test('statistics CSV has one row per method, the McNemar table and the mock flag
   assert.ok(lines.some((l) => l.startsWith('method_a,method_b')));
   assert.ok(lines.at(-1).startsWith('Detectra-OpenFake,Majority vote (production),4,1,0,1.000,1.000'));
 });
+
+test('model cards: version text, measured line from the result values only, honest version status', async () => {
+  const { VERSION_STATUS, measuredText, versionText } = await import('../src/api/researchFormat.js');
+  assert.equal(versionText({ revision: 'c84565e5bf8969d9' }), 'revision c84565e5bf89');
+  assert.equal(versionText({ weights_sha256: '477100745713bcc9' }), 'weights sha256 477100745713');
+  assert.equal(versionText({}), 'not found on this server');
+  const m = { samples: 60, metrics: { accuracy: 0.7833, false_positive_rate: 0.2, false_negative_rate: null },
+    accuracy_ci: { low: 0.6667, high: 0.8833 }, roc_auc: { value: 0.899, ci: { low: 0.806, high: 0.963 } }, ece: { value: 0.128 }, mean_ms: 244.3 };
+  assert.equal(measuredText(m), '60 samples: accuracy 78.3 % [66.7–88.3], ROC-AUC 0.899 [0.806–0.963], ECE 0.128, false-positive rate 20.0 %, mean time 244 ms');
+  assert.equal(measuredText({ samples: 4, metrics: {} }), '4 samples');
+  assert.match(VERSION_STATUS.not_recorded, /cannot be confirmed as current/);
+  assert.match(VERSION_STATUS.other_version, /not current/);
+});

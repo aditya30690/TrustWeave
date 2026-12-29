@@ -13,6 +13,7 @@ import RegionPanel from './ResearchRegions.jsx';
 import StatisticsView from './ResearchStatistics.jsx';
 import AvSyncPanel from './ResearchAvSync.jsx';
 import ValidationStudies from './ResearchValidation.jsx';
+import ModelCards from './ResearchModelCards.jsx';
 import './Security.css';
 import './ResearchLab.css';
 
@@ -445,6 +446,8 @@ export default function ResearchLab() {
         )}
 
         {state.status === 'ready' && authStatus !== 'anonymous' && <ValidationStudies />}
+
+        {state.status === 'ready' && authStatus !== 'anonymous' && <ModelCards />}
 
         {state.status === 'ready' && authStatus !== 'anonymous' && (
           <>

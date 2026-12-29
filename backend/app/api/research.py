@@ -14,7 +14,7 @@ from starlette.concurrency import run_in_threadpool
 from app.api.auth import current_user
 from app.models.user import User
 from app.api.ai_image_analysis import InvalidImage, load_rgb_image
-from app.research import avsync, evaluate, explain, jobs, regions, statistical
+from app.research import avsync, evaluate, explain, jobs, model_cards, regions, statistical
 from app.services.video_frame_extractor import VideoError, inspect_video
 from app.services.model_memory import available_commit_gb
 
@@ -89,6 +89,13 @@ async def get_experiment(experiment_id: str, user: User = Depends(current_user))
     if not data:
         raise HTTPException(status_code=404, detail="Experiment not found.")
     return await run_in_threadpool(_with_statistics, data, path)  # pure Python, a second or two at most
+
+
+@router.get("/model-cards")
+async def get_model_cards(user: User = Depends(current_user)):
+    """W.3: one card per production detector (author-reported facts, how TrustWeave uses it, installed version and
+    the metrics measured in saved experiments, with their version status). Reads files only; loads no model."""
+    return await run_in_threadpool(lambda: model_cards.build(model_cards.load_results(_load, _with_statistics)))
 
 
 # ---------- Phases 5-6: explanations and region scans, on demand ----------

@@ -372,12 +372,12 @@ Frontend (`frontend/.env.local` locally, Vercel project settings in production):
 
 ## Testing
 
-Automated checks on 2026-12-28 (Windows 11, Python 3.13, Node 23). Full details: [`docs/TESTING_REPORT.md`](docs/TESTING_REPORT.md).
+Automated checks on 2026-12-30 (Windows 11, Python 3.13, Node 23). Full details: [`docs/TESTING_REPORT.md`](docs/TESTING_REPORT.md).
 
 | Check | Command | Result |
 |---|---|---|
-| Backend unit and API tests | `cd backend && pytest tests -q` | **661 passed** |
-| Frontend tests | `cd frontend && npm test` | **59 passed** |
+| Backend unit and API tests | `cd backend && pytest tests -q` | **669 passed** |
+| Frontend tests | `cd frontend && npm test` | **61 passed** |
 | Linting | `cd frontend && npx eslint .` | **0 problems** |
 | Production build + deployment guard | `cd frontend && npm run build` | **succeeded** |
 
