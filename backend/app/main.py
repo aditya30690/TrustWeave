@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from app.core.config import get_settings
 from app.core.production_check import enforce_production_settings
 from app.core.origin_gate import OriginGateMiddleware
+from app.core.body_limit import BodySizeLimitMiddleware
 from app.core.database import PUBLIC_MESSAGE, DatabaseUnavailableError, close_engine, keep_connection_warm, wait_for_database
 from app.core.logging import setup_logging
 from app.core.temp_storage import configure_temp_dir
@@ -112,6 +113,10 @@ def create_app() -> FastAPI:
             if origin == "null":
                 return JSONResponse(status_code=403, content={"detail": "Request origin not allowed."})
         return await call_next(request)
+
+    # Upload cap (60 MB): oversized bodies are refused before they reach temporary storage. Inside CORS, so the
+    # browser can read the 413.
+    app.add_middleware(BodySizeLimitMiddleware)
 
     app.add_middleware(
         CORSMiddleware,
