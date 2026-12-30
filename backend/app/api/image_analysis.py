@@ -111,7 +111,10 @@ async def _save_report(
         text_of_error = str(getattr(error, "orig", error))
         missing_table = "does not exist" in text_of_error
         # Video and voice reports need migration 014 (it widens the report_type CHECK constraint).
-        type_not_allowed = params.get("report_type") in MIGRATION_014_TYPES and "check constraint" in text_of_error
+        # Only the two constraints that migration 014 widens count; any other rejection (e.g. a file name rule) is
+        # a normal save failure, not a missing migration.
+        type_not_allowed = params.get("report_type") in MIGRATION_014_TYPES and any(
+            name in text_of_error for name in ("image_analysis_reports_report_type_check", "image_analysis_reports_shape"))
         if missing_table or type_not_allowed:
             return {
                 "saved_to_history": False,

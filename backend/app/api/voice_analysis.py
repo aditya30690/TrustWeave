@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from app.api.image_analysis import _save_report
+from app.api.verification import _clean_filename
 from app.core.database import get_session
 
 logger = logging.getLogger(__name__)
@@ -185,7 +186,7 @@ async def analyze_voice(
             # stored). Saving never changes or blocks the analysis result.
             saved = await _save_report(request, session, {
                 "report_type": "voice_detection",
-                "filename": filename,
+                "filename": _clean_filename(filename),  # base name only, max 255 characters (table constraint)
                 "content_type": file.content_type or f"audio/{extension.lstrip('.')}",
                 "file_size_bytes": len(audio_data),
                 "sha256": hashlib.sha256(audio_data).hexdigest(),

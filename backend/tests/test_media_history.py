@@ -111,3 +111,18 @@ def test_video_history_summary_has_the_reading_and_counts_but_no_frames():
     assert details["code"] == "NONE_FLAGGED" and details["frames_analysed"] == 7 and details["video"]["width"] == 640
     assert "frames" not in details and "detector_signals" not in details
     assert details["deepguard"] == {"status": "success", "label": "Real", "fake_score": 0.1}
+
+
+def test_other_constraint_failures_are_not_reported_as_a_missing_migration(monkeypatch):
+    error = IntegrityError("INSERT", {}, Exception('new row violates check constraint "image_analysis_reports_filename_check"'))
+    body = _voice_client(FakeSession(fail_with=error), monkeypatch, USER).post(
+        "/api/voice/analyze", files={"file": ("clip.wav", _wav(), "audio/wav")}).json()
+    assert body["save_status"] == "save_failed" and "migration" not in body["save_message"]
+
+
+def test_voice_file_name_is_reduced_to_a_safe_base_name(monkeypatch):
+    session = FakeSession()
+    _voice_client(session, monkeypatch, USER).post(
+        "/api/voice/analyze", files={"file": ("dir/" + "a" * 300 + ".wav", _wav(), "audio/wav")})
+    [params] = session.inserted
+    assert len(params["filename"]) <= 255 and "/" not in params["filename"]
