@@ -1,5 +1,7 @@
 -- TrustWeave migration 014: allow video and voice detection reports in public.image_analysis_reports (roadmap W.5)
--- REVIEW COPY ONLY. Do not run until reviewed and approved.
+-- STATUS: reviewed, approved and APPLIED to the TrustWeave Supabase database on 2026-12-30.
+--   Backup taken first: public.image_analysis_reports_backup_014 (35 rows; row-level security on, no anon/authenticated
+--   access, like the original table). Verified with pg_get_constraintdef and a rolled-back save of both new types.
 --
 -- The AI video endpoint (POST /api/ai-video/analyze) and the voice endpoint (POST /api/voice/analyze) now save a
 -- logged-in user's result summary with report_type 'ai_video_detection' or 'voice_detection'. Only the summary is
