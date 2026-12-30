@@ -259,7 +259,7 @@ TrustWeave/
 │   │   ├── models/             SQLAlchemy models
 │   │   ├── schemas/            Pydantic request/response schemas
 │   │   └── services/           detectors, C2PA, signing, OCR, rule engines, email
-│   ├── sql/                    PostgreSQL migrations (001 … 014)
+│   ├── sql/                    PostgreSQL migrations (001 … 015)
 │   ├── scripts/                generate_signing_key.py
 │   ├── tests/                  pytest suite (512 tests)
 │   ├── docs/                   digital signature design notes
@@ -376,7 +376,7 @@ Automated checks on 2026-12-30 (Windows 11, Python 3.13, Node 23). Full details:
 
 | Check | Command | Result |
 |---|---|---|
-| Backend unit and API tests | `cd backend && pytest tests -q` | **677 passed** |
+| Backend unit and API tests | `cd backend && pytest tests -q` | **711 passed** |
 | Frontend tests | `cd frontend && npm test` | **62 passed** |
 | Linting | `cd frontend && npx eslint .` | **0 problems** |
 | Production build + deployment guard | `cd frontend && npm run build` | **succeeded** |
