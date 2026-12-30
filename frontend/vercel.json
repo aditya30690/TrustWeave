@@ -27,7 +27,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "https://import-viii-collins-ranked.trycloudflare.com/api/$1",
+      "dest": "https://jimmy-introduces-hypothetical-studios.trycloudflare.com/api/$1",
       "transforms": [
         {
           "type": "request.headers",
@@ -40,7 +40,7 @@
     },
     {
       "src": "/health(/.*)?",
-      "dest": "https://import-viii-collins-ranked.trycloudflare.com/health$1",
+      "dest": "https://jimmy-introduces-hypothetical-studios.trycloudflare.com/health$1",
       "transforms": [
         {
           "type": "request.headers",
