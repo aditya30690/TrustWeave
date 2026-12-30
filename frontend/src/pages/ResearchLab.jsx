@@ -89,12 +89,12 @@ async function downloadPdf(experiment) {
     const st = experiment.statistics;
     y += 8;
     line(`Statistical evaluation (95% percentile bootstrap, ${st.resamples} resamples, seed ${st.seed}; see docs/research/STATISTICS.md)`, 10);
-    line('Method | ROC-AUC [CI] | PR-AUC [CI] | Brier [CI] | ECE [CI] | Accuracy % [CI] | F1 % [CI]', 7, 12);
+    line('Method | ROC-AUC [CI] | PR-AUC [CI] | Brier [CI] | ECE [CI] | MCE | Accuracy % [CI] | F1 % [CI]', 7, 12);
     statisticsRows(experiment).forEach((r) => {
       const v = (value, ci) => (value ? `${value} ${ci}` : 'n/a');
       line(r.labelOnly
         ? `${r.label} | label only (no probability) | Accuracy ${v(r.accuracy, r.accuracyCi)} | F1 ${v(r.f1, r.f1Ci)}`
-        : `${r.label} | ${v(r.auc, r.aucCi)} | ${v(r.prAuc, r.prAucCi)} | ${v(r.brier, r.brierCi)} | ${v(r.ece, r.eceCi)} | `
+        : `${r.label} | ${v(r.auc, r.aucCi)} | ${v(r.prAuc, r.prAucCi)} | ${v(r.brier, r.brierCi)} | ${v(r.ece, r.eceCi)} | ${r.mce || 'n/a'} | `
           + `${v(r.accuracy, r.accuracyCi)} | ${v(r.f1, r.f1Ci)}`, 7, 11);
     });
     const pairs = mcnemarRows(experiment);

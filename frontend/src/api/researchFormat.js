@@ -511,3 +511,53 @@ export function measuredText(m) {
   add('mean time', m.mean_ms == null ? '' : `${Math.round(m.mean_ms)} ms`);
   return parts.length ? `${m.samples} samples: ${parts.join(', ')}` : `${m.samples} samples`;
 }
+
+// ---------- W.1 precision-recall curves ----------
+/**
+ * Precision-recall curves, derived exactly from data already in the statistics block (no recomputation, works for
+ * older result files): the ROC points give TPR and FPR at every distinct threshold, and the reliability bins give
+ * the class counts (positives = sum of count x observed AI share). At each threshold recall = TPR and
+ * precision = TP / (TP + FP) = TPR*P / (TPR*P + FPR*N). The first ROC point (nothing flagged) has no precision and
+ * is left out. `ap` is the backend's average precision (step-wise, not interpolated); `prevalence` is the share of
+ * AI samples, i.e. the precision of a random classifier (the chance line). Methods without both classes are omitted.
+ */
+export function prSeries(experiment) {
+  const methods = experiment.statistics?.methods || {};
+  return Object.entries(METHOD_LABELS)
+    .filter(([key]) => methods[key]?.score_metrics?.roc_curve && methods[key]?.score_metrics?.reliability?.bins)
+    .map(([key, label]) => {
+      const score = methods[key].score_metrics;
+      const bins = score.reliability.bins;
+      const total = bins.reduce((sum, b) => sum + (b.count || 0), 0);
+      const positives = Math.round(bins.reduce((sum, b) => sum + (b.count ? b.count * b.observed_ai_rate : 0), 0));
+      const negatives = total - positives;
+      if (!positives || !negatives) return null;
+      const points = score.roc_curve
+        .filter((p) => p.tpr > 0 || p.fpr > 0)
+        .map((p) => {
+          const tp = p.tpr * positives;
+          const fp = p.fpr * negatives;
+          return { recall: p.tpr, precision: tp + fp > 0 ? tp / (tp + fp) : null, threshold: p.threshold };
+        })
+        .filter((p) => p.precision !== null);
+      return { key, label, ap: score.pr_auc?.value ?? null, prevalence: positives / total, positives, negatives, points };
+    })
+    .filter(Boolean);
+}
+
+/** Step-wise average precision from PR points (sum of recall gain x precision); used to cross-check the backend. */
+export function averagePrecisionFromPoints(points) {
+  let previous = 0;
+  let ap = 0;
+  for (const p of points) {
+    ap += (p.recall - previous) * p.precision;
+    previous = p.recall;
+  }
+  return ap;
+}
+
+/** Methods an experiment lists but did not evaluate (for example blocked by the memory safeguard), with the reason. */
+export function notEvaluated(experiment) {
+  const missing = experiment.incomplete?.not_run || [];
+  return missing.map((key) => METHOD_LABELS[key] || key);
+}

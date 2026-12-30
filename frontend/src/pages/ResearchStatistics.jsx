@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { METHOD_COLORS, METHOD_LABELS, mcnemarRows, reliabilityBins, rocSeries, statisticsRows } from '../api/research.js';
+import { METHOD_COLORS, METHOD_LABELS, mcnemarRows, notEvaluated, prSeries, reliabilityBins, rocSeries, statisticsRows } from '../api/research.js';
 
 // P8.3 statistics for one experiment: ranking (ROC-AUC, PR-AUC), calibration (Brier, ECE, reliability diagram),
 // 95 % bootstrap intervals and paired McNemar tests. Everything shown comes from the experiment's "statistics"
@@ -12,7 +12,7 @@ const sx = (v) => PAD.left + v * SIZE;
 const sy = (v) => PAD.top + (1 - v) * SIZE;
 const short = (label) => label.replace(' (production)', '').replace(' (experimental)', '*');
 
-function Axes({ xLabel, yLabel }) {
+function Axes({ xLabel, yLabel, diagonal = true }) {
   return (
     <g className="rl-chart__grid">
       {TICKS.map((t) => (
@@ -25,7 +25,7 @@ function Axes({ xLabel, yLabel }) {
       ))}
       <text x={sx(0.5)} y={sy(0) + 26} textAnchor="middle">{xLabel}</text>
       <text x={10} y={sy(0.5)} textAnchor="middle" transform={`rotate(-90 10 ${sy(0.5)})`}>{yLabel}</text>
-      <line className="rl-stat__diag" x1={sx(0)} y1={sy(0)} x2={sx(1)} y2={sy(1)} />
+      {diagonal && <line className="rl-stat__diag" x1={sx(0)} y1={sy(0)} x2={sx(1)} y2={sy(1)} />}
     </g>
   );
 }
@@ -54,6 +54,48 @@ function RocChart({ series }) {
         ))}
       </svg>
       <p className="rl-chart__note">* experimental fusion method. Methods that give only a label (majority vote, confidence-weighted vote) have no ROC curve.</p>
+    </figure>
+  );
+}
+
+// Precision is constant between thresholds, so the curve is drawn as steps (no interpolation, like the average
+// precision it summarises). The dashed line is the precision of a random classifier: the share of AI samples.
+function PrChart({ series }) {
+  const step = (points) => {
+    const out = [];
+    let previousRecall = 0;
+    for (const p of points) {
+      out.push(`${sx(previousRecall)},${sy(p.precision)}`, `${sx(p.recall)},${sy(p.precision)}`);
+      previousRecall = p.recall;
+    }
+    return out.join(' ');
+  };
+  return (
+    <figure className="rl-chart">
+      <figcaption>Precision–recall curves (higher is better; dashed = share of AI samples, i.e. chance)</figcaption>
+      <ul className="rl-legend">
+        {series.map((s) => (
+          <li key={s.key}><i style={{ background: METHOD_COLORS[s.key] }} />{short(s.label)} · AP {s.ap === null ? '–' : s.ap.toFixed(3)}</li>
+        ))}
+      </ul>
+      <svg viewBox={`0 0 ${PAD.left + SIZE + PAD.right} ${PAD.top + SIZE + PAD.bottom + 6}`} role="img"
+        aria-label="Precision-recall curves: precision against recall for each method with probabilities. Exact average precision values are in the table.">
+        <Axes xLabel="Recall (AI images found)" yLabel="Precision" diagonal={false} />
+        {series.map((s) => (
+          <g key={s.key}>
+            <line className="rl-stat__diag" x1={sx(0)} x2={sx(1)} y1={sy(s.prevalence)} y2={sy(s.prevalence)} stroke={METHOD_COLORS[s.key]} />
+            <polyline className="rl-stat__line" points={step(s.points)} stroke={METHOD_COLORS[s.key]} />
+            {s.points.map((p) => (
+              <circle key={`${p.recall}-${p.precision}-${p.threshold}`} className="rl-stat__hit" cx={sx(p.recall)} cy={sy(p.precision)} r={5}>
+                <title>{`${short(s.label)} · threshold ≥ ${p.threshold?.toFixed(3)}: recall ${(p.recall * 100).toFixed(1)}%, precision ${(p.precision * 100).toFixed(1)}%`}</title>
+              </circle>
+            ))}
+          </g>
+        ))}
+      </svg>
+      <p className="rl-chart__note">
+        Derived from the recorded ROC points and class counts ({series.map((s) => `${short(s.label)}: ${s.positives} AI / ${s.negatives} real`).join('; ')}).
+      </p>
     </figure>
   );
 }
@@ -110,6 +152,10 @@ export default function StatisticsView({ experiment }) {
   if (!stats) return null;
   const rows = statisticsRows(experiment);
   const roc = rocSeries(experiment);
+  const pr = prSeries(experiment);
+  const missing = notEvaluated(experiment);
+  const oneClass = rows.filter((r) => !r.labelOnly && r.auc === '' );
+  const smallest = Math.min(...rows.map((r) => r.scored ?? Infinity));
   const scoredMethods = rows.filter((r) => !r.labelOnly).map((r) => r.key);
   const pairs = mcnemarRows(experiment);
   const cell = (value, ci) => (value ? <>{value}<span className="rl-ci">{ci}</span></> : '–');
@@ -118,16 +164,32 @@ export default function StatisticsView({ experiment }) {
       <h3 id="rl-stats-title" className="rl-subhead">Statistical evaluation: ranking, calibration and uncertainty</h3>
       <p className="sc-small">
         Brackets show 95&nbsp;% bootstrap intervals ({stats.resamples} resamples, seed {stats.seed}). They describe
-        sampling uncertainty for this dataset only. Lower Brier and ECE are better.
+        sampling uncertainty for this dataset only. Lower Brier, ECE and MCE are better; MCE from a bin with few
+        samples is noisy (see the reliability diagram's count strip).
         {experiment.statistics_origin ? ` Source: ${experiment.statistics_origin}.` : ''}
       </p>
+      {Number.isFinite(smallest) && smallest < 100 && (
+        <p className="sc-small rl-muted">
+          Small sample ({smallest} scored): the intervals are wide, so small differences between methods are not
+          meaningful. Compare methods only within the same experiment (same images), never across experiments.
+        </p>
+      )}
+      {missing.length > 0 && (
+        <p className="sc-small rl-muted">Not evaluated in this experiment, so not compared: {missing.join(', ')}.</p>
+      )}
+      {oneClass.length > 0 && (
+        <p className="sc-small rl-muted">
+          {oneClass.map((r) => r.label).join(', ')}: ROC, PR and calibration need both AI and real samples with a probability; not computable here.
+        </p>
+      )}
       <div className="rl-table-wrap">
         <table className="rl-table">
           <caption>Ranking and calibration use the AI probability; accuracy and F1 use the decided labels (values in %)</caption>
           <thead>
             <tr>
               <th scope="col">Method</th><th scope="col">ROC-AUC</th><th scope="col">PR-AUC</th><th scope="col">Brier</th>
-              <th scope="col">ECE</th><th scope="col">Accuracy</th><th scope="col">F1</th>
+              <th scope="col">ECE</th><th scope="col"><abbr title="Maximum calibration error: largest gap in any non-empty bin">MCE</abbr></th>
+              <th scope="col">Accuracy</th><th scope="col">F1</th>
             </tr>
           </thead>
           <tbody>
@@ -135,8 +197,8 @@ export default function StatisticsView({ experiment }) {
               <tr key={r.key}>
                 <th scope="row">{r.label}</th>
                 {r.labelOnly
-                  ? <td colSpan={4} className="rl-muted">label only: no probability</td>
-                  : <><td>{cell(r.auc, r.aucCi)}</td><td>{cell(r.prAuc, r.prAucCi)}</td><td>{cell(r.brier, r.brierCi)}</td><td>{cell(r.ece, r.eceCi)}</td></>}
+                  ? <td colSpan={5} className="rl-muted">label only: no probability</td>
+                  : <><td>{cell(r.auc, r.aucCi)}</td><td>{cell(r.prAuc, r.prAucCi)}</td><td>{cell(r.brier, r.brierCi)}</td><td>{cell(r.ece, r.eceCi)}</td><td>{r.mce || '–'}</td></>}
                 <td>{cell(r.accuracy, r.accuracyCi)}</td><td>{cell(r.f1, r.f1Ci)}</td>
               </tr>
             ))}
@@ -146,6 +208,7 @@ export default function StatisticsView({ experiment }) {
       {(roc.length > 0 || scoredMethods.length > 0) && (
         <div className="rl-charts">
           {roc.length > 0 && <RocChart series={roc} />}
+          {pr.length > 0 && <PrChart series={pr} />}
           {scoredMethods.length > 0 && <ReliabilityChart experiment={experiment} methods={scoredMethods} />}
         </div>
       )}

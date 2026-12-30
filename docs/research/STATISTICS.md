@@ -56,6 +56,14 @@ Implementation: `backend/app/research/statistical.py` (pure Python, deterministi
 - New experiments: a `statistics` block in the result JSON (`run_experiment`, `voice_eval.run`).
 - Existing results, read-only (the file is not modified):
   `python -m app.research.statistical research_results/<id>.json [--curves]`
+- Research Lab (W.1): table (ROC-AUC, PR-AUC, Brier, ECE with 95 % intervals, MCE, accuracy and F1 with
+  intervals), ROC curves, precision-recall curves, reliability diagram with per-bin counts, McNemar table, and the
+  Statistics CSV / PDF. Results saved before P8.3 get their statistics computed on request (cached; file unchanged).
+- Precision-recall curve: derived in the browser from the stored ROC points and the class counts in the reliability
+  bins (precision = TPR·P / (TPR·P + FPR·N), recall = TPR), drawn as steps; it reproduces the stored average
+  precision exactly (checked on both pilots: 0.923751 and 0.620585). The chance line is the AI share P / (P + N).
+- The view warns when a sample is small (< 100 scored), when a method lacks one class, and which detectors an
+  incomplete experiment did not evaluate. Methods are compared only within one experiment (same samples).
 
 ## Known limitations
 - Percentile bootstrap intervals are approximate for small n and for metrics near 0 or 1.

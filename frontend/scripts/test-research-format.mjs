@@ -279,3 +279,20 @@ test('model cards: version text, measured line from the result values only, hone
   assert.match(VERSION_STATUS.not_recorded, /cannot be confirmed as current/);
   assert.match(VERSION_STATUS.other_version, /not current/);
 });
+
+test('PR curve is derived exactly from ROC points and bin counts, and reproduces the step-wise AP', async () => {
+  const { prSeries, averagePrecisionFromPoints, notEvaluated } = await import('../src/api/researchFormat.js');
+  // 2 AI (scores 0.9, 0.4) and 2 real (0.6, 0.2): thresholds 0.9, 0.6, 0.4, 0.2
+  const roc = [{ threshold: null, fpr: 0, tpr: 0 }, { threshold: 0.9, fpr: 0, tpr: 0.5 }, { threshold: 0.6, fpr: 0.5, tpr: 0.5 },
+    { threshold: 0.4, fpr: 0.5, tpr: 1 }, { threshold: 0.2, fpr: 1, tpr: 1 }];
+  const bins = [{ count: 1, observed_ai_rate: 0 }, { count: 1, observed_ai_rate: 1 }, { count: 1, observed_ai_rate: 0 }, { count: 1, observed_ai_rate: 1 }, { count: 0 }];
+  const e = { statistics: { methods: { detectra: { score_metrics: { roc_curve: roc, reliability: { bins }, pr_auc: { value: 0.8333333 } } } } } };
+  const [s] = prSeries(e);
+  assert.equal(s.positives, 2); assert.equal(s.negatives, 2); assert.equal(s.prevalence, 0.5);
+  assert.deepEqual(s.points.map((p) => [p.recall, Number(p.precision.toFixed(4))]), [[0.5, 1], [0.5, 0.5], [1, 0.6667], [1, 0.5]]);
+  assert.ok(Math.abs(averagePrecisionFromPoints(s.points) - 0.8333333) < 1e-6); // 0.5*1 + 0.5*(2/3)
+  const oneClass = { statistics: { methods: { detectra: { score_metrics: { roc_curve: roc, reliability: { bins: [{ count: 3, observed_ai_rate: 1 }] } } } } } };
+  assert.deepEqual(prSeries(oneClass), []);
+  assert.deepEqual(notEvaluated({ incomplete: { not_run: ['smaug', 'univfd'] } }).length, 2);
+  assert.deepEqual(notEvaluated({}), []);
+});
