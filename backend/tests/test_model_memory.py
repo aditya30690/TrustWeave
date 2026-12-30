@@ -27,11 +27,13 @@ def clean_registry():
     model_memory._registry.update(saved)
 
 
-def test_a_model_is_not_loaded_without_enough_memory():
-    with pytest.raises(model_memory.InsufficientMemoryError) as error:
-        model_memory.require_headroom("UnivFD", measure=lambda: 1.2)
-    assert "UnivFD is temporarily unavailable" in str(error.value)
-    assert "1.2 GB free" in str(error.value)
+def test_a_model_is_not_loaded_without_enough_memory(caplog):
+    with caplog.at_level("WARNING", logger=model_memory.logger.name):
+        with pytest.raises(model_memory.InsufficientMemoryError) as error:
+            model_memory.require_headroom("UnivFD", measure=lambda: 1.2)
+    assert str(error.value) == "UnivFD is temporarily unavailable due to insufficient server memory. Please try again later."
+    assert "GB" not in str(error.value)  # memory figures never reach API clients ...
+    assert "1.2 GB of memory free" in caplog.text  # ... they stay in the server log
 
 
 def test_enough_memory_or_an_unknown_reading_allows_the_load():

@@ -71,10 +71,11 @@ def require_headroom(model: str, measure: Callable[[], float | None] = available
         release_idle(0, skip=model)
         free = measure() or free
     if free < needed:
+        # The exact figures go to the server log only; the message reaches API clients, who need not know how much
+        # memory the server has.
         logger.warning("Not loading %s: %.1f GB of memory free, needs about %.1f GB.", model, free, needed)
         raise InsufficientMemoryError(
-            f"{model} is temporarily unavailable: the server does not have enough free memory to load it "
-            f"({free:.1f} GB free, about {needed:.0f} GB needed)."
+            f"{model} is temporarily unavailable due to insufficient server memory. Please try again later."
         )
 
 
