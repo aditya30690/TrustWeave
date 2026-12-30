@@ -51,6 +51,7 @@ from app.services.video_frame_extractor import (
 )
 from app.services.deepguard_video_detector import analyze_deepguard_video
 from app.services.inference_guard import run_locked
+from app.api.analysis_limits import model_rate_limit
 
 logger = logging.getLogger(__name__)
 
@@ -344,7 +345,7 @@ async def ai_video_health():
     }
 
 
-@router.post("/analyze")
+@router.post("/analyze", dependencies=[model_rate_limit])
 async def analyze_ai_video(
     request: Request,
     file: Annotated[UploadFile, File()],

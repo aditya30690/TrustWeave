@@ -149,3 +149,13 @@ def stub_ai_models(request, monkeypatch):
         monkeypatch.setattr(cls, "analyse", lambda self, image, _n=name: _stub_result(_n))
         if hasattr(cls, "load"):
             monkeypatch.setattr(cls, "load", lambda self: None)
+
+
+@pytest.fixture(autouse=True)
+def reset_analysis_rate_limits():
+    """Per-IP analysis limits are process-wide counters; each test starts from zero."""
+    from app.api import analysis_limits
+
+    analysis_limits.reset()
+    yield
+    analysis_limits.reset()

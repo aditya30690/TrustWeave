@@ -14,6 +14,7 @@ from starlette.concurrency import run_in_threadpool
 from app.api.image_analysis import _save_report
 from app.api.verification import _clean_filename
 from app.core.database import get_session
+from app.api.analysis_limits import model_rate_limit
 
 logger = logging.getLogger(__name__)
 
@@ -144,7 +145,7 @@ async def voice_health():
     }
 
 
-@router.post("/analyze")
+@router.post("/analyze", dependencies=[model_rate_limit])
 async def analyze_voice(
     request: Request,
     file: UploadFile = File(...),

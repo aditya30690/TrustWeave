@@ -2,11 +2,12 @@ from fastapi import APIRouter, Response
 
 from app.schemas.email_analysis import EmailAnalysisRequest, EmailAnalysisResponse
 from app.services.email_analyzer import analyze_email
+from app.api.analysis_limits import light_rate_limit
 
 router = APIRouter(prefix="/api/email", tags=["email-analysis"])
 
 
-@router.post("/analyze", response_model=EmailAnalysisResponse)
+@router.post("/analyze", response_model=EmailAnalysisResponse, dependencies=[light_rate_limit])
 def analyze(payload: EmailAnalysisRequest, response: Response):
     """
     Rule-based phishing / social-engineering indicator check.

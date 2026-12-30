@@ -10,6 +10,7 @@ from app.api.verification import _clean_filename
 from app.services.image_analyzer import ImageError
 from app.services.inference_guard import run_locked
 from app.services.payment_screenshot import analyze_payment_screenshot
+from app.api.analysis_limits import light_rate_limit
 
 router = APIRouter(prefix="/api/payment", tags=["payment-screenshot"])
 logger = logging.getLogger(__name__)
@@ -23,7 +24,7 @@ NOT_SAVED_MESSAGE = (
 )
 
 
-@router.post("/analyze")
+@router.post("/analyze", dependencies=[light_rate_limit])
 async def analyze_payment(response: Response, file: Annotated[UploadFile, File()]):
     """
     Risk analysis of a payment screenshot (rule-based; no trained model).

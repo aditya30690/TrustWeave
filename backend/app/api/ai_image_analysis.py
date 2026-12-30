@@ -32,6 +32,7 @@ from app.services.c2pa_verifier import verify_c2pa
 from app.services.inference_guard import run_locked
 from app.services.model_memory import InsufficientMemoryError
 from app.api.image_analysis import _save_report
+from app.api.analysis_limits import model_rate_limit
 
 
 logger = logging.getLogger(__name__)
@@ -400,7 +401,7 @@ async def ai_image_health():
     }
 
 
-@router.post("/analyze")
+@router.post("/analyze", dependencies=[model_rate_limit])
 async def analyze_ai_image(
     request: Request,
     session: Annotated[AsyncSession, Depends(get_session)],
