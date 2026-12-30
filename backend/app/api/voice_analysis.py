@@ -31,10 +31,61 @@ SUPPORTED_EXTENSIONS = {
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 
 
+NOT_AUDIO_MESSAGE = (
+    "This file is not a recognised audio or video recording. Please upload a WAV, MP3, OGG, OPUS, M4A, AAC, "
+    "FLAC, WMA, AMR, AIFF, MP4, WebM, MKV or 3GP file."
+)
+# FFmpeg chooses its reader from the file's content, not its name. A text file such as an HLS playlist (#EXTM3U) or
+# a concat list (ffconcat) renamed to .mp3 would make FFmpeg open other files named inside it. So the reader is
+# chosen here from the first bytes, from this list only, and FFmpeg may open nothing but the uploaded file.
+_TEXT_MARKERS = (b"#EXTM3U", b"ffconcat", b"#EXT-X-")
+
+
+def detect_audio_demuxer(head: bytes) -> str | None:
+    """The FFmpeg demuxer for a supported recording, decided by its first bytes; None for anything else."""
+    stripped = head.lstrip(b"\xef\xbb\xbf \t\r\n")
+    if any(stripped.startswith(marker) for marker in _TEXT_MARKERS):
+        return None
+    if head[:4] == b"RIFF" and head[8:12] == b"WAVE":
+        return "wav"
+    if head[:4] == b"fLaC":
+        return "flac"
+    if head[:4] == b"OggS":
+        return "ogg"
+    if head[4:8] == b"ftyp":
+        return "mov"  # MP4, M4A, 3GP (FFmpeg's mov/mp4/m4a/3gp reader)
+    if head[:4] == b"\x1a\x45\xdf\xa3":
+        return "matroska"  # MKV and WebM
+    if head[:4] == b"\x30\x26\xb2\x75":
+        return "asf"  # WMA
+    if head[:5] == b"#!AMR":
+        return "amr"
+    if head[:4] == b"FORM" and head[8:12] in (b"AIFF", b"AIFC"):
+        return "aiff"
+    if head[:3] == b"ID3":
+        return "mp3"
+    if len(head) >= 2 and head[0] == 0xFF and head[1] & 0xE0 == 0xE0:
+        return "aac" if head[1] & 0x06 == 0 else "mp3"  # ADTS AAC has layer bits 00, MPEG audio does not
+    return None
+
+
+def _demuxer_for(path: Path) -> str:
+    with open(path, "rb") as handle:
+        demuxer = detect_audio_demuxer(handle.read(64))
+    if demuxer is None:
+        raise ValueError(NOT_AUDIO_MESSAGE)
+    return demuxer
+
+
+def _input_args(path: Path) -> list[str]:
+    """FFmpeg input options: the detected reader only, and the local file protocol only."""
+    return ["-protocol_whitelist", "file", "-f", _demuxer_for(path), "-i", str(path)]
+
+
 def get_audio_duration(path: Path):
     """Read the duration reported by FFmpeg."""
     result = subprocess.run(
-        [FFMPEG, "-hide_banner", "-i", str(path)],
+        [FFMPEG, "-hide_banner", *_input_args(path)],
         capture_output=True,
         text=True,
         timeout=20,
@@ -58,7 +109,7 @@ def convert_audio(source: Path, destination: Path):
             "-y",
             "-hide_banner",
             "-loglevel", "error",
-            "-i", str(source),
+            *_input_args(source),
             "-t", str(ANALYSIS_SECONDS),
             "-vn",
             "-ac", "1",
@@ -116,6 +167,9 @@ async def analyze_voice(
 
         if len(audio_data) > MAX_AUDIO_BYTES:
             raise HTTPException(status_code=413, detail="Maximum file size is 25 MB.")
+
+        if detect_audio_demuxer(audio_data[:64]) is None:
+            raise HTTPException(status_code=400, detail=NOT_AUDIO_MESSAGE)
 
         with tempfile.TemporaryDirectory(prefix="trustweave_voice_") as temp_dir:
             folder = Path(temp_dir)
