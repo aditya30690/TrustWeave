@@ -27,7 +27,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "https://artists-command-fruits-industrial.trycloudflare.com/api/$1",
+      "dest": "https://quote-less-auto-includes.trycloudflare.com/api/$1",
       "transforms": [
         {
           "type": "request.headers",
@@ -40,7 +40,7 @@
     },
     {
       "src": "/health(/.*)?",
-      "dest": "https://artists-command-fruits-industrial.trycloudflare.com/health$1",
+      "dest": "https://quote-less-auto-includes.trycloudflare.com/health$1",
       "transforms": [
         {
           "type": "request.headers",
