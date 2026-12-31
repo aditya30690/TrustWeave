@@ -6,12 +6,12 @@ and where the material lives. Items marked ⚠ must be updated when Phase 8 is f
 1. **Introduction**: the misinformation and synthetic-media problem; objectives; scope.
 2. **Literature review**: AI-image detectors (UnivFD, CLIP-based probes), audio anti-spoofing (AASIST),
    provenance (C2PA), explainability. Cite only sources actually read (README "References").
-3. **Requirements and design**: architecture diagram (README), technology stack, security model, data
+3. **Requirements and design**: architecture diagrams (README, `docs/ARCHITECTURE.md`), technology stack, security model, data
    minimisation.
 4. **Implementation**: authentication (Argon2id, TOTP, passkeys); integrity (SHA-256, Ed25519, C2PA); image, video
    and voice detection; payment and email analysis; risk assessment; Smart Photo Comparison; Weave AI; Research
    Lab; memory management (lazy PyTorch, load headroom guard, idle unload).
-5. **Research methodology**: datasets and licences; sampling and seeds; leakage control; metrics; fusion methods;
+5. **Research methodology** (draft chapter: `docs/research/METHODOLOGY.md`): datasets and licences; sampling and seeds; leakage control; metrics; fusion methods;
    robustness transforms; model-version tracking and answer-cache integrity (Phase 8 report §3).
 6. **Results**: Detectra and VoiceGuard pilots; validation studies (lip-sync, regions, XAI) ⚠ three-detector
    comparison, voting, fusion and robustness.

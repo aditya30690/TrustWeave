@@ -198,6 +198,9 @@ The frontend is a static single-page application. All secrets, database access a
 backend. Detectors run one at a time behind a shared lock so that concurrent requests cannot exhaust GPU or system
 memory.
 
+More detail (request security chain, memory-guarded detection pipeline, research pipeline, data model):
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
 ---
 
 ## Technology stack
@@ -377,7 +380,7 @@ Automated checks on 2026-12-30 (Windows 11, Python 3.13, Node 23). Full details:
 | Check | Command | Result |
 |---|---|---|
 | Backend unit and API tests | `cd backend && pytest tests -q` | **733 passed** |
-| Frontend tests | `cd frontend && npm test` | **75 passed** |
+| Frontend tests | `cd frontend && npm test` | **77 passed** |
 | Linting | `cd frontend && npx eslint .` | **0 problems** |
 | Production build + deployment guard | `cd frontend && npm run build` | **succeeded** |
 
@@ -387,8 +390,9 @@ software tests; they do not measure detection accuracy (see the research status 
 
 ## Research status
 
-Details: [`docs/research/RESEARCH_PROGRESS.md`](docs/research/RESEARCH_PROGRESS.md) and
-[`docs/research/PHASE8_REPORT.md`](docs/research/PHASE8_REPORT.md). Measured on small, balanced, legally accessible
+Details: [`docs/research/RESEARCH_PROGRESS.md`](docs/research/RESEARCH_PROGRESS.md),
+[`docs/research/PHASE8_REPORT.md`](docs/research/PHASE8_REPORT.md) and the methodology chapter
+[`docs/research/METHODOLOGY.md`](docs/research/METHODOLOGY.md). Measured on small, balanced, legally accessible
 pilots:
 
 | Evaluation | Data | Result |
