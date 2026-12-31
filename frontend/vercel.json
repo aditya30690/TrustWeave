@@ -27,7 +27,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "https://brochures-clan-herbs-charge.trycloudflare.com/api/$1",
+      "dest": "https://figure-gossip-communications-consent.trycloudflare.com/api/$1",
       "transforms": [
         {
           "type": "request.headers",
@@ -40,7 +40,7 @@
     },
     {
       "src": "/health(/.*)?",
-      "dest": "https://brochures-clan-herbs-charge.trycloudflare.com/health$1",
+      "dest": "https://figure-gossip-communications-consent.trycloudflare.com/health$1",
       "transforms": [
         {
           "type": "request.headers",
