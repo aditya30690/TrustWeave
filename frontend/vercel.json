@@ -27,7 +27,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "https://together-nyc-posted-rss.trycloudflare.com/api/$1",
+      "dest": "https://reserve-sat-pleased-consistency.trycloudflare.com/api/$1",
       "transforms": [
         {
           "type": "request.headers",
@@ -40,7 +40,7 @@
     },
     {
       "src": "/health(/.*)?",
-      "dest": "https://together-nyc-posted-rss.trycloudflare.com/health$1",
+      "dest": "https://reserve-sat-pleased-consistency.trycloudflare.com/health$1",
       "transforms": [
         {
           "type": "request.headers",
