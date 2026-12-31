@@ -7,18 +7,21 @@
 // sagittal plane that turns with the model, so front, side and back views all show real geometry.
 //
 // Motion: slow 360° turn, drag (mouse / touch; vertical page scrolling stays possible on phones), blinking with the
-// model's own eyelid bones (closing offsets measured at build time) and subtle breathing. With reduced motion the
-// avatar stays still (drag still works). Rendering stops while the canvas is off screen or the tab is hidden.
+// model's own eyelid bones (closing offsets measured at build time) and subtle breathing. With a mouse or trackpad
+// the camera also drifts a few millimetres towards the pointer (damped parallax). With reduced motion the avatar
+// stays still (drag still works). Rendering stops while the canvas is off screen or the tab is hidden.
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { damp, pointerOffset, strandNormalPixels } from './avatarDetail.js';
 
 const FRAME = { top: 1.79, bottom: 1.32, halfWidth: 0.2 }; // metres: head, neck and shoulders (about 1.3x closer)
 const FOV = 20;
 const AUTO_SPEED = 0.3; // rad/s, one turn in about 21 s
 const RESUME_AFTER = 2.5; // s after a drag
 const LOAD_TIMEOUT_MS = 25000;
+const PARALLAX = { x: 0.014, y: 0.008, rate: 3 }; // metres of camera drift at the edge of the hero (~0.6 deg); 1/s
 
 function dotTexture() {
   const c = document.createElement('canvas');
@@ -172,11 +175,13 @@ export function mountAvatar(host, { modelUrl, envUrl, reducedMotion = false, onR
 
   const camera = new THREE.PerspectiveCamera(FOV, 0.8, 0.1, 20);
   const centreY = (FRAME.top + FRAME.bottom) / 2;
+  const cameraBase = new THREE.Vector3();
   const fit = (aspect) => {
     const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const dist = Math.max((FRAME.top - FRAME.bottom) / 2 / t, FRAME.halfWidth / (t * aspect));
     camera.aspect = aspect;
-    camera.position.set(0, centreY + 0.02, dist);
+    cameraBase.set(0, centreY + 0.02, dist);
+    camera.position.copy(cameraBase);
     camera.lookAt(0, centreY, 0);
     camera.updateProjectionMatrix();
   };
@@ -248,6 +253,26 @@ export function mountAvatar(host, { modelUrl, envUrl, reducedMotion = false, onR
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onUp);
 
+  // Parallax: only with a fine pointer (mouse, trackpad) and without reduced motion. Reads the pointer position only;
+  // the camera moves in the render loop, so nothing runs while the hero is off screen.
+  const parallax = !reducedMotion && Boolean(window.matchMedia?.('(pointer: fine)').matches);
+  const look = { x: 0, y: 0, tx: 0, ty: 0 };
+  const onPointer = (e) => {
+    if (dragging) return;
+    const o = pointerOffset(e.clientX, e.clientY, host.getBoundingClientRect());
+    look.tx = o.x;
+    look.ty = o.y;
+  };
+  const onLeave = () => {
+    look.tx = 0;
+    look.ty = 0;
+  };
+  if (parallax) {
+    window.addEventListener('pointermove', onPointer, { passive: true });
+    document.documentElement.addEventListener('pointerleave', onLeave);
+    window.addEventListener('blur', onLeave);
+  }
+
   // ---- adaptive resolution ----
   // Slow GPUs (integrated laptop graphics at 2x pixel density, older phones) get a lower render resolution instead
   // of a stuttering page: after a warm-up, if the average frame interval over 90 frames is above 24 ms (below
@@ -316,6 +341,12 @@ export function mountAvatar(host, { modelUrl, envUrl, reducedMotion = false, onR
       }
     }
     for (const l of lids) l.bone.position.copy(l.rest).addScaledVector(l.offset, amount);
+    if (parallax) {
+      look.x = damp(look.x, look.tx, PARALLAX.rate, dt);
+      look.y = damp(look.y, look.ty, PARALLAX.rate, dt);
+      camera.position.set(cameraBase.x + look.x * PARALLAX.x, cameraBase.y + look.y * PARALLAX.y, cameraBase.z);
+      camera.lookAt(0, centreY, 0);
+    }
     pivot.updateMatrixWorld();
     turnPlanes();
     renderer.render(scene, camera);
@@ -342,11 +373,14 @@ export function mountAvatar(host, { modelUrl, envUrl, reducedMotion = false, onR
       running = false;
     }
   };
-  const io = new IntersectionObserver((entries) => {
-    inView = entries.some((e) => e.isIntersecting);
-    update();
-  });
-  io.observe(host);
+  // Without IntersectionObserver (older browsers, some web views) the avatar simply always counts as visible.
+  const io = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver((entries) => {
+      inView = entries.some((e) => e.isIntersecting);
+      update();
+    })
+    : null;
+  io?.observe(host);
   document.addEventListener('visibilitychange', update);
 
   const onLost = (e) => {
@@ -373,6 +407,21 @@ export function mountAvatar(host, { modelUrl, envUrl, reducedMotion = false, onR
       }
       const dot = dotTexture();
       owned.textures.add(dot);
+      const hairNormal = () => {
+        const size = 256;
+        const texture = new THREE.DataTexture(strandNormalPixels(size), size, size, THREE.RGBAFormat);
+        texture.colorSpace = THREE.NoColorSpace; // vectors, not colours
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(4, 1); // hair texture is 1024 x 512: about one strand per 2 texels across, tiles along
+        texture.generateMipmaps = true; // mipmaps fade the relief with distance instead of letting it sparkle
+        texture.minFilter = THREE.LinearMipmapLinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+        texture.needsUpdate = true;
+        owned.textures.add(texture);
+        return texture;
+      };
       const castShadows = renderer.shadowMap.enabled;
       const addTwin = (source, material, order = 0) => {
         const twin = new THREE.SkinnedMesh(source.geometry, material);
@@ -405,6 +454,12 @@ export function mountAvatar(host, { modelUrl, envUrl, reducedMotion = false, onR
           mesh.material = skin;
           owned.materials.add(skin);
         }
+        if (natural.name === 'hair' && !natural.normalMap) {
+          // The hair cards ship without a normal map: add generated strand relief so light catches strands.
+          natural.normalMap = hairNormal();
+          natural.normalScale.set(0.5, 0.5);
+          natural.needsUpdate = true;
+        }
         natural.clippingPlanes = [naturalPlane];
         mesh.castShadow = castShadows;
         mesh.receiveShadow = castShadows;
@@ -423,6 +478,7 @@ export function mountAvatar(host, { modelUrl, envUrl, reducedMotion = false, onR
         addTwin(mesh, synthetic);
 
         if (natural.name === 'hair') {
+          synthetic.normalScale.set(0.15, 0.15); // the "generated" half: smoother, fewer distinct strands
           // Hair cards in two passes: solid core (alpha test) + soft blended strand edges without depth writes.
           natural.alphaTest = 0.5;
           natural.side = THREE.DoubleSide;
@@ -503,7 +559,10 @@ export function mountAvatar(host, { modelUrl, envUrl, reducedMotion = false, onR
     clearTimeout(timer);
     renderer.setAnimationLoop(null);
     ro.disconnect();
-    io.disconnect();
+    io?.disconnect();
+    window.removeEventListener('pointermove', onPointer);
+    document.documentElement.removeEventListener('pointerleave', onLeave);
+    window.removeEventListener('blur', onLeave);
     document.removeEventListener('visibilitychange', update);
     canvas.removeEventListener('pointerdown', onDown);
     canvas.removeEventListener('pointermove', onMove);
