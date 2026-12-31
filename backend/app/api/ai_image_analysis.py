@@ -29,6 +29,7 @@ from app.services.ai_image_detector import (
 from app.services.smaug_image_detector import get_smaug_detector
 from app.services.univfd_image_detector import get_univfd_detector
 from app.services.c2pa_verifier import verify_c2pa
+from app.services.image_analyzer import ImageError, analyze_image_bytes
 from app.services.inference_guard import run_locked
 from app.services.model_memory import InsufficientMemoryError
 from app.api.image_analysis import _save_report
@@ -377,6 +378,22 @@ def get_consensus_prediction(detectra_result, smaug_result, univfd_result):
 
     return INCONCLUSIVE
 
+INSPECTION_FIELDS = ("format", "mime_type", "width", "height", "megapixels", "mode", "frames", "animated", "has_alpha",
+                     "metadata", "observations")
+
+
+def _inspect_file(data: bytes, declared_mime: str | None) -> dict:
+    """Format facts and embedded metadata (services/image_analyzer.py). Loads no model."""
+    try:
+        inspected = analyze_image_bytes(data, declared_mime)
+    except ImageError as error:
+        return {"status": "unavailable", "message": error.message}
+    except Exception:
+        logger.exception("File inspection for the forensics report failed.")
+        return {"status": "unavailable", "message": "The file's metadata could not be read."}
+    return {"status": "ok", **{key: inspected[key] for key in INSPECTION_FIELDS}}
+
+
 @router.get("/health")
 async def ai_image_health():
 
@@ -518,6 +535,11 @@ async def analyze_ai_image(
             data
         )
 
+        # Model-free file inspection (format facts and embedded metadata) for the forensics report: the same code as
+        # the metadata endpoint, without its detectors. A format the inspector cannot read is reported, not fatal.
+        sha256 = hashlib.sha256(data).hexdigest()
+        file_inspection = await run_in_threadpool(_inspect_file, data, file.content_type)
+
         final_prediction = get_consensus_prediction(
     result,
     smaug_result,
@@ -551,7 +573,7 @@ async def analyze_ai_image(
                 
                 "content_type": file.content_type or "image/unknown",
                 "file_size_bytes": len(data),
-                "sha256": hashlib.sha256(data).hexdigest(),
+                "sha256": sha256,
                 "other_filename": None,
                 "other_sha256": None,
                 "details": history_details,
@@ -589,6 +611,10 @@ async def analyze_ai_image(
             "univfd": univfd_result,
             # C2PA Content Credentials verification.
             "c2pa_verification": c2pa_result,
+
+            # SHA-256 of the uploaded bytes and the model-free file inspection (forensics report).
+            "sha256": sha256,
+            "file_inspection": file_inspection,
 
             # Model agreement.
             "detector_agreement": agreement,

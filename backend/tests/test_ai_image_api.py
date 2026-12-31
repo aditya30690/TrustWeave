@@ -277,3 +277,34 @@ def test_missing_onnx_model_files_raise_detector_unavailable(tmp_path, monkeypat
     monkeypatch.setattr(service, "_detector", None)
     with pytest.raises(service.DetectorUnavailable):
         service.get_detector()
+
+
+def test_response_carries_the_sha256_and_a_model_free_file_inspection(client):
+    import hashlib
+
+    exif = Image.Exif()
+    exif[0x010F] = "CameraMaker"
+    buffer = io.BytesIO()
+    Image.new("RGB", (320, 240), (10, 20, 30)).save(buffer, "JPEG", exif=exif)
+    data = buffer.getvalue()
+    body = post(client, "camera.jpg", data).json()
+    assert body["sha256"] == hashlib.sha256(data).hexdigest()
+    inspection = body["file_inspection"]
+    assert inspection["status"] == "ok"
+    assert (inspection["format"], inspection["width"], inspection["height"]) == ("JPEG", 320, 240)
+    assert inspection["metadata"]["exif_present"] is True
+    assert inspection["metadata"]["exif_fields"]["Make"] == "CameraMaker"
+    assert isinstance(inspection["observations"], list)
+    assert "sha256" not in inspection and "limitations" not in inspection  # no duplicated fields
+
+
+def test_a_failed_file_inspection_does_not_fail_the_analysis(client, monkeypatch):
+    from app.services.image_analyzer import ImageError
+
+    def refuse(data, declared):
+        raise ImageError("This format's metadata cannot be read.")
+
+    monkeypatch.setattr(route, "analyze_image_bytes", refuse)
+    response = post(client, "a.jpg", image_bytes())
+    assert response.status_code == 200
+    assert response.json()["file_inspection"] == {"status": "unavailable", "message": "This format's metadata cannot be read."}

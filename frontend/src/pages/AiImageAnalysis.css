@@ -292,3 +292,5 @@
 .aiimg__verdict--caution .aiimg__prediction {
   color: #facc15;
 }
+/* Forensics report download (features/forensics/ForensicsReportButton.jsx) */
+.aiimg__forensics { margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid var(--v-line); display: grid; gap: 0.6rem; justify-items: start; }

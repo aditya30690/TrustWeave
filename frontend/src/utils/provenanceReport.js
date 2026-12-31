@@ -81,13 +81,13 @@ function layout(blocks) {
   return pages;
 }
 
-function pageStream(lines, pageNumber, pageCount) {
+function pageStream(lines, pageNumber, pageCount, title) {
   const parts = [];
   for (const line of lines) {
     parts.push(`BT /${FONTS[line.style]} ${line.size} Tf ${line.x.toFixed(2)} ${line.y.toFixed(2)} Td (${pdfText(line.text)}) Tj ET`);
   }
   if (pageNumber === 1) parts.push(brandMarkOps(PAGE_WIDTH - MARGIN - 30, PAGE_HEIGHT - MARGIN + 6, 30));
-  const footer = `TrustWeave | Digital Provenance Report | Page ${pageNumber} of ${pageCount}`;
+  const footer = `TrustWeave | ${title} | Page ${pageNumber} of ${pageCount}`;
   parts.push(`BT /${FONTS.text} 8 Tf ${MARGIN} 30 Td (${pdfText(footer)}) Tj ET`);
   return parts.join('\n');
 }
@@ -109,8 +109,8 @@ function assemble(objects) {
   return bytes;
 }
 
-// blocks: [{ text, style: 'text' | 'bold' | 'mono', size, gap?, indent? }]
-export function buildPdf(blocks) {
+// blocks: [{ text, style: 'text' | 'bold' | 'mono', size, gap?, indent? }]; title appears in every page footer.
+export function buildPdf(blocks, { title = 'Digital Provenance Report' } = {}) {
   const pages = layout(blocks);
   // 1 catalog, 2 page list, 3-5 fonts, then a (page, content) pair per page.
   const objects = [
@@ -121,7 +121,7 @@ export function buildPdf(blocks) {
     '<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>',
   ];
   pages.forEach((lines, index) => {
-    const stream = pageStream(lines, index + 1, pages.length);
+    const stream = pageStream(lines, index + 1, pages.length, title);
     objects.push(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_WIDTH} ${PAGE_HEIGHT}] ` +
         `/Resources << /Font << /${FONTS.text} 3 0 R /${FONTS.bold} 4 0 R /${FONTS.mono} 5 0 R >> >> /Contents ${7 + index * 2} 0 R >>`,

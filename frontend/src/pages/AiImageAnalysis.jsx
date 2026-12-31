@@ -30,6 +30,7 @@ import './AiImageAnalysis.css';
 import AppTopbar from '../features/AppTopbar.jsx';
 import FeatureIntro from '../features/FeatureIntro.jsx';
 import RelatedTools from '../features/RelatedTools.jsx';
+import ForensicsReportButton from '../features/forensics/ForensicsReportButton.jsx';
 import './Verify.css';
 import '../features/features.css';
 
@@ -220,7 +221,7 @@ function DetectorComparison({ data }) {
   );
 }
 
-function Result({ data, fileName }) {
+function Result({ data, fileName, file }) {
   
 
   const comparison = readDetectorResults(data);
@@ -781,6 +782,8 @@ const tone = hasMixedSignals
 
       )}
 
+      <ForensicsReportButton data={data} comparison={comparison} file={file} fileName={fileName} />
+
     </section>
 
   );
@@ -891,7 +894,7 @@ export default function AiImageAnalysis() {
 
       const data = await analyzeAiImage(file, current.signal);
 
-      setRun({ status: 'done', data, error: '', fileName: file.name });
+      setRun({ status: 'done', data, error: '', fileName: file.name, file }); // the analysed file, for the forensics report
 
     } catch (error) {
 
@@ -1127,7 +1130,7 @@ export default function AiImageAnalysis() {
 
 
 
-        {run.status === 'done' && run.data && <Result data={run.data} fileName={run.fileName} />}
+        {run.status === 'done' && run.data && <Result data={run.data} fileName={run.fileName} file={run.file} />}
 
         <RelatedTools featureKey="ai-image" />
 
