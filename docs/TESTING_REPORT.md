@@ -9,7 +9,7 @@ software tests. They do not measure detection accuracy; see `docs/research/PHASE
 |---|---|---|
 | Backend test suite | `cd backend && .venv\Scripts\python -m pytest tests -q` | **733 passed**, 0 failed (3 warnings) |
 | Phase 8 research tests | `pytest tests/test_research_phase8.py -q` | **7 passed**; with the memory tests `tests/test_model_memory.py`: **21 passed** |
-| Frontend tests | `cd frontend && npm test` | **75 passed**, 0 failed |
+| Frontend tests | `cd frontend && npm test` | **77 passed**, 0 failed |
 | Lint | `cd frontend && npx eslint .` | 0 problems |
 | Production build + deployment guard | `cd frontend && npm run build` | passed (no localhost URLs; API proxy and SPA fallback configured) |
 | Python syntax | `python -m compileall -q app scripts` | OK |
