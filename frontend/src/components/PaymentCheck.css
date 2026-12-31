@@ -26,8 +26,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.8rem 1rem;
-  padding: 0.9rem 1rem;
+  gap: var(--space-1-5) var(--space-2);
+  padding: var(--space-2) var(--space-2);
   border: 1px dashed var(--v-line-strong);
   border-radius: 1rem;
   background: var(--v-inset);
@@ -41,8 +41,8 @@
 .pay__browse {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.65rem 1.15rem;
+  gap: var(--space-1);
+  padding: var(--space-1-5) var(--space-2-5);
   border: 1px solid var(--v-accent-line);
   border-radius: 999px;
   background: var(--v-teal-soft);
@@ -90,8 +90,8 @@
 /* ---------------------------------------------------------------- verdict */
 
 .pay__verdict {
-  margin: 1.1rem 0 0.6rem;
-  padding: 1.1rem 1.25rem 1.2rem;
+  margin: var(--space-2) 0 var(--space-1);
+  padding: var(--space-2) var(--space-2-5) var(--space-2-5);
   border: 1px solid var(--v-line);
   border-left-width: 6px;
   border-radius: 1rem;
@@ -110,7 +110,7 @@
 
 /* The status label above the conclusion: INCONCLUSIVE / Warnings found / No warnings found. */
 .pay__kicker {
-  margin: 0 0 0.35rem;
+  margin: 0 0 var(--space-0-5);
   font-size: 0.82rem;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -119,7 +119,7 @@
 
 /* The one prominent sentence an ordinary reader should take away. */
 .pay__conclusion {
-  margin: 0 0 1rem;
+  margin: 0 0 var(--space-2);
   font-family: var(--v-display);
   font-size: 1.85rem;
   font-weight: 700;
@@ -129,13 +129,13 @@
 
 .pay__reasons {
   display: grid;
-  gap: 0.3rem;
-  margin: 0 0 1rem;
-  padding-left: 1.1rem;
+  gap: var(--space-0-5);
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-2);
 }
 
 .pay__scorebox {
-  padding-top: 0.9rem;
+  padding-top: var(--space-2);
   border-top: 1px solid var(--v-line);
 }
 
@@ -143,8 +143,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.3rem 0.8rem;
-  margin: 0 0 0.5rem;
+  gap: var(--space-0-5) var(--space-1-5);
+  margin: 0 0 var(--space-1);
 }
 
 .pay__scorelabel {
@@ -167,7 +167,7 @@
 
 
 .pay__levelchip {
-  padding: 0.12rem 0.65rem;
+  padding: 0.12rem var(--space-1-5);
   border: 1px solid var(--v-line-strong);
   border-radius: 999px;
   background: var(--v-chip);
@@ -191,7 +191,7 @@
 }
 
 .pay__scorenote {
-  margin: 0.5rem 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--v-muted);
   font-size: 0.82rem;
 }
@@ -214,8 +214,8 @@
 
 /* The safety notice stays quiet: small, muted, directly below the verdict. */
 .pay__secondary {
-  margin: 0 0 1rem;
-  padding-left: 0.8rem;
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-1-5);
   border-left: 2px solid var(--v-line-strong);
   color: var(--v-muted);
   font-size: 0.8rem;
@@ -224,7 +224,7 @@
 /* --------------------------------------------------------- result sections */
 
 .pay__sub {
-  margin: 0.9rem 0 0.2rem;
+  margin: var(--space-2) 0 0.2rem;
   font-size: 0.9rem;
   font-weight: 600;
 }
@@ -236,14 +236,14 @@
 
 .pay__warnings {
   display: grid;
-  gap: 0.6rem;
-  margin: 0.6rem 0 0;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .pay__warning {
-  padding: 0.7rem 0.9rem;
+  padding: var(--space-1-5) var(--space-2);
   border: 1px solid var(--v-line);
   border-left-width: 4px;
   border-radius: 0.8rem;
@@ -260,7 +260,7 @@
 }
 
 .pay__more[open] > .imgan__summary {
-  margin-bottom: 0.7rem;
+  margin-bottom: var(--space-1-5);
 }
 
 /* -------------------------------------------------------------- responsive */
@@ -271,7 +271,7 @@
   }
 
   .pay__verdict {
-    padding: 1rem;
+    padding: var(--space-2);
   }
 
   .pay__conclusion {
@@ -308,17 +308,17 @@
 .pay__result {
   display: flex;
   flex-direction: column;
-  gap: 1.15rem;
+  gap: var(--space-2-5);
 }
 
 .pay__result > .verify__panel-head {
-  padding-bottom: 0.9rem;
+  padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--v-line);
 }
 
 .pay__result .pay__verdict {
   margin: 0;
-  padding: 1.5rem;
+  padding: var(--space-3);
   border-radius: 1.1rem;
 }
 
@@ -327,7 +327,7 @@
 }
 
 .pay__result .pay__scorebox {
-  margin-top: 1.1rem;
+  margin-top: var(--space-2);
 }
 
 .pay__result .pay__scorevalue {
@@ -343,7 +343,7 @@
 }
 
 .pay__result .imgan__block {
-  padding: 1.2rem;
+  padding: var(--space-2-5);
   border: 1px solid var(--v-line);
   border-radius: 1rem;
   background: var(--v-inset);
@@ -351,7 +351,7 @@
 
 .pay__result .imgan__h {
   margin-top: 0;
-  margin-bottom: 0.9rem;
+  margin-bottom: var(--space-2);
   font-size: 1.05rem;
   font-weight: 700;
 }
@@ -361,7 +361,7 @@
 }
 
 .pay__result .imgan__row {
-  padding: 0.8rem 0;
+  padding: var(--space-1-5) 0;
   border-bottom: 1px solid var(--v-line);
 }
 
@@ -370,7 +370,7 @@
 }
 
 .pay__result .pay__warning {
-  padding: 1rem;
+  padding: var(--space-2);
   background: var(--v-panel);
 }
 
@@ -385,7 +385,7 @@
 
 .pay__result .pay__more {
   margin: 0;
-  padding: 1rem 1.2rem;
+  padding: var(--space-2) var(--space-2-5);
   border: 1px solid var(--v-line);
   border-radius: 1rem;
   background: var(--v-inset);
@@ -397,11 +397,11 @@
 
 @media (max-width: 600px) {
   .pay__result .pay__verdict {
-    padding: 1rem;
+    padding: var(--space-2);
   }
 
   .pay__result .imgan__block {
-    padding: 0.9rem;
+    padding: var(--space-2);
   }
 }
 
@@ -416,7 +416,7 @@
 
 .aiimg__detector-grid .aiimg__detector {
   min-width: 0;
-  padding: 18px;
+  padding: 20px;
   border: 1px solid var(--border-color, #dfe3e8);
   border-radius: 12px;
   background: var(--card-background, #ffffff);

@@ -156,7 +156,7 @@
   --db-cta-shadow-hover:
     inset 0 1px 0 rgba(255, 255, 255, 0.32),
     0 20px 34px -14px rgba(11, 122, 112, 0.85);
-  --db-focus: rgba(11, 122, 112, 0.5);
+  --db-focus: rgba(11, 122, 112, 0.85); /* >= 3:1 on every light surface (0.5 measured 2.1:1) */
   --db-fallback-surface: #fffdf9;
   --db-popover-bg: #fffdf9;
   --db-popover-shadow: 0 18px 40px -16px rgba(31, 42, 42, 0.35);
@@ -307,7 +307,7 @@
   z-index: 1;
   max-width: 72rem;
   margin: 0 auto;
-  padding: 1.25rem clamp(1.1rem, 4vw, 2.5rem) 3rem;
+  padding: var(--space-2-5) clamp(var(--space-2), 4vw, var(--space-5)) var(--space-6);
 }
 
 .db__top {
@@ -316,15 +316,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: clamp(1.6rem, 4vw, 2.6rem);
+  gap: var(--space-2);
+  margin-bottom: clamp(var(--space-3), 4vw, var(--space-5));
 }
 
 .db__brand {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--space-1);
   font-family: var(--db-display);
   font-size: 1.1rem;
   font-weight: 600;
@@ -343,7 +343,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 1rem;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -381,7 +381,7 @@
   top: 100%;
   right: 0;
   z-index: 30;
-  padding-top: 0.45rem;
+  padding-top: var(--space-1);
   animation: db-pop 0.14s ease-out both;
 }
 
@@ -390,7 +390,7 @@
   flex-direction: column;
   gap: 2px;
   min-width: 9.5rem;
-  padding: 0.35rem;
+  padding: var(--space-0-5);
   border: 1px solid var(--db-line-strong);
   border-radius: 0.9rem;
   background: var(--db-popover-bg);
@@ -400,9 +400,9 @@
 .db__menu-item {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--space-1);
   min-height: 2.4rem;
-  padding: 0.45rem 0.7rem;
+  padding: var(--space-1) var(--space-1-5);
   border: 0;
   border-radius: 0.6rem;
   background: transparent;
@@ -438,7 +438,7 @@
 .db__user {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
+  gap: var(--space-1-5);
   min-width: 0;
 }
 
@@ -462,7 +462,7 @@
 
 .db__login {
   flex: none;
-  padding-left: 0.7rem;
+  padding-left: var(--space-1-5);
   border-left: 1px solid var(--db-line);
   color: var(--db-muted);
   font-size: 0.85rem;
@@ -476,7 +476,7 @@
 .db__main {
   display: flex;
   flex-direction: column;
-  gap: clamp(1.6rem, 3.5vw, 2.4rem);
+  gap: clamp(var(--space-3), 3.5vw, var(--space-5));
 }
 
 .db__rise {
@@ -496,7 +496,7 @@
 }
 
 .db__subtitle {
-  margin-top: 0.5rem;
+  margin-top: var(--space-1);
   color: var(--db-muted);
   font-size: clamp(1rem, 2vw, 1.15rem);
 }
@@ -507,8 +507,8 @@
 .db__hero {
   display: grid;
   align-items: center;
-  gap: 2rem;
-  padding: clamp(1.5rem, 4vw, 2.75rem);
+  gap: var(--space-4);
+  padding: clamp(var(--space-3), 4vw, 2.75rem);
   border: 1px solid var(--db-hero-line);
   border-radius: 1.75rem;
   background: var(--db-hero-bg);
@@ -524,7 +524,7 @@
 }
 
 .db__eyebrow {
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--space-1-5);
   color: var(--db-teal-strong);
   font-size: 0.78rem;
   font-weight: 600;
@@ -542,7 +542,7 @@
 
 .db__hero-text {
   max-width: 32rem;
-  margin: 0.9rem 0 1.6rem;
+  margin: var(--space-2) 0 var(--space-3);
   color: var(--db-muted);
   font-size: clamp(1rem, 2vw, 1.1rem);
   line-height: 1.65;
@@ -553,8 +553,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
-  padding: 1.05rem 1.8rem;
+  gap: var(--space-1-5);
+  padding: var(--space-2) 1.75rem;
   border-radius: 1rem;
   background: var(--db-cta-bg);
   box-shadow: var(--db-cta-shadow);
@@ -585,14 +585,14 @@
 .db__types {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 1.4rem 0 0;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .db__types li {
-  padding: 0.25rem 0.7rem;
+  padding: var(--space-0-5) var(--space-1-5);
   border: 1px solid var(--db-line);
   border-radius: 999px;
   background: var(--db-chip-bg);
@@ -601,7 +601,7 @@
 }
 
 .db__hint {
-  margin-top: 0.9rem;
+  margin-top: var(--space-2);
   color: var(--db-muted);
   font-size: 0.8rem;
 }
@@ -646,14 +646,14 @@
    Sections
    ===================================================================== */
 .db__section {
-  scroll-margin-top: 1.5rem;
+  scroll-margin-top: var(--space-3);
 }
 
 .db__section-head {
   display: flex;
   align-items: center;
-  gap: 0.8rem;
-  margin-bottom: 1.1rem;
+  gap: var(--space-1-5);
+  margin-bottom: var(--space-2);
 }
 
 .db__section-title {
@@ -664,7 +664,7 @@
 }
 
 .db__chip {
-  padding: 0.2rem 0.65rem;
+  padding: 0.2rem var(--space-1-5);
   border: 1px solid var(--db-line);
   border-radius: 999px;
   background: var(--db-chip-bg);
@@ -678,19 +678,19 @@
 .db__stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.85rem;
+  gap: var(--space-1-5);
 }
 
 @media (min-width: 900px) {
   .db__stats {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1.1rem;
+    gap: var(--space-2);
   }
 }
 
 .db__stat {
   position: relative;
-  padding: 1.2rem 1.2rem 1.3rem;
+  padding: var(--space-2-5) var(--space-2-5) var(--space-2-5);
   border: 1px solid var(--db-line);
   border-radius: 1.3rem;
   background: var(--db-surface);
@@ -711,7 +711,7 @@
   place-items: center;
   width: 2.4rem;
   height: 2.4rem;
-  margin-bottom: 0.9rem;
+  margin-bottom: var(--space-2);
   border-radius: 0.8rem;
   background: var(--db-icon-bg);
   color: var(--db-ink);
@@ -748,7 +748,7 @@
    ===================================================================== */
 .db__columns {
   display: grid;
-  gap: 1.25rem;
+  gap: var(--space-2-5);
 }
 
 @media (min-width: 900px) {
@@ -759,14 +759,14 @@
 }
 
 .db__panel {
-  padding: clamp(1.1rem, 3vw, 1.6rem);
+  padding: clamp(var(--space-2), 3vw, var(--space-3));
   border: 1px solid var(--db-line);
   border-radius: 1.5rem;
   background: var(--db-surface);
   box-shadow: var(--db-shadow);
   -webkit-backdrop-filter: var(--db-blur);
   backdrop-filter: var(--db-blur);
-  scroll-margin-top: 1.5rem;
+  scroll-margin-top: var(--space-3);
 }
 
 /* empty state */
@@ -774,7 +774,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 1.6rem 1rem 1.7rem;
+  padding: var(--space-3) var(--space-2) 1.75rem;
   border: 1px dashed var(--db-line-strong);
   border-radius: 1.1rem;
   background: var(--db-inset-bg);
@@ -786,7 +786,7 @@
   place-items: center;
   width: 2.8rem;
   height: 2.8rem;
-  margin-bottom: 0.8rem;
+  margin-bottom: var(--space-1-5);
   border-radius: 0.9rem;
   background: var(--db-icon-bg);
   color: var(--db-muted);
@@ -799,15 +799,15 @@
 
 .db__empty-text {
   max-width: 26rem;
-  margin-top: 0.3rem;
+  margin-top: var(--space-0-5);
   color: var(--db-muted);
   font-size: 0.88rem;
   line-height: 1.55;
 }
 
 .db__ghost {
-  margin-top: 1rem;
-  padding: 0.55rem 1.1rem;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--db-line-strong);
   border-radius: 0.75rem;
   background: var(--db-chip-bg);
@@ -824,8 +824,8 @@
 
 /* report-contents disclosure */
 .db__item {
-  margin-top: 1rem;
-  padding-top: 0.6rem;
+  margin-top: var(--space-2);
+  padding-top: var(--space-1);
   border-top: 1px solid var(--db-line);
 }
 
@@ -833,9 +833,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.6rem;
+  gap: var(--space-1);
   width: 100%;
-  padding: 0.6rem 0.2rem;
+  padding: var(--space-1) 0.2rem;
   border: 0;
   background: none;
   color: var(--db-ink);
@@ -881,15 +881,15 @@
 }
 
 .db__detail-body {
-  margin-bottom: 1rem;
-  padding: 1rem 1.1rem;
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--db-line);
   border-radius: 1rem;
   background: var(--db-inset-bg);
 }
 
 .db__detail-title {
-  margin-bottom: 0.6rem;
+  margin-bottom: var(--space-1);
   color: var(--db-muted);
   font-size: 0.72rem;
   font-weight: 600;
@@ -905,8 +905,8 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.4rem 0;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
   font-size: 0.88rem;
 }
 
@@ -924,7 +924,7 @@
 .db__evidence-value--neutral { color: var(--db-muted); font-weight: 500; }
 
 .db__detail-note {
-  margin-top: 0.6rem;
+  margin-top: var(--space-1);
   color: var(--db-muted);
   font-size: 0.78rem;
 }
@@ -933,7 +933,7 @@
 .db__tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
+  gap: var(--space-1-5);
 }
 
 .db__tile {
@@ -942,7 +942,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 0.2rem;
-  padding: 1rem;
+  padding: var(--space-2);
   border: 1px solid var(--db-line);
   border-radius: 1.1rem;
   background: var(--db-tile-bg);
@@ -975,7 +975,7 @@ a.db__tile:focus-visible {
   place-items: center;
   width: 2.2rem;
   height: 2.2rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-1);
   border-radius: 0.7rem;
   background: var(--db-icon-bg);
   color: var(--db-ink);
@@ -1002,8 +1002,8 @@ a.db__tile:focus-visible {
 }
 
 .db__soon {
-  margin-top: 0.5rem;
-  padding: 0.12rem 0.5rem;
+  margin-top: var(--space-1);
+  padding: 0.12rem var(--space-1);
   border-radius: 999px;
   background: var(--db-icon-bg);
   color: var(--db-muted);
@@ -1014,7 +1014,7 @@ a.db__tile:focus-visible {
 }
 
 .db__foot {
-  margin-top: 2.2rem;
+  margin-top: 2.25rem;
   color: var(--db-muted);
   font-size: 0.8rem;
   text-align: center;
@@ -1068,11 +1068,11 @@ a.db__tile:focus-visible {
    ===================================================================== */
 @media (max-width: 480px) {
   .db__actions {
-    gap: 0.6rem;
+    gap: var(--space-1);
   }
 
   .db__user {
-    gap: 0.5rem;
+    gap: var(--space-1);
   }
 
   /* keep the "Account" label for screen readers; save space visually */
@@ -1086,13 +1086,13 @@ a.db__tile:focus-visible {
   }
 
   .db__login {
-    padding-left: 0.5rem;
+    padding-left: var(--space-1);
   }
 }
 
 @media (max-width: 560px) {
   .db__stat {
-    padding: 1rem 1rem 1.1rem;
+    padding: var(--space-2) var(--space-2) var(--space-2);
   }
 
   .db a.db__cta {
@@ -1129,7 +1129,7 @@ button.db__ghost--button {
 
 .db__hist {
   display: grid;
-  gap: 0.7rem;
+  gap: var(--space-1-5);
   max-height: 32rem;
   margin: 0;
   padding: 0;
@@ -1139,7 +1139,7 @@ button.db__ghost--button {
 
 .db__hist-item {
   min-width: 0;
-  padding: 0.8rem 0.95rem;
+  padding: var(--space-1-5) var(--space-2);
   border: 1px solid var(--db-line);
   border-radius: 0.9rem;
   background: var(--db-inset-bg);
@@ -1150,7 +1150,7 @@ button.db__ghost--button {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.2rem 0.8rem;
+  gap: 0.2rem var(--space-1-5);
 }
 
 .db__hist-name {
@@ -1170,7 +1170,7 @@ button.db__ghost--button {
 }
 
 .db__hist-label {
-  margin-top: 0.5rem;
+  margin-top: var(--space-1);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1190,7 +1190,7 @@ button.db__ghost--button {
 }
 
 .db__hist-id {
-  margin-top: 0.4rem;
+  margin-top: var(--space-1);
 }
 /* saved verification history */
 button.db__ghost--button {
@@ -1201,7 +1201,7 @@ button.db__ghost--button {
 
 .db__hist {
   display: grid;
-  gap: 0.7rem;
+  gap: var(--space-1-5);
   max-height: 32rem;
   margin: 0;
   padding: 0;
@@ -1211,7 +1211,7 @@ button.db__ghost--button {
 
 .db__hist-item {
   min-width: 0;
-  padding: 0.8rem 0.95rem;
+  padding: var(--space-1-5) var(--space-2);
   border: 1px solid var(--db-line);
   border-radius: 0.9rem;
   background: var(--db-inset-bg);
@@ -1222,7 +1222,7 @@ button.db__ghost--button {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.2rem 0.8rem;
+  gap: 0.2rem var(--space-1-5);
 }
 
 .db__hist-name {
@@ -1242,7 +1242,7 @@ button.db__ghost--button {
 }
 
 .db__hist-label {
-  margin-top: 0.5rem;
+  margin-top: var(--space-1);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1262,7 +1262,7 @@ button.db__ghost--button {
 }
 
 .db__hist-id {
-  margin-top: 0.4rem;
+  margin-top: var(--space-1);
 }
 
 /* history: item kinds, results and notes */
@@ -1271,8 +1271,8 @@ button.db__ghost--button {
 }
 
 .db__hist-note {
-  margin: 0 0 0.7rem;
-  padding: 0.55rem 0.8rem;
+  margin: 0 0 var(--space-1-5);
+  padding: var(--space-1) var(--space-1-5);
   border: 1px solid var(--db-line);
   border-radius: 0.7rem;
   background: var(--db-warn-bg);
@@ -1283,13 +1283,13 @@ button.db__ghost--button {
 .db__hist-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0.35rem 0 0.25rem;
+  gap: var(--space-1);
+  margin: var(--space-0-5) 0 var(--space-0-5);
 }
 
 .db__hist-kind,
 .db__hist-result {
-  padding: 0.1rem 0.55rem;
+  padding: 0.1rem var(--space-1);
   border: 1px solid var(--db-line);
   border-radius: 999px;
   font-size: 0.7rem;

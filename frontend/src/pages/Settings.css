@@ -2,7 +2,7 @@
    The panels carry their own dark navy glass colours (cyan and teal, with a little purple) so they look the same in
    both themes. Every new class starts with "settings". */
 
-.settings__state-title { margin: 0 0 0.3rem; font-weight: 700; }
+.settings__state-title { margin: 0 0 var(--space-0-5); font-weight: 700; }
 
 /* This page's header has one more link than My Profile's, so let it wrap on narrow screens instead of overflowing. */
 .settings-page .verify__top,
@@ -35,8 +35,8 @@
 
   display: grid;
   grid-template-columns: 17rem minmax(0, 1fr);
-  gap: 1.5rem;
-  margin-top: 1.25rem;
+  gap: var(--space-3);
+  margin-top: var(--space-2-5);
   align-items: start;
 }
 .settings__layout,
@@ -47,8 +47,8 @@
   position: sticky;
   top: 1rem;
   display: grid;
-  gap: 1rem;
-  padding: 1rem;
+  gap: var(--space-2);
+  padding: var(--space-2);
   border: 1px solid rgba(79, 209, 197, 0.26);
   border-radius: 1.25rem;
   background: var(--sc-glass);
@@ -61,9 +61,9 @@
 .settings__who {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.2rem 0.8rem;
+  gap: 0.2rem var(--space-1-5);
   align-items: center;
-  padding-bottom: 1rem;
+  padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--sc-line);
 }
 .settings__avatar {
@@ -87,13 +87,13 @@
   object-fit: cover;
   border-radius: 50%;
 }
-.settings__who-text { display: grid; gap: 0.25rem; min-width: 0; }
+.settings__who-text { display: grid; gap: var(--space-0-5); min-width: 0; }
 .settings__who-name { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 .settings__who-email { margin: 0; color: var(--sc-muted); font-size: 0.85rem; overflow-wrap: anywhere; }
 .settings__who-link {
   grid-column: 1 / -1;
   justify-self: start;
-  margin-top: 0.5rem;
+  margin-top: var(--space-1);
   color: var(--sc-cyan);
   font-size: 0.88rem;
   text-decoration: none;
@@ -101,13 +101,13 @@
 .settings__who-link:hover,
 .settings__who-link:focus-visible { text-decoration: underline; }
 
-.settings__nav { position: relative; display: grid; gap: 0.25rem; }
+.settings__nav { position: relative; display: grid; gap: var(--space-0-5); }
 .settings__navlink {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  padding: 0.65rem 0.8rem 0.65rem 1rem;
+  gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-1-5) var(--space-1-5) var(--space-2);
   border: 1px solid transparent;
   border-radius: 0.85rem;
   color: var(--sc-muted);
@@ -141,7 +141,7 @@
 
 .settings__side-note {
   margin: 0;
-  padding-top: 1rem;
+  padding-top: var(--space-2);
   border-top: 1px solid var(--sc-line);
   color: var(--sc-muted);
   font-size: 0.82rem;
@@ -149,12 +149,12 @@
 }
 
 /* ---------- cards ---------- */
-.settings__content { display: grid; gap: 1.25rem; min-width: 0; }
+.settings__content { display: grid; gap: var(--space-2-5); min-width: 0; }
 
 .settings__card {
   position: relative;
-  padding: 1.5rem;
-  scroll-margin-top: 1rem;
+  padding: var(--space-3);
+  scroll-margin-top: var(--space-2);
   overflow: hidden;
   border: 1px solid rgba(79, 209, 197, 0.24);
   border-radius: 1.25rem;
@@ -179,7 +179,7 @@
 .settings__card:hover { border-color: rgba(79, 209, 197, 0.42); box-shadow: 0 22px 56px rgba(4, 10, 24, 0.45); }
 .settings__card:hover::before { opacity: 1; }
 
-.settings__card-head { display: flex; align-items: center; gap: 0.9rem; }
+.settings__card-head { display: flex; align-items: center; gap: var(--space-2); }
 .settings__tile {
   display: grid;
   place-items: center;
@@ -198,10 +198,10 @@
 .settings__chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--space-1);
   flex: none;
   width: fit-content;
-  padding: 0.22rem 0.7rem;
+  padding: 0.22rem var(--space-1-5);
   border: 1px solid var(--sc-line);
   border-radius: 999px;
   color: var(--sc-muted);
@@ -216,9 +216,9 @@
 .settings__themes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.9rem;
+  gap: var(--space-2);
   min-width: 0;
-  margin: 1.3rem 0 0;
+  margin: var(--space-2-5) 0 0;
   padding: 0;
   border: 0;
 }
@@ -232,7 +232,7 @@
   display: grid;
   gap: 0.15rem;
   height: 100%;
-  padding: 0.7rem 0.8rem 0.85rem;
+  padding: var(--space-1-5) var(--space-1-5) var(--space-1-5);
   border: 1px solid var(--sc-line);
   border-radius: 1rem;
   background: rgba(255, 255, 255, 0.03);
@@ -248,7 +248,7 @@
 
 .settings__theme-preview {
   height: 3.2rem;
-  margin-bottom: 0.55rem;
+  margin-bottom: var(--space-1);
   border: 1px solid rgba(148, 170, 210, 0.25);
   border-radius: 0.65rem;
 }
@@ -256,7 +256,7 @@
 .settings__theme-body--dark .settings__theme-preview { background: linear-gradient(145deg, #1a2740, #0b1424); }
 .settings__theme-body--system .settings__theme-preview { background: linear-gradient(115deg, #f4f7fc 50%, #0b1424 50%); }
 
-.settings__theme-name { display: flex; align-items: center; gap: 0.45rem; font-weight: 600; }
+.settings__theme-name { display: flex; align-items: center; gap: var(--space-1); font-weight: 600; }
 .settings__theme-hint { color: var(--sc-muted); font-size: 0.82rem; }
 .settings__theme-check {
   position: absolute;
@@ -276,15 +276,15 @@
 .settings__theme input:checked + .settings__theme-body .settings__theme-check { opacity: 1; transform: scale(1); }
 
 /* ---------- rows ---------- */
-.settings__rows { margin: 1.2rem 0 0; padding: 0; list-style: none; }
-.settings__card-head + .settings__rows { margin-top: 1rem; }
+.settings__rows { margin: var(--space-2-5) 0 0; padding: 0; list-style: none; }
+.settings__card-head + .settings__rows { margin-top: var(--space-2); }
 .settings__row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.95rem 0.8rem;
-  margin: 0 -0.8rem;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-1-5);
+  margin: 0 -0.75rem;
   border-radius: 0.9rem;
   transition: background 0.2s ease;
 }
@@ -296,24 +296,24 @@
 
 /* ---------- narrow screens: the section links become a sticky tab row above the cards ---------- */
 @media (max-width: 860px) {
-  .settings__layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-  .settings__side { position: sticky; top: 0.5rem; z-index: 5; padding: 0.45rem; border-radius: 1rem; }
+  .settings__layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .settings__side { position: sticky; top: 0.5rem; z-index: 5; padding: var(--space-1); border-radius: 1rem; }
   .settings__who,
   .settings__side-note { display: none; }
-  .settings__nav { display: flex; gap: 0.3rem; overflow-x: auto; }
-  .settings__navlink { flex: none; padding: 0.55rem 0.9rem; white-space: nowrap; }
+  .settings__nav { display: flex; gap: var(--space-0-5); overflow-x: auto; }
+  .settings__navlink { flex: none; padding: var(--space-1) var(--space-2); white-space: nowrap; }
   .settings__navlink::before { display: none; }
-  .settings__card { scroll-margin-top: 5rem; }
+  .settings__card { scroll-margin-top: var(--space-10); }
 }
 
 @media (max-width: 560px) {
-  .settings__card { padding: 1.2rem; }
+  .settings__card { padding: var(--space-2-5); }
   .settings__card::before { left: 1.2rem; right: 1.2rem; }
   .settings__themes { grid-template-columns: minmax(0, 1fr); }
-  .settings__theme-body { grid-template-columns: auto 1fr; align-items: center; column-gap: 0.8rem; padding: 0.6rem 0.8rem; }
+  .settings__theme-body { grid-template-columns: auto 1fr; align-items: center; column-gap: var(--space-1-5); padding: var(--space-1) var(--space-1-5); }
   .settings__theme-preview { grid-row: span 2; width: 3.2rem; height: 2.4rem; margin: 0; }
-  .settings__theme-check { top: 50%; margin-top: -0.7rem; }
-  .settings__row { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+  .settings__theme-check { top: 50%; margin-top: -0.75rem; }
+  .settings__row { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
 }
 
 @media (prefers-reduced-motion: reduce) {

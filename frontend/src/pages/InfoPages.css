@@ -2,13 +2,13 @@
 
 .info {
   display: grid;
-  gap: 1.4rem;
-  margin-top: 1.5rem;
-  margin-bottom: 3rem;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  margin-bottom: var(--space-6);
 }
 
 .info__panel h2 {
-  margin-bottom: 0.4rem;
+  margin-bottom: var(--space-1);
   font-family: var(--v-display);
   font-size: 1.25rem;
   font-weight: 500;
@@ -22,21 +22,21 @@
 }
 
 .info__intro {
-  margin-bottom: 0.9rem;
+  margin-bottom: var(--space-2);
 }
 
 .info__list {
   display: grid;
-  gap: 0.6rem;
+  gap: var(--space-1);
   list-style: none;
 }
 
 .info__row {
   display: grid;
   grid-template-columns: 8.5rem 1fr;
-  gap: 0.2rem 0.9rem;
+  gap: 0.2rem var(--space-2);
   align-items: start;
-  padding: 0.7rem 0.9rem;
+  padding: var(--space-1-5) var(--space-2);
   border: 1px solid var(--v-line);
   border-radius: 0.8rem;
   background: var(--v-inset);
@@ -48,7 +48,7 @@
 
 .info__tag {
   justify-self: start;
-  padding: 0.12rem 0.6rem;
+  padding: 0.12rem var(--space-1);
   border: 1px solid var(--v-line);
   border-radius: 999px;
   font-size: 0.7rem;
@@ -62,7 +62,7 @@
 .info__tag--off { background: var(--v-chip); color: var(--v-muted); }
 
 .info__state {
-  padding: 1rem;
+  padding: var(--space-2);
   border: 1px dashed var(--v-line-strong);
   border-radius: 0.9rem;
   background: var(--v-inset);
@@ -71,7 +71,7 @@
 
 .info__state strong {
   display: block;
-  margin-bottom: 0.25rem;
+  margin-bottom: var(--space-0-5);
 }
 
 .info__state--error {
@@ -81,18 +81,18 @@
 
 .info__btn {
   display: inline-block;
-  margin-top: 0.7rem;
+  margin-top: var(--space-1-5);
 }
 
 .info__records {
   display: grid;
-  gap: 0.7rem;
+  gap: var(--space-1-5);
   list-style: none;
 }
 
 .info__record {
   min-width: 0;
-  padding: 0.8rem 0.95rem;
+  padding: var(--space-1-5) var(--space-2);
   border: 1px solid var(--v-line);
   border-radius: 0.8rem;
   background: var(--v-inset);
@@ -100,8 +100,8 @@
 
 .info__record dl {
   display: grid;
-  gap: 0.35rem;
-  margin-top: 0.5rem;
+  gap: var(--space-0-5);
+  margin-top: var(--space-1);
   font-size: 0.85rem;
 }
 
@@ -132,7 +132,7 @@
 
 .info__live {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-1);
   list-style: none;
 }
 
@@ -140,8 +140,8 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.2rem 1rem;
-  padding: 0.6rem 0.9rem;
+  gap: 0.2rem var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--v-line);
   border-radius: 0.8rem;
   background: var(--v-inset);
@@ -157,4 +157,4 @@
     grid-template-columns: 1fr;
   }
 }
-.info-notfound { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 0.5rem 0 2rem; }
+.info-notfound { display: flex; flex-wrap: wrap; gap: var(--space-1-5); margin: var(--space-1) 0 var(--space-4); }

@@ -18,7 +18,7 @@
 .navbar__inner {
   max-width: var(--max-width);
   margin: 0 auto;
-  padding: 1.1rem 1.5rem;
+  padding: var(--space-2) var(--space-3);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -27,7 +27,7 @@
 .navbar__brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--space-1);
   font-family: var(--font-display);
   font-size: 1rem;
   letter-spacing: 0.06em;
@@ -46,7 +46,7 @@
 .navbar__links {
   display: flex;
   align-items: center;
-  gap: clamp(1.1rem, 2vw, 2rem);
+  gap: clamp(var(--space-2), 2vw, var(--space-4));
 }
 
 .navbar__link {
@@ -65,7 +65,7 @@
 .navbar__cta {
   border: 1px solid var(--color-border);
   border-radius: 999px;
-  padding: 0.55rem 1.2rem;
+  padding: var(--space-1) var(--space-2-5);
   color: var(--color-text-primary);
   text-decoration: none;
   font-size: 0.85rem;
@@ -89,13 +89,13 @@
 .navbar__auth {
   display: flex;
   align-items: center;
-  gap: 1.1rem;
+  gap: var(--space-2);
 }
 
 /* Login: minimal text with a thread of light that draws in on hover */
 .navbar__login {
   position: relative;
-  padding: 0.4rem 0.1rem;
+  padding: var(--space-1) 0.1rem;
   color: var(--color-text-primary);
   font-size: 0.88rem;
   font-weight: 500;
@@ -132,9 +132,9 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-1);
   overflow: hidden;
-  padding: 0.55rem 1.25rem;
+  padding: var(--space-1) var(--space-2-5);
   border-radius: 999px;
   background: linear-gradient(180deg, #62e6d6 0%, var(--color-accent) 55%, #2fb7a7 100%);
   box-shadow:
@@ -197,10 +197,10 @@
   display: none;
   flex-direction: column;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   background: none;
   border: none;
-  padding: 0.5rem;
+  padding: var(--space-1);
 }
 
 .navbar__toggle span {
@@ -254,7 +254,7 @@
   .navbar__link,
   .navbar__cta {
     width: 100%;
-    padding: 1rem 1.5rem;
+    padding: var(--space-2) var(--space-3);
     border-radius: 0;
     border: none;
     border-bottom: 1px solid var(--color-border);
@@ -268,20 +268,20 @@
   .navbar__auth {
     flex-direction: column-reverse;
     align-items: stretch;
-    gap: 0.4rem;
+    gap: var(--space-1);
     width: 100%;
-    padding: 1.1rem 1.5rem 1.4rem;
+    padding: var(--space-2) var(--space-3) var(--space-3);
   }
 
   .navbar__login {
-    padding: 0.8rem 0;
+    padding: var(--space-1-5) 0;
     text-align: center;
     font-size: 0.95rem;
   }
 
   .navbar__signup {
     justify-content: center;
-    padding: 0.9rem 1.25rem;
+    padding: var(--space-2) var(--space-2-5);
     font-size: 0.95rem;
   }
 }
@@ -306,13 +306,13 @@
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  padding-left: 1rem;
+  padding-left: var(--space-2);
 }
 @media (max-width: 1080px) {
   /* The links collapse into the drop-down here, so push the account next to the menu toggle. */
   .navbar__account {
     margin-left: auto;
     padding-left: 0;
-    margin-right: 0.75rem;
+    margin-right: var(--space-1-5);
   }
 }

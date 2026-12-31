@@ -172,9 +172,9 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-height: 52px;
-  padding: 6px 18px 6px 6px;
+  padding: 8px 20px 8px 8px;
   border: 1px solid var(--wa-border);
   border-radius: 999px;
   background: var(--wa-panel);
@@ -245,8 +245,8 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 13px 10px 13px 14px;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
   border-bottom: 1px solid var(--wa-border);
 }
 
@@ -278,7 +278,7 @@
 .weave-ai__subtitle {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin: 3px 0 0;
   font-size: 0.76rem;
   color: var(--wa-muted);
@@ -330,7 +330,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 18px 16px;
+  padding: 20px 16px;
   scrollbar-width: thin;
 }
 
@@ -339,7 +339,7 @@
   inset: 0 auto 0 0;
   z-index: 5;
   width: min(270px, 86%);
-  padding: 14px;
+  padding: 16px;
   overflow-y: auto;
   background: var(--wa-panel-solid);
   border-right: 1px solid var(--wa-border);
@@ -378,8 +378,8 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 9px 11px;
-  margin-bottom: 6px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
   border: 1px solid var(--wa-border);
   border-radius: 10px;
   background: var(--wa-surface);
@@ -439,7 +439,7 @@
 .weave-ai__msg {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
 }
 
 .weave-ai__bubble-wrap {
@@ -455,7 +455,7 @@
   position: relative;
   min-width: 0;
   max-width: calc(100% - 36px);
-  padding: 11px 14px;
+  padding: 12px 16px;
   border: 1px solid var(--wa-bot-border);
   border-radius: 4px 16px 16px 16px;
   background: var(--wa-bot-bg);
@@ -500,7 +500,7 @@
 }
 
 .weave-ai__reply code {
-  padding: 1px 5px;
+  padding: 1px 4px;
   border-radius: 5px;
   background: var(--wa-code);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -531,7 +531,7 @@
 
 .weave-ai__bubble--user {
   max-width: 85%;
-  padding: 10px 14px;
+  padding: 12px 16px;
   border: 1px solid rgba(147, 197, 253, 0.3);
   border-radius: 16px 16px 4px 16px;
   background: var(--wa-user-bg);
@@ -553,9 +553,9 @@
 .weave-ai__action {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   min-height: 28px;
-  padding: 3px 9px;
+  padding: 3px 8px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
@@ -586,7 +586,7 @@
 .weave-ai__dots {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .weave-ai__dots span {
@@ -623,8 +623,8 @@
 .weave-ai__error {
   display: flex;
   align-items: flex-start;
-  gap: 11px;
-  padding: 12px 14px;
+  gap: 12px;
+  padding: 12px 16px;
   border: 1px solid var(--wa-error-border);
   border-radius: 14px;
   background: var(--wa-error-bg);
@@ -661,7 +661,7 @@
 
 .weave-ai__error-actions {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   margin-top: 8px;
 }
 
@@ -669,7 +669,7 @@
 .weave-ai__signin {
   display: flex;
   gap: 12px;
-  padding: 14px;
+  padding: 16px;
   border: 1px solid var(--wa-border);
   border-radius: 16px;
   background: var(--wa-surface);
@@ -710,7 +710,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 36px;
-  padding: 0 14px;
+  padding: 0 16px;
   border-radius: 10px;
   font-size: 0.86rem;
   font-weight: 600;
@@ -749,7 +749,7 @@
 .weave-ai__chip {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   width: 100%;
   min-height: 50px;
   padding: 8px 12px 8px 8px;
@@ -802,7 +802,7 @@
 /* ---------- Composer ---------- */
 
 .weave-ai__composer {
-  padding: 12px 14px 12px;
+  padding: 12px 16px 12px;
   border-top: 1px solid var(--wa-border);
 }
 
@@ -810,7 +810,7 @@
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  padding: 5px 5px 5px 13px;
+  padding: 4px 4px 4px 12px;
   border: 1px solid var(--wa-border);
   border-radius: 14px;
   background: var(--wa-surface);
@@ -884,10 +884,10 @@
 .weave-ai__bar {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 250px;
   min-height: 50px;
-  padding: 7px 12px 7px 8px;
+  padding: 8px 12px 8px 8px;
   border: 1px solid var(--wa-border);
   border-radius: 16px;
   background: var(--wa-panel);
@@ -947,7 +947,7 @@
   /* orb-only launcher; the label stays available to screen readers */
   .weave-ai__launcher {
     min-height: 0;
-    padding: 5px;
+    padding: 4px;
   }
 
   .weave-ai__launcher-text {

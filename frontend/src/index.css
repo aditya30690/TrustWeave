@@ -16,6 +16,66 @@
 
   /* Fixed navigation height */
   --navbar-height: 4.5rem;
+
+  /* ---- Design tokens (shared by every page; component palettes such as --v-* build on these) ---- */
+
+  /* Spacing: 8 px grid with a 4 px half-step for tight UI (1rem = 16 px). */
+  --space-0-5: 0.25rem; /*   4 px */
+  --space-1: 0.5rem; /*      8 px */
+  --space-1-5: 0.75rem; /*  12 px */
+  --space-2: 1rem; /*       16 px */
+  --space-2-5: 1.25rem; /*  20 px */
+  --space-3: 1.5rem; /*     24 px */
+  --space-4: 2rem; /*       32 px */
+  --space-5: 2.5rem; /*     40 px */
+  --space-6: 3rem; /*       48 px */
+  --space-8: 4rem; /*       64 px */
+  --space-10: 5rem; /*      80 px */
+  --space-12: 6rem; /*      96 px */
+  --space-16: 8rem; /*     128 px */
+
+  /* Type scale: major third (x1.25) from a 16 px body; display sizes are fluid. */
+  --text-xs: 0.75rem; /*   12 px  labels, eyebrows */
+  --text-sm: 0.875rem; /*  14 px  secondary text */
+  --text-base: 1rem; /*    16 px  body */
+  --text-lg: 1.25rem; /*   20 px  lead, h3 */
+  --text-xl: 1.5625rem; /* 25 px  h2 (compact) */
+  --text-2xl: clamp(1.75rem, 1.2rem + 2vw, 2.4rem); /* h2 */
+  --text-3xl: clamp(2.2rem, 1.4rem + 3.4vw, 3.4rem); /* h1 */
+  --text-display: clamp(2.6rem, 1.2rem + 6vw, 4.8rem); /* hero */
+  --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
+  --leading-tight: 1.1; /* display and h1 */
+  --leading-snug: 1.3; /* h2, h3, buttons */
+  --leading-body: 1.6; /* paragraphs */
+  --tracking-display: -0.02em;
+  --tracking-heading: -0.01em;
+  --tracking-eyebrow: 0.12em;
+
+  /* Shape, elevation and motion */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-pill: 999px;
+  --elevation-1: 0 1px 2px rgba(0, 0, 0, 0.12);
+  --elevation-2: 0 12px 28px -16px rgba(0, 0, 0, 0.55);
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --duration-fast: 160ms;
+  --duration-base: 240ms;
+  --duration-reveal: 700ms;
+
+  /* Focus ring: solid colours with at least 3:1 contrast on their theme's backgrounds (WCAG 1.4.11). */
+  --tw-focus-ring: #5eead4;
+}
+
+[data-theme='light'] {
+  --tw-focus-ring: #0b7a70;
+}
+
+/* Fallback focus ring for any interactive element whose component has no focus style of its own. :where() has no
+   specificity, so every component's own :focus-visible rule still wins. */
+:where(a[href], button, [role='button'], [role='tab'], [role='menuitem'], summary, select, [tabindex]:not([tabindex='-1'])):focus-visible {
+  outline: 2px solid var(--tw-focus-ring);
+  outline-offset: 2px;
 }
 
 * {
@@ -127,7 +187,7 @@ html[data-theme='light'] .tw-route-loading {
   place-items: center;
   min-height: 100vh;
   min-height: 100svh;
-  padding: 1.5rem;
+  padding: var(--space-3);
   background: var(--crash-bg);
   color: var(--crash-ink);
   font-family: 'Inter', system-ui, sans-serif;
@@ -142,7 +202,7 @@ html[data-theme='light'] .tw-crash {
 }
 .tw-crash__card {
   width: min(32rem, 100%);
-  padding: clamp(1.4rem, 5vw, 2.2rem);
+  padding: clamp(var(--space-3), 5vw, 2.25rem);
   border: 1px solid var(--crash-line);
   border-radius: 1.5rem;
   background: var(--crash-card);
@@ -153,32 +213,32 @@ html[data-theme='light'] .tw-crash {
   place-items: center;
   width: 3.2rem;
   height: 3.2rem;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-2);
   border: 1px solid var(--crash-line);
   border-radius: 1rem;
   color: var(--crash-accent);
 }
 .tw-crash__title {
-  margin: 0 0 0.6rem;
+  margin: 0 0 var(--space-1);
   font-size: clamp(1.3rem, 4vw, 1.6rem);
   line-height: 1.25;
 }
 .tw-crash__text {
-  margin: 0 0 1.3rem;
+  margin: 0 0 var(--space-2-5);
   color: var(--crash-muted);
   line-height: 1.6;
 }
 .tw-crash__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: var(--space-1);
 }
 .tw-crash__btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 2.75rem;
-  padding: 0.6rem 1.1rem;
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--crash-line);
   border-radius: 0.85rem;
   background: transparent;
@@ -198,13 +258,13 @@ html[data-theme='light'] .tw-crash {
   outline-offset: 3px;
 }
 .tw-crash__details {
-  margin-top: 1.2rem;
+  margin-top: var(--space-2-5);
   color: var(--crash-muted);
   font-size: 0.85rem;
 }
 .tw-crash__details code {
   display: block;
-  margin-top: 0.5rem;
+  margin-top: var(--space-1);
   overflow-wrap: anywhere;
 }
 

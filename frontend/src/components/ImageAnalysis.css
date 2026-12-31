@@ -3,7 +3,7 @@
 
 .imgan {
   display: grid;
-  gap: 1.4rem;
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -14,15 +14,15 @@
 }
 
 .imgan__hint {
-  margin: 0.4rem 0 1rem;
+  margin: var(--space-1) 0 var(--space-2);
 }
 
 .imgan__tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.35rem;
-  margin: 1rem 0;
-  padding: 0.3rem;
+  gap: var(--space-0-5);
+  margin: var(--space-2) 0;
+  padding: var(--space-0-5);
   border: 1px solid var(--v-line);
   border-radius: 1rem;
   background: var(--v-inset);
@@ -30,7 +30,7 @@
 
 .imgan__slots {
   display: grid;
-  gap: 1rem;
+  gap: var(--space-2);
 }
 
 .imgan__slots--two {
@@ -39,13 +39,13 @@
 
 .imgan__slot {
   display: grid;
-  gap: 0.4rem;
+  gap: var(--space-1);
   min-width: 0;
 }
 
 .imgan__file {
   width: 100%;
-  padding: 0.7rem 0.8rem;
+  padding: var(--space-1-5) var(--space-1-5);
   border: 1px dashed var(--v-line-strong);
   border-radius: 0.9rem;
   background: var(--v-inset);
@@ -65,8 +65,8 @@
 
 .imgan__progress {
   display: grid;
-  gap: 0.4rem;
-  margin-top: 1rem;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
   font-size: 0.88rem;
 }
 
@@ -81,14 +81,14 @@
   border-radius: 0.8rem;
   background: var(--v-warn-bg);
   color: var(--v-warn);
-  padding: 0.6rem 0.9rem;
+  padding: var(--space-1) var(--space-2);
   font-size: 0.88rem;
 }
 
 .imgan__chip,
 .imgan__badge {
   display: inline-block;
-  padding: 0.12rem 0.65rem;
+  padding: 0.12rem var(--space-1-5);
   border: 1px solid var(--v-line);
   border-radius: 999px;
   background: var(--v-chip);
@@ -103,25 +103,25 @@
 }
 
 .imgan__block {
-  margin-top: 1.3rem;
+  margin-top: var(--space-2-5);
 }
 
 .imgan__h {
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-1);
   font-size: 1rem;
   font-weight: 600;
 }
 
 .imgan__facts {
   display: grid;
-  gap: 0.4rem;
-  margin: 0.7rem 0;
+  gap: var(--space-1);
+  margin: var(--space-1-5) 0;
 }
 
 .imgan__row {
   display: grid;
   grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
-  gap: 0.6rem;
+  gap: var(--space-1);
   font-size: 0.88rem;
 }
 
@@ -135,7 +135,7 @@
 }
 
 .imgan code {
-  padding: 0.1rem 0.4rem;
+  padding: 0.1rem var(--space-1);
   border-radius: 0.4rem;
   background: var(--v-hash-bg);
   color: var(--v-ink);
@@ -146,9 +146,9 @@
 
 .imgan__list {
   display: grid;
-  gap: 0.4rem;
-  margin: 0.6rem 0 0;
-  padding-left: 1.1rem;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-2);
   font-size: 0.88rem;
 }
 
@@ -157,8 +157,8 @@
 }
 
 .imgan__verdict {
-  margin-top: 1rem;
-  padding: 0.9rem 1.1rem;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--v-line);
   border-radius: 1rem;
   font-size: 0.9rem;
@@ -177,7 +177,7 @@
 
 .imgan__pair {
   display: grid;
-  gap: 0.8rem;
+  gap: var(--space-1-5);
 }
 
 @media (max-width: 720px) {
@@ -211,7 +211,7 @@
 }
 
 .imgan__caption {
-  padding: 0.5rem 0.8rem;
+  padding: var(--space-1) var(--space-1-5);
   color: var(--v-muted);
   font-size: 0.8rem;
   text-align: left;
@@ -220,7 +220,7 @@
 
 .imgan__table th,
 .imgan__table td {
-  padding: 0.5rem 0.8rem;
+  padding: var(--space-1) var(--space-1-5);
   border-top: 1px solid var(--v-line);
   text-align: left;
   vertical-align: top;
@@ -252,7 +252,7 @@
 }
 
 .imgan__single {
-  margin-top: 1.4rem;
+  margin-top: var(--space-3);
 }
 
 .imgan__summary {
@@ -261,5 +261,5 @@
 }
 
 .imgan__single[open] > .imgan__summary {
-  margin-bottom: 0.7rem;
+  margin-bottom: var(--space-1-5);
 }

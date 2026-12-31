@@ -1,6 +1,6 @@
 .cloud-trust {
   position: relative;
-  padding: var(--section-padding) 1.5rem;
+  padding: var(--section-padding) var(--space-3);
   background: var(--color-bg);
 }
 
@@ -14,7 +14,7 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-accent);
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--space-2-5);
 }
 
 .cloud-trust__headline-text {
@@ -56,7 +56,7 @@
    --------------------------------------------------------------------- */
 
 .cloud-trust__pipeline {
-  margin-top: 4rem;
+  margin-top: var(--space-8);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -67,7 +67,7 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-text-secondary);
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-3);
   opacity: 0;
   transition: opacity 0.6s ease;
 }
@@ -82,8 +82,8 @@
   max-width: 480px;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  padding-top: 0.5rem;
+  gap: var(--space-3);
+  padding-top: var(--space-1);
 }
 
 .cloud-trust__track-line {
@@ -134,7 +134,7 @@
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 1.1rem;
+  gap: var(--space-2);
   padding-left: 1.75rem;
   opacity: 0;
   transform: translateY(10px);
@@ -172,7 +172,7 @@
 .cloud-trust__layer-box {
   flex: 1;
   min-width: 0;
-  padding: 1.1rem 1.35rem;
+  padding: var(--space-2) var(--space-2-5);
   border: 1px solid var(--color-border);
   border-radius: 4px;
   background: rgba(13, 17, 16, 0.6);
@@ -186,8 +186,8 @@
 .cloud-trust__layer-heading {
   display: flex;
   align-items: baseline;
-  gap: 0.6rem;
-  margin-bottom: 0.4rem;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
 }
 
 .cloud-trust__layer-index {
@@ -209,13 +209,13 @@
 
 .cloud-trust__layer-tag {
   display: inline-block;
-  margin-top: 0.7rem;
+  margin-top: var(--space-1-5);
   font-size: 0.65rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-text-secondary);
   border-top: 1px solid var(--color-border);
-  padding-top: 0.5rem;
+  padding-top: var(--space-1);
   width: 100%;
 }
 
@@ -227,8 +227,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  row-gap: 0.4rem;
+  gap: var(--space-1);
+  row-gap: var(--space-1);
   opacity: 0;
   transition: opacity 0.7s ease;
   transition-delay: 0.9s;
@@ -241,7 +241,7 @@
 .cloud-trust__micro-step {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--space-1);
   font-family: var(--font-display);
   font-size: 0.72rem;
   letter-spacing: 0.06em;
@@ -274,7 +274,7 @@
   }
 
   .cloud-trust__layer-box {
-    padding: 1rem 1.15rem;
+    padding: var(--space-2) var(--space-2-5);
   }
 }
 
@@ -289,7 +289,7 @@
   }
 
   .cloud-trust__layer {
-    padding-left: 1.4rem;
+    padding-left: var(--space-3);
   }
 
   .cloud-trust__layer-body {

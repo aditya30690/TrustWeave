@@ -15,8 +15,8 @@
 /* ------------------------------------------------------------ server status */
 
 .voice__status {
-  margin: 0 0 1rem;
-  padding: 0.6rem 0.9rem;
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border-radius: 0.8rem;
   border-left: 3px solid var(--v-line-strong);
   background: var(--v-inset);
@@ -57,8 +57,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.8rem 1rem;
-  padding: 0.9rem 1rem;
+  gap: var(--space-1-5) var(--space-2);
+  padding: var(--space-2) var(--space-2);
   border: 1px dashed var(--v-line-strong);
   border-radius: 1rem;
   background: var(--v-inset);
@@ -68,8 +68,8 @@
 .voice__browse {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.65rem 1.15rem;
+  gap: var(--space-1);
+  padding: var(--space-1-5) var(--space-2-5);
   border: 1px solid var(--v-accent-line);
   border-radius: 999px;
   background: var(--v-teal-soft);
@@ -84,12 +84,12 @@
 .voice__file-name { min-width: 0; overflow-wrap: anywhere; color: var(--v-muted); font-size: 0.92rem; }
 .voice__file-name strong { color: var(--v-ink); }
 
-.voice__busy { margin: 0.8rem 0 0; color: var(--v-muted); font-size: 0.9rem; }
+.voice__busy { margin: var(--space-1-5) 0 0; color: var(--v-muted); font-size: 0.9rem; }
 
 /* ------------------------------------------------------------ result */
 
 .voice__verdict {
-  padding: 1.1rem 1.25rem;
+  padding: var(--space-2) var(--space-2-5);
   border: 1px solid var(--v-line);
   border-left-width: 4px;
   border-radius: 1rem;
@@ -101,15 +101,15 @@
 .voice__verdict--warn .voice__prediction { color: var(--v-warn); }
 
 .voice__kicker { margin: 0; color: var(--v-muted); font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; }
-.voice__prediction { margin: 0.15rem 0 0.4rem; font-family: var(--v-display); font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
-.voice__sentence { margin: 0 0 0.4rem; font-weight: 600; }
+.voice__prediction { margin: 0.15rem 0 var(--space-1); font-family: var(--v-display); font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+.voice__sentence { margin: 0 0 var(--space-1); font-weight: 600; }
 .voice__message { margin: 0; color: var(--v-muted); font-size: 0.92rem; }
 
-.voice__scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; margin-top: 1rem; }
+.voice__scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-2); }
 .voice__score {
   display: grid;
   gap: 0.15rem;
-  padding: 0.9rem 1rem;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--v-line);
   border-radius: 1rem;
   background: var(--v-inset);
@@ -117,19 +117,19 @@
 .voice__score-label { color: var(--v-muted); font-size: 0.85rem; }
 .voice__score-value { font-family: var(--v-display); font-size: 1.6rem; color: var(--v-ink); }
 .voice__score-sub { color: var(--v-muted); font-size: 0.85rem; }
-.voice__bar { height: 0.45rem; margin-top: 0.4rem; border-radius: 999px; background: var(--v-line); overflow: hidden; }
+.voice__bar { height: 0.45rem; margin-top: var(--space-1); border-radius: 999px; background: var(--v-line); overflow: hidden; }
 .voice__bar span { display: block; height: 100%; background: var(--v-ok); }
 .voice__bar--spoof span { background: var(--v-warn); }
-.voice__scorenote { margin: 0.6rem 0 0; color: var(--v-muted); font-size: 0.85rem; }
+.voice__scorenote { margin: var(--space-1) 0 0; color: var(--v-muted); font-size: 0.85rem; }
 
-.voice__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.7rem 1.2rem; margin: 1.1rem 0 0; }
+.voice__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-1-5) var(--space-2-5); margin: var(--space-2) 0 0; }
 .voice__facts div { min-width: 0; }
 .voice__facts dt { color: var(--v-muted); font-size: 0.8rem; }
 .voice__facts dd { margin: 0.1rem 0 0; overflow-wrap: anywhere; color: var(--v-ink); font-size: 0.92rem; }
 
-.voice__limits-title { margin: 1.1rem 0 0.3rem; font-weight: 600; color: var(--v-ink); }
-.voice__limits { margin: 0; padding-left: 1.1rem; color: var(--v-muted); font-size: 0.88rem; }
-.voice__limits li + li { margin-top: 0.25rem; }
+.voice__limits-title { margin: var(--space-2) 0 var(--space-0-5); font-weight: 600; color: var(--v-ink); }
+.voice__limits { margin: 0; padding-left: var(--space-2); color: var(--v-muted); font-size: 0.88rem; }
+.voice__limits li + li { margin-top: var(--space-0-5); }
 
 @media (max-width: 560px) {
   .voice__scores { grid-template-columns: 1fr; }

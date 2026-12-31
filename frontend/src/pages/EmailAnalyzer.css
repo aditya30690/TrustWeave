@@ -3,14 +3,14 @@
 .email__form {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  margin-top: 1.5rem;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
 }
 
 .email__textarea {
   width: 100%;
   min-height: 7rem;
-  padding: 0.8rem 0.95rem;
+  padding: var(--space-1-5) var(--space-2);
   border: 1px solid var(--v-line-strong);
   border-radius: 0.9rem;
   background: var(--v-inset);
@@ -39,19 +39,19 @@
 
 .email__count {
   text-align: right;
-  margin-bottom: 0.6rem;
+  margin-bottom: var(--space-1);
 }
 
 .email__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.7rem;
-  margin-top: 0.8rem;
+  gap: var(--space-1-5);
+  margin-top: var(--space-1-5);
 }
 
 .email__error {
-  margin-top: 1rem;
-  padding: 0.8rem 1rem;
+  margin-top: var(--space-2);
+  padding: var(--space-1-5) var(--space-2);
   border: 1px solid var(--v-risk);
   border-radius: 0.9rem;
   background: var(--v-risk-bg);
@@ -60,8 +60,8 @@
 }
 
 .email__result {
-  margin-top: 1.5rem;
-  margin-bottom: 3rem;
+  margin-top: var(--space-3);
+  margin-bottom: var(--space-6);
 }
 
 .email__level {
@@ -69,8 +69,8 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.5rem 1rem;
-  padding: 0.9rem 1.1rem;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-2);
   border-radius: 1rem;
   border: 1px solid transparent;
 }
@@ -90,16 +90,16 @@
 }
 
 .email__summary {
-  margin-top: 1rem;
+  margin-top: var(--space-2);
   font-size: 0.98rem;
 }
 
 .email__method {
-  margin-top: 0.5rem;
+  margin-top: var(--space-1);
 }
 
 .email__h {
-  margin: 1.6rem 0 0.7rem;
+  margin: var(--space-3) 0 var(--space-1-5);
   font-family: var(--v-display);
   font-size: 1.05rem;
   font-weight: 500;
@@ -119,11 +119,11 @@
 
 .email__evlist {
   display: grid;
-  gap: 0.7rem;
+  gap: var(--space-1-5);
 }
 
 .email__ev {
-  padding: 0.8rem 1rem;
+  padding: var(--space-1-5) var(--space-2);
   border: 1px solid var(--v-line);
   border-left-width: 4px;
   border-radius: 0.8rem;
@@ -137,7 +137,7 @@
 .email__ev-head {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--space-1);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -149,7 +149,7 @@
 .email__pts { margin-left: auto; }
 
 .email__ev-title {
-  margin-top: 0.3rem;
+  margin-top: var(--space-0-5);
   font-weight: 600;
 }
 
@@ -161,12 +161,12 @@
 .email__examples {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-top: 0.5rem;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
 }
 
 .email code {
-  padding: 0.1rem 0.4rem;
+  padding: 0.1rem var(--space-1);
   border-radius: 0.4rem;
   background: var(--v-hash-bg);
   color: var(--v-ink);
@@ -177,7 +177,7 @@
 
 .email__links {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-1);
 }
 
 .email__links li {
@@ -193,13 +193,13 @@
 
 .email__headers {
   display: grid;
-  gap: 0.4rem;
+  gap: var(--space-1);
 }
 
 .email__hrow {
   display: grid;
   grid-template-columns: minmax(7rem, 11rem) 1fr;
-  gap: 0.6rem;
+  gap: var(--space-1);
   font-size: 0.88rem;
 }
 
@@ -209,7 +209,7 @@
 
 .email__limits {
   display: grid;
-  gap: 0.4rem;
+  gap: var(--space-1);
   color: var(--v-muted);
   font-size: 0.86rem;
 }

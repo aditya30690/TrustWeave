@@ -17,7 +17,7 @@
   min-height: 100vh;
   min-height: 100svh;
   overflow-x: clip;
-  padding: 1.3rem clamp(1.25rem, 4vw, 3.5rem) 3rem;
+  padding: var(--space-2-5) clamp(var(--space-2-5), 4vw, 3.5rem) var(--space-6);
   background: #020406;
   color: var(--rg-text);
   font-family: 'Inter', system-ui, sans-serif;
@@ -81,14 +81,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: clamp(1rem, 3vh, 2rem);
+  gap: var(--space-2);
+  margin-bottom: clamp(var(--space-2), 3vh, var(--space-4));
 }
 
 .rg__brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--space-1);
   color: var(--rg-text);
   font-family: var(--rg-display);
   font-size: 0.95rem;
@@ -137,7 +137,7 @@
 @media (min-width: 960px) {
   .rg__layout {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    column-gap: clamp(2rem, 6vw, 5rem);
+    column-gap: clamp(var(--space-4), 6vw, var(--space-10));
     align-items: start;
   }
 
@@ -157,7 +157,7 @@
 
 /* ========== Title / intro ========== */
 .rg__title {
-  margin: 0 0 1.1rem;
+  margin: 0 0 var(--space-2);
   font-family: var(--rg-display);
   font-size: clamp(2.3rem, 6vw, 4.5rem);
   font-weight: 500;
@@ -412,7 +412,7 @@
 /* construction readout */
 .rg__readout {
   width: min(100%, 19rem);
-  margin: 0.25rem auto 0;
+  margin: var(--space-0-5) auto 0;
   padding: 0;
   list-style: none;
   font-family: var(--rg-mono);
@@ -424,8 +424,8 @@
 .rg__readout li {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.45rem 0;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
   border-top: 1px solid var(--rg-line);
   color: var(--rg-faint);
   transition: color 0.6s ease;
@@ -446,7 +446,7 @@
 
 .rg__steps {
   display: flex;
-  margin: 0 0 2rem;
+  margin: 0 0 var(--space-4);
   padding: 0;
   list-style: none;
 }
@@ -454,7 +454,7 @@
 .rg__step {
   position: relative;
   flex: 1;
-  padding-top: 1.6rem;
+  padding-top: var(--space-3);
   color: var(--rg-faint);
   font-family: var(--rg-mono);
   font-size: 0.64rem;
@@ -566,9 +566,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 1.15rem;
-  padding-left: 2.3rem;
-  margin-bottom: 2rem;
+  gap: var(--space-2-5);
+  padding-left: 2.25rem;
+  margin-bottom: var(--space-4);
 }
 
 .rg__group-title {
@@ -629,8 +629,8 @@
 .rg__label {
   display: flex;
   align-items: baseline;
-  gap: 0.6rem;
-  margin-bottom: 0.45rem;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
   color: var(--rg-muted);
   font-size: 0.74rem;
   letter-spacing: 0.16em;
@@ -646,8 +646,8 @@
 .rg__control {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0 0.9rem;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
   border: 1px solid var(--rg-line);
   border-radius: 0.6rem;
   background: rgba(255, 255, 255, 0.03);
@@ -663,7 +663,7 @@
 .rg__control input {
   flex: 1;
   min-width: 0;
-  padding: 0.85rem 0;
+  padding: var(--space-1-5) 0;
   border: 0;
   background: transparent;
   color: var(--rg-text);
@@ -690,7 +690,7 @@
 }
 
 .rg__toggle {
-  padding: 0.25rem 0;
+  padding: var(--space-0-5) 0;
   border: 0;
   background: none;
   color: var(--rg-faint);
@@ -709,7 +709,7 @@
 }
 
 .rg__msg {
-  margin: 0.45rem 0 0;
+  margin: var(--space-1) 0 0;
   color: #ff9d94;
   font-size: 0.8rem;
 }
@@ -717,8 +717,8 @@
 .rg__hint {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  margin-top: 0.5rem;
+  gap: var(--space-1-5);
+  margin-top: var(--space-1);
   color: var(--rg-faint);
   font-size: 0.76rem;
 }
@@ -749,8 +749,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1.1rem;
-  padding-left: 2.3rem;
+  gap: var(--space-2);
+  padding-left: 2.25rem;
 }
 
 .rg__btnwrap {
@@ -767,9 +767,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
+  gap: var(--space-1-5);
   min-width: min(17rem, 100%);
-  padding: 1.05rem 2.1rem;
+  padding: var(--space-2) var(--space-4);
   border: 0;
   border-radius: 0.9rem;
   background: linear-gradient(135deg, #0f857a 0%, #0c6f8f 55%, #3149b0 100%);
@@ -859,14 +859,14 @@
 }
 
 .rg__title--done {
-  margin-bottom: 1.4rem;
+  margin-bottom: var(--space-3);
 }
 
 .rg__ready {
   display: inline-flex;
   align-items: center;
-  gap: 0.7rem;
-  margin: 0 0 2rem;
+  gap: var(--space-1-5);
+  margin: 0 0 var(--space-4);
   color: var(--rg-accent);
   font-family: var(--rg-mono);
   font-size: 0.78rem;
@@ -888,7 +888,7 @@
 }
 
 .rg__note {
-  margin: 1.5rem 0 0;
+  margin: var(--space-3) 0 0;
   max-width: 26rem;
   color: var(--rg-faint);
   font-size: 0.78rem;
@@ -968,7 +968,7 @@
 /* ========== Responsive ========== */
 @media (max-width: 640px) {
   .rg {
-    padding: 1.1rem 1.25rem 2.5rem;
+    padding: var(--space-2) var(--space-2-5) var(--space-5);
   }
 
   .rg__tag {
@@ -983,7 +983,7 @@
 
   .rg__group,
   .rg__actions {
-    padding-left: 1.9rem;
+    padding-left: var(--space-4);
   }
 
   .rg__node {
@@ -1021,8 +1021,8 @@
 }
 /* Inline error for a failed registration request (server unreachable, database unavailable, e-mail already used). */
 .rg__form-error {
-  margin: 0.25rem 0 0.9rem;
-  padding: 0.7rem 0.9rem;
+  margin: var(--space-0-5) 0 var(--space-2);
+  padding: var(--space-1-5) var(--space-2);
   border: 1px solid rgba(255, 120, 110, 0.45);
   border-radius: 10px;
   background: rgba(255, 90, 80, 0.12);
