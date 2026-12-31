@@ -27,7 +27,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "https://eastern-casio-interactive-qualified.trycloudflare.com/api/$1",
+      "dest": "https://plastics-shared-rico-connector.trycloudflare.com/api/$1",
       "transforms": [
         {
           "type": "request.headers",
@@ -40,7 +40,7 @@
     },
     {
       "src": "/health(/.*)?",
-      "dest": "https://eastern-casio-interactive-qualified.trycloudflare.com/health$1",
+      "dest": "https://plastics-shared-rico-connector.trycloudflare.com/health$1",
       "transforms": [
         {
           "type": "request.headers",
