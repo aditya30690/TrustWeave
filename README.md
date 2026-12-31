@@ -380,7 +380,7 @@ Automated checks on 2026-12-30 (Windows 11, Python 3.13, Node 23). Full details:
 | Check | Command | Result |
 |---|---|---|
 | Backend unit and API tests | `cd backend && pytest tests -q` | **733 passed** |
-| Frontend tests | `cd frontend && npm test` | **77 passed** |
+| Frontend tests | `cd frontend && npm test` | **81 passed** |
 | Linting | `cd frontend && npx eslint .` | **0 problems** |
 | Production build + deployment guard | `cd frontend && npm run build` | **succeeded** |
 
