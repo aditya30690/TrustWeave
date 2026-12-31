@@ -661,3 +661,40 @@ export function thresholdRuleText(threshold, positive = 'AI') {
   const value = threshold > 0.999 && threshold < 1 ? `1 − ${(1 - threshold).toExponential(1)}` : String(Number(threshold.toFixed(3)));
   return `${positive} if score ≥ ${value}`;
 }
+
+// ---------- R.E error analysis (app/research/error_analysis.py) ----------
+export const ERROR_KIND_LABELS = { false_positive: 'False positive (real called AI)', false_negative: 'Missed AI image' };
+const CASE_FACTS = ['format', 'resolution', 'jpeg_quality', 'exif', 'architecture', 'generator', 'real_source'];
+
+// "PNG · >=512 px · camera metadata: no · GAN · GALIP": the facts of one misclassified image, in a fixed order.
+export function errorCaseFacts(c = {}) {
+  return CASE_FACTS.filter((k) => c[k] != null && c[k] !== '' && !(k === 'jpeg_quality' && c[k] === 'not JPEG'))
+    .map((k) => (k === 'exif' ? `camera metadata: ${c[k]}` : k === 'jpeg_quality' ? `JPEG quality ${c[k]}` : c[k]))
+    .join(' · ');
+}
+
+// One row per (property, class) breakdown: "PNG 6/25 (24%) · JPEG 1/5 (20%)", highest error rate first.
+export function errorBreakdownRows(method) {
+  const rows = [];
+  Object.entries(method?.breakdown || {}).forEach(([key, b]) => {
+    Object.entries(b.classes || {}).forEach(([label, groups]) => {
+      const sorted = [...groups].sort((x, y) => y.error_rate - x.error_rate || y.images - x.images);
+      rows.push({
+        key: `${key}:${label}`, property: b.title, cls: label === 'ai' ? 'AI images (miss rate)' : 'Real images (false-positive rate)',
+        text: sorted.map((g) => `${g.value} ${g.errors}/${g.images} (${Math.round(g.error_rate * 100)}%)`).join(' · '),
+      });
+    });
+  });
+  return rows;
+}
+
+// Within-class Fisher tests, smallest raw p-value first; `holdsAfterHolm` is p_holm < alpha.
+export function errorTestRows(method, alpha = 0.05) {
+  return [...(method?.within_class_tests || [])]
+    .sort((x, y) => x.p_value - y.p_value)
+    .map((t) => ({
+      key: `${t.property}:${t.class}`, property: t.property.replace('_', ' + '), cls: t.class,
+      comparison: `${t.a} ${t.a_errors} vs ${t.b} ${t.b_errors}`,
+      p: pText(t.p_value), pHolm: pText(t.p_value_holm), holdsAfterHolm: t.p_value_holm < alpha,
+    }));
+}

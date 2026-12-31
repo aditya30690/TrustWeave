@@ -15,7 +15,7 @@ from starlette.concurrency import run_in_threadpool
 from app.api.auth import current_user
 from app.models.user import User
 from app.api.ai_image_analysis import InvalidImage, load_rgb_image
-from app.research import avsync, dataset_audit, evaluate, explain, jobs, model_cards, regions, statistical
+from app.research import avsync, dataset_audit, error_analysis, evaluate, explain, jobs, model_cards, regions, statistical
 from app.services.video_frame_extractor import VideoError, inspect_video
 from app.services.model_memory import available_commit_gb
 
@@ -104,6 +104,30 @@ async def get_dataset_audit(audit_id: str, user: User = Depends(current_user)):
     data = _load(dataset_audit.AUDITS_DIR / f"{audit_id}.json")
     if not data or data.get("kind") != "dataset_audit":
         raise HTTPException(status_code=404, detail="Dataset audit not found.")
+    return data
+
+
+@router.get("/error-analyses")
+async def list_error_analyses(user: User = Depends(current_user)):
+    """R.E error analyses (app/research/error_analysis.py), newest first. Read-only: produced offline by the CLI."""
+    folder = error_analysis.ANALYSES_DIR
+    items = []
+    if folder.is_dir():
+        for path in sorted(folder.glob("*.json"), reverse=True):
+            data = _load(path)
+            if data and data.get("kind") == "error_analysis":
+                items.append({"id": data["id"], "created_at": data.get("created_at"), "experiment": data.get("experiment"),
+                              "errors": {m: v.get("errors") for m, v in (data.get("methods") or {}).items()}})
+    return {"analyses": items}
+
+
+@router.get("/error-analyses/{analysis_id}")
+async def get_error_analysis(analysis_id: str, user: User = Depends(current_user)):
+    if not evaluate.RESULT_ID.match(analysis_id):
+        raise HTTPException(status_code=404, detail="Error analysis not found.")
+    data = _load(error_analysis.ANALYSES_DIR / f"{analysis_id}.json")
+    if not data or data.get("kind") != "error_analysis":
+        raise HTTPException(status_code=404, detail="Error analysis not found.")
     return data
 
 

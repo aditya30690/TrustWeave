@@ -8,6 +8,7 @@ import {
   ciText, mcnemarRows, pText, reliabilityBins, rocSeries, statisticsCsv, statisticsRows,
   auditAttributeRows, breakdownText, duplicateMembersText,
   OPERATING_POINTS, operatingPoint, operatingPointRows, thresholdRuleText,
+  errorBreakdownRows, errorCaseFacts, errorTestRows,
 } from '../src/api/researchFormat.js';
 
 const cm = { tp: 2, fp: 1, tn: 1, fn: 1 };
@@ -373,4 +374,29 @@ test('operating points: the 0.95 row is Detectra-only, one-class or score-less m
   assert.equal(thresholdRuleText(0.61538), 'AI if score ≥ 0.615');
   assert.equal(thresholdRuleText(0.99959, 'spoof'), 'spoof if score ≥ 1 − 4.1e-4');
   assert.equal(thresholdRuleText(null), 'flags nothing (above every score)');
+});
+
+// R.E error analysis, shaped like app/research/error_analysis.py output (invented values).
+test('error analysis: case facts, within-class breakdowns and Fisher/Holm rows', () => {
+  assert.equal(errorCaseFacts({ file: 'a.png', format: 'PNG', resolution: '<512 px', jpeg_quality: 'not JPEG', exif: 'no', architecture: 'GAN', generator: 'GALIP', score: 0.08 }),
+    'PNG · <512 px · camera metadata: no · GAN · GALIP');
+  assert.equal(errorCaseFacts({ format: 'JPEG', jpeg_quality: '70-84', real_source: 'LAION' }), 'JPEG · JPEG quality 70-84 · LAION');
+  assert.equal(errorCaseFacts(), '');
+  const method = {
+    breakdown: { format: { title: 'File format', classes: {
+      real: [{ value: 'JPEG', images: 19, errors: 1, error_rate: 0.053 }, { value: 'TIFF', images: 10, errors: 5, error_rate: 0.5 }],
+    } } },
+    within_class_tests: [
+      { property: 'format_resolution', class: 'real', a: 'JPEG <512 px', b: 'TIFF >=512 px', a_errors: '1/18', b_errors: '5/10', p_value: 0.0126, p_value_holm: 0.1134 },
+      { property: 'format', class: 'real', a: 'JPEG', b: 'TIFF', a_errors: '1/19', b_errors: '5/10', p_value: 0.0004, p_value_holm: 0.004 },
+    ],
+  };
+  assert.deepEqual(errorBreakdownRows(method), [{ key: 'format:real', property: 'File format', cls: 'Real images (false-positive rate)', text: 'TIFF 5/10 (50%) · JPEG 1/19 (5%)' }]);
+  const tests = errorTestRows(method);
+  assert.deepEqual(tests.map((t) => [t.property, t.comparison, t.p, t.pHolm, t.holdsAfterHolm]), [
+    ['format', 'JPEG 1/19 vs TIFF 5/10', '< 0.001', '0.004', true],
+    ['format + resolution', 'JPEG <512 px 1/18 vs TIFF >=512 px 5/10', '0.013', '0.113', false],
+  ]);
+  assert.deepEqual(errorBreakdownRows(undefined), []);
+  assert.deepEqual(errorTestRows({}), []);
 });

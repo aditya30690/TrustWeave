@@ -15,6 +15,7 @@ import AvSyncPanel from './ResearchAvSync.jsx';
 import ValidationStudies from './ResearchValidation.jsx';
 import ModelCards from './ResearchModelCards.jsx';
 import DatasetAudits from './ResearchDatasetAudit.jsx';
+import ErrorAnalyses from './ResearchErrorAnalysis.jsx';
 import './Security.css';
 import './ResearchLab.css';
 
@@ -451,6 +452,8 @@ export default function ResearchLab() {
         {state.status === 'ready' && authStatus !== 'anonymous' && <ModelCards />}
 
         {state.status === 'ready' && authStatus !== 'anonymous' && <DatasetAudits />}
+
+        {state.status === 'ready' && authStatus !== 'anonymous' && <ErrorAnalyses />}
 
         {state.status === 'ready' && authStatus !== 'anonymous' && (
           <>
