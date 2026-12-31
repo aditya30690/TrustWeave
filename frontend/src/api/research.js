@@ -17,6 +17,8 @@ export const listExperiments = () => get('/api/research/experiments');
 export const getExperiment = (id) => get(`/api/research/experiments/${encodeURIComponent(id)}`);
 export const listValidations = () => get('/api/research/validations');
 export const getModelCards = () => get('/api/research/model-cards');
+export const listDatasetAudits = () => get('/api/research/dataset-audits');
+export const getDatasetAudit = (id) => get(`/api/research/dataset-audits/${encodeURIComponent(id)}`);
 
 // Phases 5-6: explanations and region scans run only when asked for, as a short background job on the server.
 async function startJob(path, fields) {

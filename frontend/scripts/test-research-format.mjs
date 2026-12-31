@@ -6,6 +6,7 @@ import {
   CHART_METRICS, METHOD_COLORS, METHOD_LABELS, boxPosition, disagreementText, rankedPatches, regionFindings, scoreText, experimentCsv, explanationText, heatmapPeaks, metricRows, robustnessCsv, robustnessRows, stabilitySummary,
   avInsufficient, avMeasured, avRangeText, avSeries, clock, datasetText, validationCsv, validationSummary,
   ciText, mcnemarRows, pText, reliabilityBins, rocSeries, statisticsCsv, statisticsRows,
+  auditAttributeRows, breakdownText, duplicateMembersText,
 } from '../src/api/researchFormat.js';
 
 const cm = { tp: 2, fp: 1, tn: 1, fn: 1 };
@@ -295,4 +296,21 @@ test('PR curve is derived exactly from ROC points and bin counts, and reproduces
   assert.deepEqual(prSeries(oneClass), []);
   assert.deepEqual(notEvaluated({ incomplete: { not_run: ['smaug', 'univfd'] } }).length, 2);
   assert.deepEqual(notEvaluated({}), []);
+});
+
+test('dataset audit rows: strongest association first, flagged by their shortcut warning', () => {
+  const audit = {
+    attributes: {
+      mode: { title: 'Colour mode', accuracy: 0.5, majority_class_rate: 0.5, lift: 0, cramers_v: 0, per_class: { ai: { RGB: 30 }, real: { RGB: 30 } } },
+      format: { title: 'File format', accuracy: 0.9, majority_class_rate: 0.5, lift: 0.4, cramers_v: 0.82, per_class: { ai: { PNG: 25, JPEG: 5 }, real: { JPEG: 19, TIFF: 10, PNG: 1 } } },
+    },
+    warnings: [{ severity: 'high', code: 'shortcut_format', message: '…' }, { severity: 'info', code: 'no_splits', message: '…' }],
+  };
+  const rows = auditAttributeRows(audit);
+  assert.deepEqual(rows.map((r) => [r.key, r.flag]), [['format', 'high'], ['mode', null]]);
+  assert.equal(rows[0].breakdown, 'ai: PNG 25, JPEG 5 · real: JPEG 19, TIFF 10, PNG 1');
+  assert.deepEqual(auditAttributeRows(undefined), []);
+  assert.equal(breakdownText({}), '');
+  assert.equal(duplicateMembersText([{ path: 'ai/1.png', label: 'ai', split: 'train' }, { path: 'real/2.jpg', label: 'real', split: null }]),
+    'ai/1.png (ai, train) ↔ real/2.jpg (real)');
 });

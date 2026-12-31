@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
@@ -14,7 +15,7 @@ from starlette.concurrency import run_in_threadpool
 from app.api.auth import current_user
 from app.models.user import User
 from app.api.ai_image_analysis import InvalidImage, load_rgb_image
-from app.research import avsync, evaluate, explain, jobs, model_cards, regions, statistical
+from app.research import avsync, dataset_audit, evaluate, explain, jobs, model_cards, regions, statistical
 from app.services.video_frame_extractor import VideoError, inspect_video
 from app.services.model_memory import available_commit_gb
 
@@ -77,6 +78,32 @@ def _with_statistics(data: dict, path: Path) -> dict:
         _STATS_CACHE[key] = statistical.statistics_for_result(data)
     data["statistics"] = _STATS_CACHE[key]
     data["statistics_origin"] = "computed on request from the samples recorded in the result file (file unchanged)"
+    return data
+
+
+@router.get("/dataset-audits")
+async def list_dataset_audits(user: User = Depends(current_user)):
+    """Dataset Quality & Bias Monitor reports (app/research/dataset_audit.py), newest first. Read-only: audits are
+    produced offline by the CLI; this only reads the saved JSON files."""
+    folder = dataset_audit.AUDITS_DIR
+    items = []
+    if folder.is_dir():
+        for path in sorted(folder.glob("*.json"), reverse=True):
+            data = _load(path)
+            if data and data.get("kind") == "dataset_audit":
+                items.append({"id": data["id"], "name": data.get("name"), "created_at": data.get("created_at"),
+                              "dataset": {k: data.get("dataset", {}).get(k) for k in ("name", "audited", "rows")},
+                              "warnings": Counter(w.get("severity") for w in data.get("warnings", []))})
+    return {"audits": items}
+
+
+@router.get("/dataset-audits/{audit_id}")
+async def get_dataset_audit(audit_id: str, user: User = Depends(current_user)):
+    if not evaluate.RESULT_ID.match(audit_id):
+        raise HTTPException(status_code=404, detail="Dataset audit not found.")
+    data = _load(dataset_audit.AUDITS_DIR / f"{audit_id}.json")
+    if not data or data.get("kind") != "dataset_audit":
+        raise HTTPException(status_code=404, detail="Dataset audit not found.")
     return data
 
 

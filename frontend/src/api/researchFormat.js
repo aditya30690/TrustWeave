@@ -561,3 +561,30 @@ export function notEvaluated(experiment) {
   const missing = experiment.incomplete?.not_run || [];
   return missing.map((key) => METHOD_LABELS[key] || key);
 }
+
+// ---- Dataset Quality & Bias Monitor (app/research/dataset_audit.py) ------------------------------------------------
+export const SEVERITY_LABELS = { high: 'High', medium: 'Medium', info: 'Note' };
+
+// "ai: PNG 25, JPEG 5 · real: JPEG 19, TIFF 10"
+export function breakdownText(perClass = {}) {
+  return Object.entries(perClass)
+    .map(([label, values]) => `${label}: ${Object.entries(values).map(([v, n]) => `${v} ${n}`).join(', ')}`)
+    .join(' · ');
+}
+
+// One row per audited property, strongest shortcut first. `flag` is the severity of its warning, if any.
+export function auditAttributeRows(audit) {
+  const flagged = Object.fromEntries((audit?.warnings || [])
+    .filter((w) => w.code?.startsWith('shortcut_')).map((w) => [w.code.slice('shortcut_'.length), w.severity]));
+  return Object.entries(audit?.attributes || {})
+    .map(([key, a]) => ({
+      key, title: a.title, accuracy: a.accuracy, majority: a.majority_class_rate, lift: a.lift, v: a.cramers_v,
+      breakdown: breakdownText(a.per_class), flag: flagged[key] || null,
+    }))
+    .sort((x, y) => (y.v ?? 0) - (x.v ?? 0));
+}
+
+// "ai/1.png (ai, train) ↔ real/near.jpg (real, test)"
+export function duplicateMembersText(members = []) {
+  return members.map((m) => `${m.path} (${[m.label, m.split].filter(Boolean).join(', ')})`).join(' ↔ ');
+}
