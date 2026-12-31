@@ -25,7 +25,7 @@ from app.services.image_analyzer import (
     summarize_comparison_for_history,
     summarize_for_history,
 )
-from app.api.analysis_limits import light_rate_limit
+from app.api.analysis_limits import model_rate_limit
 
 router = APIRouter(prefix="/api/image", tags=["image-analysis"])
 
@@ -142,7 +142,7 @@ async def _save_report(
     }
 
 
-@router.post("/analyze", dependencies=[light_rate_limit])
+@router.post("/analyze", dependencies=[model_rate_limit])  # runs Detectra and Smaug
 async def analyze_image(
     request: Request,
     file: Annotated[UploadFile, File()],
@@ -200,7 +200,7 @@ async def analyze_image(
         await file.close()
 
 
-@router.post("/compare", dependencies=[light_rate_limit])
+@router.post("/compare", dependencies=[model_rate_limit])  # runs all three detectors
 async def compare_images(
     request: Request,
     file_a: Annotated[UploadFile, File()],

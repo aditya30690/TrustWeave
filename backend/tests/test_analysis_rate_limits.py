@@ -7,9 +7,9 @@ from fastapi.testclient import TestClient
 from app.api import (ai_image_analysis, ai_video_analysis, analysis_limits, email_analysis, image_analysis,
                      payment_analysis, risk_assessment, voice_analysis)
 
-MODEL_ROUTES = {"/api/ai-image/analyze", "/api/ai-video/analyze", "/api/voice/analyze"}
-LIGHT_ROUTES = {"/api/image/analyze", "/api/image/compare", "/api/payment/analyze", "/api/email/analyze",
-                "/api/risk/assess"}
+MODEL_ROUTES = {"/api/ai-image/analyze", "/api/ai-video/analyze", "/api/voice/analyze",
+                "/api/image/analyze", "/api/image/compare"}  # the image endpoints also run the detectors
+LIGHT_ROUTES = {"/api/payment/analyze", "/api/email/analyze", "/api/risk/assess"}
 
 
 def _budget(route):

@@ -4,8 +4,9 @@ The analysis endpoints are open to visitors who are not logged in. Without a lim
 detectors loaded and busy (the memory guard prevents a crash, but everyone else then gets "unavailable"). Two
 budgets, counted per client IP over 10 minutes with the same in-memory limiter as sign-in (reset on restart):
 
-  * model endpoints (AI image, AI video, voice), which load neural networks: 20 requests;
-  * light endpoints (image metadata and comparison, payment screenshot OCR, email and risk checks): 60 requests.
+  * model endpoints, which load neural networks: AI image, AI video, voice, and the image metadata and comparison
+    endpoints (they also run Detectra and Smaug / all three detectors): 20 requests;
+  * light endpoints (payment screenshot OCR, email and risk checks): 60 requests.
 
 A refused request gets 429 with Retry-After. The client IP comes from _client_ip, which trusts X-Forwarded-For only
 for requests that passed the Vercel origin gate, so a visitor cannot reset their count by faking the header.
