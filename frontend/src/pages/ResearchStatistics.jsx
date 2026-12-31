@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { METHOD_COLORS, METHOD_LABELS, mcnemarRows, notEvaluated, prSeries, reliabilityBins, rocSeries, statisticsRows } from '../api/research.js';
+import {
+  METHOD_COLORS, METHOD_LABELS, mcnemarRows, notEvaluated, operatingPointRows, prSeries, reliabilityBins, rocSeries, statisticsRows,
+  thresholdRuleText,
+} from '../api/research.js';
 
 // P8.3 statistics for one experiment: ranking (ROC-AUC, PR-AUC), calibration (Brier, ECE, reliability diagram),
 // 95 % bootstrap intervals and paired McNemar tests. Everything shown comes from the experiment's "statistics"
@@ -147,6 +150,51 @@ function ReliabilityChart({ experiment, methods }) {
   );
 }
 
+const percent = (x) => `${(x * 100).toFixed(1)} %`;
+
+// Accuracy and false-positive rate under fixed thresholds and false-positive budgets, read from the stored ROC points.
+export function OperatingPoints({ experiment }) {
+  const rows = operatingPointRows(experiment);
+  if (!rows.length) return null;
+  const voice = experiment.modality === 'voice';
+  const positive = voice ? 'spoof' : 'AI';
+  const negative = voice ? 'bona fide' : 'real';
+  const fixed = [...new Set(rows.flatMap((r) => r.points.filter((p) => p.kind === 'threshold').map((p) => p.value.toFixed(2))))];
+  const coarse = rows.some((r) => r.points.some((p) => p.belowResolution));
+  return (
+    <>
+      <h3 className="rl-subhead">Operating points: accuracy and false positives under different thresholds</h3>
+      <div className="rl-table-wrap">
+        <table className="rl-table">
+          <caption>Read from the stored ROC points; TPR = share of {positive} samples flagged, FPR = share of {negative} samples wrongly flagged</caption>
+          <thead>
+            <tr><th scope="col">Method</th><th scope="col">Operating point</th><th scope="col">Decision rule</th><th scope="col">Accuracy</th><th scope="col">TPR</th><th scope="col">FPR</th></tr>
+          </thead>
+          <tbody>
+            {rows.flatMap((r) => r.points.map((p, i) => (
+              <tr key={`${r.key}-${p.key}`}>
+                {i === 0 && <th scope="row" rowSpan={r.points.length}>{r.label}</th>}
+                <td>{p.label}<span className="rl-ci">{p.note}</span></td>
+                <td className="sc-small">{thresholdRuleText(p.threshold, positive)}</td>
+                <td>{percent(p.accuracy)}</td>
+                <td>{percent(p.tpr)} <span className="rl-ci">{p.tp}/{p.positives}</span></td>
+                <td>{percent(p.fpr)} <span className="rl-ci">{p.fp}/{p.negatives}{p.belowResolution ? ' *' : ''}</span></td>
+              </tr>
+            )))}
+          </tbody>
+        </table>
+      </div>
+      <p className="rl-chart__note">
+        Fixed thresholds ({fixed.join(', ')}) are set in advance. The false-positive budgets pick the most sensitive threshold
+        that stays within the budget on these same images, so their accuracy is optimistic and would need a separate
+        test set to confirm.
+        {coarse && ` * With ${Math.min(...rows.map((r) => r.negatives))} ${negative} samples the false-positive rate moves in steps of 1/N, so a 1 % budget can only be met with no false positives at all.`}
+        {rows.some((r) => r.unscored) && ' Samples without a score are not included.'}
+      </p>
+    </>
+  );
+}
+
 export default function StatisticsView({ experiment }) {
   const stats = experiment.statistics;
   if (!stats) return null;
@@ -212,6 +260,7 @@ export default function StatisticsView({ experiment }) {
           {scoredMethods.length > 0 && <ReliabilityChart experiment={experiment} methods={scoredMethods} />}
         </div>
       )}
+      <OperatingPoints experiment={experiment} />
       <h3 className="rl-subhead">Paired comparison (McNemar test)</h3>
       {pairs.length === 0 ? (
         <p className="sc-small">Needs at least two methods evaluated on the same samples; this experiment has one.</p>

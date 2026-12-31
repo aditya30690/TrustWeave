@@ -7,6 +7,7 @@ import {
   avInsufficient, avMeasured, avRangeText, avSeries, clock, datasetText, validationCsv, validationSummary,
   ciText, mcnemarRows, pText, reliabilityBins, rocSeries, statisticsCsv, statisticsRows,
   auditAttributeRows, breakdownText, duplicateMembersText,
+  OPERATING_POINTS, operatingPoint, operatingPointRows, thresholdRuleText,
 } from '../src/api/researchFormat.js';
 
 const cm = { tp: 2, fp: 1, tn: 1, fn: 1 };
@@ -313,4 +314,63 @@ test('dataset audit rows: strongest association first, flagged by their shortcut
   assert.equal(breakdownText({}), '');
   assert.equal(duplicateMembersText([{ path: 'ai/1.png', label: 'ai', split: 'train' }, { path: 'real/2.jpg', label: 'real', split: null }]),
     'ai/1.png (ai, train) ↔ real/2.jpg (real)');
+});
+
+// ROC points exactly as backend statistical.roc_curve builds them ("AI if score >= threshold", distinct scores).
+function rocFromScores(ai, real) {
+  const all = [...ai.map((s) => [1, s]), ...real.map((s) => [0, s])].sort((a, b) => b[1] - a[1]);
+  const points = [{ threshold: null, fpr: 0, tpr: 0 }];
+  let tp = 0; let fp = 0;
+  all.forEach(([y, s], i) => {
+    if (y) tp += 1; else fp += 1;
+    if (i + 1 === all.length || all[i + 1][1] !== s) points.push({ threshold: s, fpr: fp / real.length, tpr: tp / ai.length });
+  });
+  return points;
+}
+
+function experimentFromScores(ai, real, extra = {}) {
+  const bins = [{ count: ai.length + real.length, observed_ai_rate: ai.length / (ai.length + real.length) }];
+  return { statistics: { methods: { detectra: { score_metrics: { roc_curve: rocFromScores(ai, real), reliability: { bins }, unscored: 0 } }, ...extra } } };
+}
+
+test('operating points: fixed thresholds use "score >= t", FPR budgets take the most sensitive rule within budget', () => {
+  // AI 0.99 0.96 0.70 0.40 / real 0.97 0.60 0.30 0.10
+  const [row] = operatingPointRows(experimentFromScores([0.99, 0.96, 0.7, 0.4], [0.97, 0.6, 0.3, 0.1]));
+  const byKey = Object.fromEntries(row.points.map((p) => [p.key, p]));
+  assert.deepEqual(row.points.map((p) => p.key), OPERATING_POINTS.map((p) => p.key));
+  // 0.50: flags 0.99 0.96 0.70 (AI) and 0.97 0.60 (real) -> TP 3, FP 2, accuracy (3 + 2) / 8
+  assert.deepEqual([byKey.threshold_050.threshold, byKey.threshold_050.tp, byKey.threshold_050.fp, byKey.threshold_050.accuracy], [0.6, 3, 2, 0.625]);
+  // 0.95: flags 0.99 0.96 (AI) and 0.97 (real)
+  assert.deepEqual([byKey.threshold_095.threshold, byKey.threshold_095.tp, byKey.threshold_095.fp], [0.96, 2, 1]);
+  // FPR <= 1 % and <= 5 %: only "no false positive" fits (1/N = 25 %), best is AI if score >= 0.99
+  for (const key of ['fpr_01', 'fpr_05']) {
+    assert.deepEqual([byKey[key].threshold, byKey[key].tp, byKey[key].fp, byKey[key].accuracy, byKey[key].belowResolution], [0.99, 1, 0, 0.625, true]);
+  }
+});
+
+test('operating points: a budget the data can resolve, a threshold above every score, and an exact tie', () => {
+  const real = Array.from({ length: 20 }, (_, i) => i / 40);            // 0 .. 0.475
+  real[19] = 0.9;                                                       // one confident false positive
+  const ai = Array.from({ length: 20 }, (_, i) => 0.5 + i / 50);        // 0.50 .. 0.88
+  const points = rocFromScores(ai, real);
+  const fpr5 = operatingPoint(points, 20, 20, { kind: 'fpr', value: 0.05 });
+  assert.deepEqual([fpr5.fp, fpr5.tp, fpr5.belowResolution], [1, 20, false]); // 1 of 20 real = 5 % exactly is allowed
+  const high = operatingPoint(points, 20, 20, { kind: 'threshold', value: 0.95 });
+  assert.deepEqual([high.threshold, high.tp, high.fp, high.accuracy], [null, 0, 0, 0.5]); // flags nothing
+  const tie = operatingPoint(rocFromScores([0.5], [0.5]), 1, 1, { kind: 'threshold', value: 0.5 });
+  assert.deepEqual([tie.tp, tie.fp], [1, 1]); // a score of exactly 0.50 is flagged, as in production (>=)
+});
+
+test('operating points: the 0.95 row is Detectra-only, one-class or score-less methods are skipped, rule text', () => {
+  const e = experimentFromScores([0.9, 0.8], [0.2, 0.1], {
+    univfd: { score_metrics: { roc_curve: rocFromScores([0.9, 0.8], [0.2, 0.1]), reliability: { bins: [{ count: 4, observed_ai_rate: 0.5 }] } } },
+    majority_vote: { score_metrics: null },
+  });
+  const rows = operatingPointRows(e);
+  assert.deepEqual(rows.map((r) => [r.key, r.points.length]), [['detectra', 4], ['univfd', 3]]);
+  const oneClass = { statistics: { methods: { detectra: { score_metrics: { roc_curve: [{ threshold: null, fpr: 0, tpr: 0 }], reliability: { bins: [{ count: 3, observed_ai_rate: 1 }] } } } } } };
+  assert.deepEqual(operatingPointRows(oneClass), []);
+  assert.equal(thresholdRuleText(0.61538), 'AI if score ≥ 0.615');
+  assert.equal(thresholdRuleText(0.99959, 'spoof'), 'spoof if score ≥ 1 − 4.1e-4');
+  assert.equal(thresholdRuleText(null), 'flags nothing (above every score)');
 });

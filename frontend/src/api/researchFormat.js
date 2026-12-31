@@ -512,6 +512,14 @@ export function measuredText(m) {
   return parts.length ? `${m.samples} samples: ${parts.join(', ')}` : `${m.samples} samples`;
 }
 
+/** Scored samples per class, from the reliability bins (positives = sum of count x observed AI share). */
+export function scoredClassCounts(score) {
+  const bins = score?.reliability?.bins || [];
+  const total = bins.reduce((sum, b) => sum + (b.count || 0), 0);
+  const positives = Math.round(bins.reduce((sum, b) => sum + (b.count ? b.count * b.observed_ai_rate : 0), 0));
+  return { total, positives, negatives: total - positives };
+}
+
 // ---------- W.1 precision-recall curves ----------
 /**
  * Precision-recall curves, derived exactly from data already in the statistics block (no recomputation, works for
@@ -527,10 +535,7 @@ export function prSeries(experiment) {
     .filter(([key]) => methods[key]?.score_metrics?.roc_curve && methods[key]?.score_metrics?.reliability?.bins)
     .map(([key, label]) => {
       const score = methods[key].score_metrics;
-      const bins = score.reliability.bins;
-      const total = bins.reduce((sum, b) => sum + (b.count || 0), 0);
-      const positives = Math.round(bins.reduce((sum, b) => sum + (b.count ? b.count * b.observed_ai_rate : 0), 0));
-      const negatives = total - positives;
+      const { total, positives, negatives } = scoredClassCounts(score);
       if (!positives || !negatives) return null;
       const points = score.roc_curve
         .filter((p) => p.tpr > 0 || p.fpr > 0)
@@ -587,4 +592,72 @@ export function auditAttributeRows(audit) {
 // "ai/1.png (ai, train) ↔ real/near.jpg (real, test)"
 export function duplicateMembersText(members = []) {
   return members.map((m) => `${m.path} (${[m.label, m.split].filter(Boolean).join(', ')})`).join(' ↔ ');
+}
+
+// ---------- Threshold and operating-point analysis ----------
+/**
+ * Where a detector would operate under different decision rules, read from the stored ROC points (each point is
+ * "AI if score >= threshold"; the first point, threshold null, flags nothing). No recomputation, so it also works
+ * for older result files.
+ *  - kind 'threshold': the rule "AI if score >= value"; its point is the one with the smallest stored threshold
+ *    >= value (no score lies between the two), or the first point if every score is below value.
+ *  - kind 'fpr': the most sensitive rule whose false-positive rate on this dataset is at most the target (largest
+ *    TPR with FPR <= target). The threshold is chosen on the same images it is evaluated on, so it is optimistic;
+ *    and with N real images the FPR moves in steps of 1/N, so a target below 1/N can only be met with 0 false
+ *    positives (`belowResolution`).
+ * Accuracy = (TPR*P + (1 - FPR)*N) / (P + N) over the scored samples.
+ */
+export const OPERATING_POINTS = [
+  { key: 'threshold_050', kind: 'threshold', value: 0.5, label: 'Threshold 0.50', note: 'TrustWeave production rule' },
+  { key: 'fpr_01', kind: 'fpr', value: 0.01, label: '≤ 1 % false positives', note: 'threshold chosen on this dataset' },
+  { key: 'fpr_05', kind: 'fpr', value: 0.05, label: '≤ 5 % false positives', note: 'threshold chosen on this dataset' },
+  { key: 'threshold_095', kind: 'threshold', value: 0.95, label: 'Threshold 0.95', methods: ['detectra'],
+    note: 'Detectra authors’ threshold (fixed in advance), applied to TrustWeave’s single-crop score' },
+];
+
+const EPSILON = 1e-9;
+
+export function operatingPoint(points, positives, negatives, rule) {
+  if (!points?.length || !positives || !negatives) return null;
+  let chosen;
+  if (rule.kind === 'threshold') {
+    const flagged = points.filter((p) => p.threshold != null && p.threshold >= rule.value - EPSILON);
+    chosen = flagged.length ? flagged.reduce((a, b) => (b.threshold < a.threshold ? b : a)) : points[0];
+  } else {
+    const allowed = points.filter((p) => p.fpr <= rule.value + EPSILON);
+    chosen = allowed.reduce((a, b) => (b.tpr > a.tpr || (b.tpr === a.tpr && b.fpr < a.fpr) ? b : a), allowed[0]);
+  }
+  const tp = Math.round(chosen.tpr * positives);
+  const fp = Math.round(chosen.fpr * negatives);
+  return {
+    ...rule,
+    threshold: chosen.threshold,
+    tpr: chosen.tpr,
+    fpr: chosen.fpr,
+    tp, fp, positives, negatives,
+    accuracy: (tp + (negatives - fp)) / (positives + negatives),
+    belowResolution: rule.kind === 'fpr' && rule.value < 1 / negatives,
+  };
+}
+
+/** Operating points for every method with a stored ROC curve and both classes. */
+export function operatingPointRows(experiment) {
+  const methods = experiment.statistics?.methods || {};
+  return Object.entries(METHOD_LABELS)
+    .filter(([key]) => methods[key]?.score_metrics?.roc_curve)
+    .map(([key, label]) => {
+      const score = methods[key].score_metrics;
+      const { positives, negatives } = scoredClassCounts(score);
+      const rules = OPERATING_POINTS.filter((rule) => !rule.methods || rule.methods.includes(key));
+      const points = rules.map((rule) => operatingPoint(score.roc_curve, positives, negatives, rule));
+      return points.every(Boolean) ? { key, label, positives, negatives, unscored: score.unscored || 0, points } : null;
+    })
+    .filter(Boolean);
+}
+
+/** "AI if score ≥ 0.962", "spoof if score ≥ 1 − 4.1e-4" (very high cuts are not rounded up to 1), or "flags nothing". */
+export function thresholdRuleText(threshold, positive = 'AI') {
+  if (threshold == null) return 'flags nothing (above every score)';
+  const value = threshold > 0.999 && threshold < 1 ? `1 − ${(1 - threshold).toExponential(1)}` : String(Number(threshold.toFixed(3)));
+  return `${positive} if score ≥ ${value}`;
 }

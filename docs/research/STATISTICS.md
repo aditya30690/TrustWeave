@@ -65,6 +65,33 @@ Implementation: `backend/app/research/statistical.py` (pure Python, deterministi
 - The view warns when a sample is small (< 100 scored), when a method lacks one class, and which detectors an
   incomplete experiment did not evaluate. Methods are compared only within one experiment (same samples).
 
+## Operating points (threshold analysis)
+
+The Research Lab statistics view shows, for every method with a stored ROC curve, the accuracy, true-positive rate
+and false-positive rate under four decision rules. Nothing is recomputed: each stored ROC point means "AI (or
+spoof) if score >= threshold", and the class counts come from the reliability bins, so
+accuracy = (TPR x P + (1 - FPR) x N) / (P + N) over the scored samples.
+
+| Rule | How the point is chosen | Status |
+|---|---|---|
+| Threshold 0.50 | smallest stored threshold >= 0.50 (production rule, score >= 0.50) | fixed in advance |
+| <= 1 % FPR | largest TPR among points with FPR <= 0.01 | **chosen on the evaluated images (optimistic)** |
+| <= 5 % FPR | largest TPR among points with FPR <= 0.05 | **chosen on the evaluated images (optimistic)** |
+| Threshold 0.95 (Detectra only) | smallest stored threshold >= 0.95 | fixed in advance (the authors' threshold) |
+
+Check: at 0.50 the derived accuracy equals the accuracy stored from the actual predictions (Detectra 78.3 %,
+VoiceGuard 62.5 %).
+
+Caveats. With N real samples the FPR moves in steps of 1/N, so a 1 % budget with N < 100 can only be met with zero
+false positives; the table marks this. The authors' 0.95 belongs to their two-pass add-on; TrustWeave applies it
+to its single-centre-crop score, so the result does not reproduce the authors' 1 % false-alarm figure.
+
+Pilot results (commfor_pilot, 30 AI + 30 real, Detectra): at 0.50, accuracy 78.3 %, TPR 76.7 % (23/30), FPR 20.0 %
+(6/30); at 0.95, accuracy 83.3 %, TPR 66.7 % (20/30), FPR 0.0 % (0/30). The 5 % budget gives 86.7 % (threshold
+0.883, 1/30 false positives) but that threshold was chosen on the same images. With 30 images per class these
+differences are within sampling uncertainty, and the dataset audit found a strong format/size confound, so they
+are not evidence that a higher threshold is better in general.
+
 ## Known limitations
 - Percentile bootstrap intervals are approximate for small n and for metrics near 0 or 1.
 - The bootstrap is not stratified, so a resample's class balance varies, as in the original sampling.
