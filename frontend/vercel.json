@@ -27,7 +27,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "https://fiction-outlined-agenda-updating.trycloudflare.com/api/$1",
+      "dest": "https://sold-notes-yale-petition.trycloudflare.com/api/$1",
       "transforms": [
         {
           "type": "request.headers",
@@ -40,7 +40,7 @@
     },
     {
       "src": "/health(/.*)?",
-      "dest": "https://fiction-outlined-agenda-updating.trycloudflare.com/health$1",
+      "dest": "https://sold-notes-yale-petition.trycloudflare.com/health$1",
       "transforms": [
         {
           "type": "request.headers",
