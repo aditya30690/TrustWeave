@@ -27,7 +27,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "https://flag-tuesday-soldier-marks.trycloudflare.com/api/$1",
+      "dest": "https://volumes-nathan-marriage-benefits.trycloudflare.com/api/$1",
       "transforms": [
         {
           "type": "request.headers",
@@ -40,7 +40,7 @@
     },
     {
       "src": "/health(/.*)?",
-      "dest": "https://flag-tuesday-soldier-marks.trycloudflare.com/health$1",
+      "dest": "https://volumes-nathan-marriage-benefits.trycloudflare.com/health$1",
       "transforms": [
         {
           "type": "request.headers",
